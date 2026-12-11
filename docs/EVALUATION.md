@@ -1,4 +1,4 @@
-# Evaluasi — Bagian Gunung Api (Peran B)
+# Evaluasi — Peran B (Gunung Api dan Gerakan Tanah)
 
 **Diperbarui:** 11 Desember 2026 · Angka mentah ada di `data/evaluation.json` (`gunung_api_parser`, `gunung_api_arsip`).
 Bagian gerakan tanah diisi oleh peran C.
@@ -78,21 +78,9 @@ Temuan ini **tidak diubah** oleh Lensa. Teks asli tetap ditampilkan apa adanya.
 | Skala MMI di dalam nama jenis | 28 dari 29 kalimat "Terasa" di arsip | "2 kali gempa Terasa, skala MMI III dengan …" → jenis = Terasa; skala MMI belum diambil sebagai kolom |
 | Urutan kalimat berbeda antar-endpoint | — | `var/SMR` dan `var/SMR/{noticenumber}` untuk laporan yang sama mengembalikan kalimat gempa dalam urutan berbeda |
 
-## 6. Kartu gunung (statistik deskriptif)
+## 6. Kartu gunung
 
-- **Jendela pembanding** dimulai dari laporan pertama dalam rangkaian status yang sama dengan laporan terbaru. Status di setiap laporan VAR bersifat historis; contohnya Sinabung Level 4 di 2016–2018 dan Level 2 sejak 2023.
-- **Tanggal mulai dianggap pasti** hanya kalau laporan sebelum dan sesudah perubahan berjarak ≤ 2 hari. Kalau arsip berlubang, label kartu menyatakannya: "sejak … (awal arsip Lensa yang tersambung; status saat ini mungkin sudah berlaku sebelum tanggal ini)".
-- **Hasil per 11 Des 2026:**
-
-| Gunung | Pembanding | Pasti? | Laporan pembanding |
-|---|---|---|---|
-| Semeru | sejak 29 Nov 2025 | Ya (Level 4 → 3 pada laporan 29 Nov 2025 06:00) | 1.504 laporan 6 jam |
-| Guntur | sejak 30 Nov 2025 | Tidak (arsip ditarik mulai Des 2025) | 375 laporan 24 jam |
-| Papandayan | sejak 16 Nov 2025 | Tidak | 390 laporan 24 jam |
-
-- Laporan 6 jam hanya dibandingkan dengan laporan 6 jam, dan 24 jam dengan 24 jam.
-- Jenis gempa yang tidak disebut dalam suatu laporan dihitung 0 kali. Laporan yang punya kalimat tidak yakin dikeluarkan dari statistik.
-- Yang ditampilkan hanya median dan nilai tertinggi. **Tanpa** kata "tinggi", "meningkat", atau "normal" (diuji di `tests/test_kata_terlarang_b.py`).
+Sesuai panduan v3.5, **statistik pembanding angka gempa (median dan nilai tertinggi) dicoret** dan tidak dihitung lagi. Kartu sekarang hanya menampilkan kalimat gempa asli dari laporan terbaru beserta penjelasan istilahnya. Parser dipakai hanya untuk mengenali jenis gempa supaya penjelasan istilah yang tepat bisa dicari. Uji `test_build_kartu.py::test_tanpa_statistik_pembanding` memastikan kata "median", "tertinggi", dan "rata-rata" tidak muncul di kartu.
 
 ## 7. Riwayat perubahan rekomendasi (Q4)
 
@@ -136,6 +124,36 @@ Hasil untuk Semeru (arsip tersambung sejak 28 Jun 2024, ditambah sampel lebih la
 
 **Batasan:** n kecil (17 teks), dan pelabelnya sama dengan penulis ekstraktor (Claude). Nama sungai tanpa awalan Besuk/Sungai/Kali (misalnya hanya "Curah Lengkong") belum dikenali. Angka yang bukan jarak (frekuensi radio, nomor telepon, tanggal) sudah diuji tidak terbaca sebagai jarak.
 
+### 7.2 Konteks jarak dan sasaran (`ekstraksi_rekomendasi.py`, tabel `rekomendasi_field`)
+
+Setiap angka jarak diberi **konteks**, karena "13 km" dan "radius 5 km" punya arti berbeda bagi warga:
+
+| Konteks | Arti | Contoh (Semeru, versi terkini) |
+|---|---|---|
+| `radius` | Lingkaran di sekitar puncak/kawah | "radius 5 Km dari kawah/puncak" |
+| `sektoral` | Jarak ke arah sektor tertentu | "sektor tenggara … sejauh 13 km" |
+| `sempadan_sungai` | Jarak dari tepi sungai | "500 meter dari tepi sungai" |
+| `jangkauan_bahaya` | Jangkauan potensi bahaya | "hingga jarak 17 km dari puncak" |
+
+**Sasaran** adalah pihak yang disapa rekomendasi, dicocokkan dengan kamus tetap (masyarakat, penduduk, pengunjung, wisatawan, pendaki, pedagang, pengelola wisata, pelaku wisata, pemerintah daerah, BPBD).
+
+**Gagal-tertutup per butir:** kalau tidak ada kata kunci yang menentukan konteks, butir ditandai `yakin = 0` dan tidak boleh ditampilkan sebagai angka terstruktur. Kalimat asli tetap tampil.
+
+**Protokol:** label untuk 32 teks yang sama dengan §7.1 ditulis **sebelum ekstraktor ada**. Label set uji (Sinabung, Ili Lewotolok, Merapi) dibekukan dengan SHA-256 `4eb3028b…62b2b743` (`FROZEN_KONTEKS_TEST.sha256`). Ekstraktor disetel hanya pada set pengembangan (Semeru, Guntur, Papandayan).
+
+**Hasil (dijalankan sekali pada set uji; angka resmi):**
+
+| Set | Butir jarak | Benar | Abstain (disembunyikan) | **Salah diam** | Sasaran presisi / recall |
+|---|---|---|---|---|---|
+| Pengembangan | 38 | 38 | 0 | 0 | 37/37 · 37/37 |
+| **Uji akhir** | 46 | **36 (78%; CI 95% 64–88%)** | 5 | **5 (11%; CI 5–23%)** | 58/58 · 58/58 |
+
+**Kesalahan uji:** semuanya ada di Merapi (R08, R11, R12). Kalimat seperti "Potensi bahaya saat ini berupa guguran lava dan awanpanas **pada sektor** tenggara … sejauh maksimal 3 km" terbaca `sektoral`, padahal label `jangkauan_bahaya`. Pola ini tidak ada di set pengembangan. Kelima salah diam adalah tertukarnya sektoral dengan jangkauan bahaya. Nilai km-nya sendiri selalu benar.
+
+**Perbaikan pasca-uji:** butir bernomor yang dibuka dengan "Potensi bahaya" diberi konteks `jangkauan_bahaya`. Setelah perbaikan, set uji menjadi 46/46, tetapi angka itu **tidak** dihitung sebagai akurasi karena aturannya dibuat setelah melihat set uji. Angka resmi tetap 36/46, dan `evaluate_konteks.py` tidak menimpanya.
+
+**Batasan:** n kecil (32 teks dari 6 gunung). Pelabel dan penulis ekstraktor sama (Claude). Batas antara `sektoral` dan `jangkauan_bahaya` memang bisa diperdebatkan, sehingga label perlu ditinjau anggota B. Untuk gunung baru, tampilkan konteks hanya setelah teksnya diperiksa manusia.
+
 ## 8. Cek titik dan feed (uji perilaku)
 
 Kedua fitur ini tidak mengekstrak informasi baru. Fungsinya hanya meneruskan data PVMBG apa adanya, jadi yang diuji adalah **perilaku aman**, bukan akurasi:
@@ -153,13 +171,36 @@ Kedua fitur ini tidak mengekstrak informasi baru. Fungsinya hanya meneruskan dat
 
 Uji langsung 11 Des 2026: tiga titik (Garut, Besuk Kobokan Semeru, Jakarta) × tiga lapisan memberi hasil sesuai peta. Feed mencatat 50 entri (25 VEN, 25 VONA) pada jalankan pertama tanpa mengirim apa pun, dan jalankan kedua tidak menemukan entri baru.
 
-## 9. Reproduksi
+## 9. Gerakan tanah: kualitas data kajian (W4)
+
+Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; total panggilan hari itu 533 dari 5.000).
+
+| Temuan | Angka | Penanganan Lensa |
+|---|---|---|
+| Kolom wilayah (provinsi/kabupaten/kecamatan) kosong di API | 176 dari 214 | Wilayah dibaca dari **judul** ("… Kecamatan X, Kabupaten Y, Provinsi Z"); asal dicatat di `wilayah_sumber`. Hasilnya 212 terisi; 2 tanpa nama kabupaten dibiarkan kosong |
+| Filter kabupaten API hanya menemukan kajian yang kolom wilayahnya terisi | Garut: **5 lewat filter API, 18 setelah judul dibaca** | Sebaran dihitung dari tabel `kajian`, bukan dari filter API |
+| Koordinat 0,0 sebagai pengisi | 16 | Ditolak; alasan di `koordinat_catatan` |
+| Koordinat di luar Indonesia (bujur 47–48°, Pidie Jaya) | 2 | Ditolak; tidak dikoreksi |
+| Koordinat valid | **20 dari 214** | `kajian_sekitar()` hanya bisa memakai 20 kajian ini; catatan itu ikut di setiap respons |
+| Rekomendasi di field `rekomendasi` | 40 | Dipakai apa adanya |
+| Rekomendasi tertanam di deskripsi | 137 | Bagian dipotong dari judul bagian terakhir ("Rekomendasi Teknis", "Kesimpulan dan Rekomendasi", …) sampai penutup ("Demikian …", "… dapat diunduh …", "Foto N") |
+| Rekomendasi tidak dapat dipotong | 37 | `rekomendasi_teks` kosong → tampilkan tautan ke laporan lengkap |
+| Kajian **lahan relokasi** (judul memuat relokasi/huntap) | 34 | Ditandai `lahan_relokasi = 1` supaya tidak tercampur dengan kajian kejadian |
+
+**Sebaran (pembanding kabupaten):** Garut 18 kajian (13 kejadian, 5 lahan relokasi), Bandung Barat 16, Cianjur 16, Sukabumi 12, Banjarnegara 9. Total 73 kabupaten/kota, rentang Juni 2023 – November 2026. Angka ini adalah jumlah **kajian yang ada di API**, bukan jumlah kejadian gerakan tanah.
+
+**Zona resmi di satu titik:** pada titik uji di Garut selatan, ZKGT memberi kelas "Menengah", sedangkan lapisan prakiraan Desember 2026 memberi "Tinggi". Titik itu berada di tepi poligon, dan GetFeatureInfo dengan toleransi piksel bisa mengembalikan zona tetangga. Kedua lapisan ditampilkan terpisah dengan nama lapisannya, tidak digabung, dan tidak ditafsirkan.
+
+**Pemotongan rekomendasi belum punya set berlabel.** Pemeriksaan baru visual pada sampel acak. Uji perilakunya (potong sampai penutup, gagal-tertutup tanpa judul bagian) ada di `tests/test_gerakantanah.py`.
+
+## 10. Reproduksi
 
 ```bash
 python -m gunungapi.evaluate           # parser vs label (memeriksa hash set uji)
 python -m gunungapi.evaluate_entitas   # ekstraksi entitas vs label (angka resmi tidak ditimpa)
+python -m gunungapi.evaluate_konteks semua  # konteks jarak + sasaran vs label beku
 python -m gunungapi.audit_arsip        # parser pada seluruh arsip
-python -m pytest tests -q              # 226 uji, tanpa jaringan dan tanpa secret
+python -m pytest tests -q              # 285 uji, tanpa jaringan dan tanpa secret
 ```
 
-CI (`.github/workflows/tests.yml`) menjalankan semua langkah di atas, kecuali audit arsip yang butuh database, pada setiap push dan pull request. CI juga memeriksa bahwa kedua set uji tidak berubah sejak dibekukan.
+CI (`.github/workflows/tests.yml`) menjalankan semua langkah di atas, kecuali audit arsip yang butuh database, pada setiap push dan pull request. CI juga memeriksa bahwa ketiga set uji tidak berubah sejak dibekukan.

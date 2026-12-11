@@ -1,0 +1,36 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "prakiraan_2026_12.8410",
+   "geometry": null,
+   "geometry_name": "geom",
+   "properties": {
+    "objectid_1": 8701,
+    "objectid_2": 8701,
+    "objectid": 24127,
+    "unsur": "Tinggi",
+    "keterangan": "Daerah yang mempunyai tingkat kerentanan tinggi untuk terkena gerakan tanah. Pada zona ini sering terjadi gerakan tanah, sedangkan gerakan tanah lama dan gerakan tanah baru masih aktif bergerak, akibat curah hujan yang tinggi dan erosi kuat",
+    "tahun": 2016,
+    "wilayah": "Jawa Barat",
+    "zona": "004",
+    "lcode": "MB03050260",
+    "shape_leng": 0.0413123616063,
+    "shape_le_1": 0.0413123616063,
+    "zona_perki": "Tinggi",
+    "shape_le_2": 0.0413123616063,
+    "shape_area": 4.15092288e-05
+   }
+  }
+ ],
+ "totalFeatures": "unknown",
+ "numberReturned": 1,
+ "timeStamp": "2026-12-11T15:28:13.785Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

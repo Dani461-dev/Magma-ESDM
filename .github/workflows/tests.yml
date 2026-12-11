@@ -33,11 +33,13 @@ jobs:
           cd data/labels
           sha256sum -c <(head -1 FROZEN_TEST.sha256 | sed 's/ \*/  /')
           sha256sum -c <(head -1 FROZEN_ENTITAS_TEST.sha256 | sed 's/ \*/  /')
+          sha256sum -c <(head -1 FROZEN_KONTEKS_TEST.sha256 | sed 's/ \*/  /')
 
       - name: Jalankan pytest
         run: python -m pytest tests -q
 
-      - name: Hitung ulang angka evaluasi (parser & entitas)
+      - name: Hitung ulang angka evaluasi (parser, entitas, konteks jarak & sasaran)
         run: |
           python -m gunungapi.evaluate > /dev/null
           python -m gunungapi.evaluate_entitas > /dev/null
+          python -m gunungapi.evaluate_konteks semua > /dev/null

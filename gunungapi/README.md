@@ -9,8 +9,9 @@ MAGMA API ──► lensa/gateway.py ──► data/snapshot.sqlite (raw_respons
                                          │
        gunungapi/parse_var.py ◄──────────┤  parser kalimat gempa (gagal-aman)
        gunungapi/build_kartu.py ─────────┼─► gunung_kartu, gunung_kartu_gempa
-       gunungapi/rekomendasi_versi.py ───┴─► rekomendasi_versi
-       gunungapi/evaluate.py + audit_arsip.py ─► data/evaluation.json
+       gunungapi/rekomendasi_versi.py ───┼─► rekomendasi_versi, rekomendasi_versi_unik
+       gunungapi/ekstraksi_rekomendasi.py┴─► rekomendasi_field (jarak_km + konteks, sasaran)
+       gunungapi/evaluate*.py + audit_arsip.py ─► data/evaluation.json
 ```
 
 ## Perintah
@@ -24,9 +25,12 @@ python -m gunungapi.pull_var arsip SMR 2024-07-01
 # 2. bangun tabel
 python -m gunungapi.build_kartu
 python -m gunungapi.rekomendasi_versi SMR GUN PAP
+python -m gunungapi.ekstraksi_rekomendasi           # sesudah rekomendasi_versi
 
 # 3. evaluasi
 python -m gunungapi.evaluate       # set uji dibekukan (hash dicek)
+python -m gunungapi.evaluate_entitas
+python -m gunungapi.evaluate_konteks semua
 python -m gunungapi.audit_arsip    # parser pada seluruh arsip
 python -m pytest tests -q
 ```
@@ -38,20 +42,18 @@ python -m pytest tests -q
 |---|---|---|
 | `code`, `nama` | Kode dan nama gunung | — |
 | `noticenumber`, `tanggal`, `jenis_laporan`, `periode` | Laporan sumber, misalnya `6 Jam`, `12:00-18:00 WIB` | "Laporan 6 Jam, 11 Des 2026 pukul 12:00–18:00 WIB" |
-| `status_level_di_laporan` | Angka level di laporan | **Jangan ditampilkan sebagai status.** Status wajib dari `status_resmi(code)` milik A |
 | `rekomendasi_verbatim` | Rekomendasi PVMBG apa adanya | Kotak "Yang diminta PVMBG", `data-verbatim`, escape HTML, pertahankan baris baru |
 | `share_url` | Tautan laporan di MAGMA | Tautan "Lihat di MAGMA" |
-| `pembanding_label`, `pembanding_n_laporan`, `pembanding_mulai_pasti` | Jendela statistik | Tampilkan `pembanding_label` apa adanya. **Kalau level dari `status_resmi(code)` ≠ `status_level_di_laporan`** (status baru berubah dan VAR belum menyusul), sembunyikan median/tertinggi dan tampilkan hanya angka laporan terbaru |
 | `fetched_at` | Waktu Lensa mengambil data (UTC) | Footer "Diambil ..." |
 
 ### `gunung_kartu_gempa` (satu baris per kalimat gempa di laporan terbaru)
 | Kolom | Isi |
 |---|---|
-| `kalimat_asli` | Kalimat dari MAGMA, selalu tersedia |
-| `tampilkan` | `angka` → boleh tampilkan `jenis` + `jumlah`; `kalimat_asli` → tampilkan kalimatnya saja |
-| `jenis`, `jumlah`, `amp_*`, `sp_*`, `dur_*` | Hasil parse (mm / detik) |
-| `penjelasan`, `penjelasan_sumber` | Teks "Artinya: ..." beserta label sumbernya (**wajib ikut ditampilkan**) |
-| `median_jumlah`, `maks_jumlah`, `n_pembanding` | "median X kali, tertinggi Y kali (dari N laporan 6 Jam)". Kosong → jangan tampilkan |
+| `kalimat_asli` | Kalimat dari MAGMA, **selalu ditampilkan apa adanya** |
+| `jenis` | Jenis gempa yang dikenali parser; kosong kalau parser tidak yakin |
+| `penjelasan`, `penjelasan_sumber` | Teks "Artinya: ..." beserta label sumbernya (**wajib ikut ditampilkan**). Kosong → tanpa penjelasan |
+
+Statistik pembanding (median/tertinggi) **dicoret di panduan v3.5** dan tidak ada lagi di tabel ini.
 
 ### `rekomendasi_versi` (satu baris per perubahan teks)
 | Kolom | Isi |
@@ -64,6 +66,19 @@ python -m pytest tests -q
 
 ### `rekomendasi_versi_unik` (dianjurkan untuk tampilan riwayat)
 Satu baris per teks berbeda, urut menurut kemunculan pertama: `pertama_tanggal`, `terakhir_tanggal`, `jumlah_laporan`, `berganti_ganti` (teks pernah muncul bolak-balik dengan teks lain), `celah_arsip_sebelum` (arsip berlubang; versi mungkin berlaku lebih awal), `diff_json`, `perubahan_entitas_json`.
+
+### `rekomendasi_field` (field terstruktur per versi unik; informasi turunan)
+| Kolom | Isi |
+|---|---|
+| `code`, `urutan_versi`, `hash` | Menunjuk ke `rekomendasi_versi_unik` |
+| `field` | `jarak_km` atau `sasaran` |
+| `nilai` | Teks asli angka ("13 km", "500 meter") atau nama sasaran |
+| `nilai_km`, `konteks` | Jarak dalam km; konteks `radius` / `sektoral` / `sempadan_sungai` / `jangkauan_bahaya` |
+| `yakin` | **0 → jangan tampilkan sebagai angka terstruktur**; cukup kalimat asli |
+| `kutipan` | Potongan kalimat asli di sekitar angka (untuk tooltip/sorotan) |
+| `turunan`, `catatan` | Selalu 1 dan "Informasi turunan Lensa, bukan informasi resmi PVMBG"; label ini wajib tampil |
+
+Contoh Semeru (versi terkini): 13 km `sektoral`, 500 meter `sempadan_sungai`, 17 km `jangkauan_bahaya`, 5 km `radius`. Akurasi dan batasannya ada di `docs/EVALUATION.md` §7.2.
 
 ## Cek titik (`lensa/cek_titik.py`)
 `cek_titik(gw, lat, lon)` menghasilkan `{lat, lon, diperiksa_at, hasil: [...], catatan}`. Setiap elemen `hasil` berisi:
@@ -80,12 +95,11 @@ Aturan tampil:
 ## Feed CAP (`lensa/feed_cap.py`)
 - `python -m lensa.feed_cap pantau 60`: cek feed setiap ≥ 30 detik; entri disimpan di tabel `cap_entry`.
 - Notifikasi hanya untuk **VEN berstatus Actual**; isinya headline + instruksi PVMBG apa adanya + tautan + atribusi.
-- Pengiriman ntfy aktif hanya kalau `NTFY_URL` dan `NTFY_TOKEN` diset (server self-host milik A). Tanpa itu: dry-run.
-- Topik: `lensa-lumajang` (Semeru), `lensa-garut` (Guntur, Papandayan), selain itu `lensa-<nama-gunung>`.
+- Notifikasi ntfy **dicoret di panduan v3.5**. Kodenya tetap dry-run dan tidak dipakai. Pembacaan VEN masih berguna sebagai pembanding opsional (poligon CAP vs jarak rekomendasi).
 
 ## Aturan yang dijaga modul ini
 - Status tidak pernah dibuat dari angka; teks status hanya dari `status_resmi()`.
 - Parser gagal-aman: kalau ada angka yang tidak terbaca atau nilai tidak wajar, `tampilkan = kalimat_asli`.
-- Statistik hanya membandingkan laporan dengan periode yang sama (6 Jam vs 6 Jam) dan hanya dalam rangkaian arsip yang tersambung.
+- Ekstraksi field gagal-tertutup per butir: `yakin = 0` → tampilkan kalimat asli saja.
 - Tanpa kata penilaian ("tinggi", "meningkat", "normal", "aman"); dicek oleh `tests/test_kata_terlarang_b.py`.
 - Semua penjelasan istilah berlabel "Penjelasan Lensa, bukan glosarium resmi PVMBG (perlu verifikasi)", karena glosarium MAGMA tidak dapat diakses (404) saat dicek.

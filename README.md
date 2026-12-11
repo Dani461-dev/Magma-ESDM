@@ -22,11 +22,12 @@ Pengguna utama Lensa adalah staf BPBD kabupaten. Pengguna kedua adalah perangkat
 
 | Fitur | Isi | Status |
 |---|---|---|
-| **Kartu gunung api** | Angka gempa terbaru dari laporan PVMBG, penjelasan istilah, median dan nilai tertinggi sejak status saat ini berlaku, serta rekomendasi PVMBG apa adanya | Data selesai · tampilan oleh D |
+| **Kartu gunung api** | Kalimat gempa asli dari laporan PVMBG terbaru, penjelasan istilah, dan rekomendasi PVMBG apa adanya | Data selesai · tampilan oleh D |
 | **Riwayat perubahan rekomendasi** | Setiap versi teks rekomendasi, perubahan jarak/arah/sungai yang disorot, dan penanda teks yang berganti-ganti | Data selesai · tampilan oleh D |
+| **Rekomendasi terstruktur** | Jarak dari rekomendasi beserta konteksnya (radius, sektoral, sempadan sungai, jangkauan bahaya) dan pihak yang disapa; butir yang tidak yakin disembunyikan | Data selesai · tampilan oleh D |
 | **Cek titik** | Satu koordinat dicek terhadap peta resmi PVMBG (Zona Kerentanan Gerakan Tanah, KRB Gunung Api, Zona Rekomendasi), dengan atribut ditampilkan apa adanya | Selesai (modul) |
-| **Feed laporan letusan** | Mendeteksi laporan letusan (VEN) baru dari feed CAP MAGMA dan menyiapkan notifikasi ntfy per kabupaten | Selesai (modul) · server ntfy oleh A |
-| **Buku besar kajian gerakan tanah** | Semua kajian PVMBG per kabupaten, jenis rekomendasi terbanyak, dan kasus mirip | Dikerjakan C |
+| **Kajian gerakan tanah** | 214 kajian PVMBG: wilayah dinormalisasi, tanda lahan relokasi, kajian terdekat dari satu titik, zona resmi (ZKGT + prakiraan bulan berjalan), dan sebaran per kabupaten | Data dan fungsi selesai (B) · endpoint oleh A |
+| **Kategori tindakan, kasus mirip** | Jenis rekomendasi terbanyak per kabupaten dan kajian dengan kasus serupa | Berikutnya (B) |
 | **Status resmi + uji kesesuaian** | Satu fungsi status yang selalu sama dengan MAGMA, gagal-tertutup | Dikerjakan A |
 | **Halaman web, lembar cetak** | FastAPI + Jinja2 | Dikerjakan D |
 
@@ -40,10 +41,15 @@ Yang diminta PVMBG (kutipan asli):
 1. Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan,
    sejauh 13 km dari puncak (pusat erupsi). ...
 
-Letusan/Erupsi: 29 kali
-  Artinya: Getaran yang tercatat saat gunung melontarkan material (abu, batu, gas) dari kawah.
-  Sejak status saat ini berlaku (2025-11-29): median 21 kali, tertinggi 54 kali
-  (dari 1504 laporan 6 Jam).
+Jarak dalam rekomendasi (informasi turunan Lensa):
+  13 km  sektoral (sektor tenggara, sepanjang Besuk Kobokan)
+  500 m  dari tepi sungai (sempadan Besuk Kobokan)
+  17 km  jangkauan bahaya
+  5 km   radius dari kawah/puncak
+
+Kegempaan (kutipan asli laporan):
+- 29 kali gempa Letusan/Erupsi dengan amplitudo 11.0-25.0 mm, dan lama gempa 64.0-137.0 detik.
+  Letusan/Erupsi: Getaran yang tercatat saat gunung melontarkan material (abu, batu, gas) dari kawah.
 
 Informasi turunan Lensa, bukan informasi resmi PVMBG.
 Sumber: MAGMA Indonesia, PVMBG · Aplikasi ini bukan kanal peringatan resmi PVMBG.
@@ -57,15 +63,16 @@ MAGMA API ──► lensa/gateway.py  (satu pintu: token dipakai ulang, ≤40 pe
                  ▼
           data/snapshot.sqlite   (respons mentah + endpoint + waktu ambil)
                  │
-   ┌─────────────┼──────────────────────────┬──────────────────────┐
-   ▼             ▼                          ▼                      ▼
- parse_var   rekomendasi_versi         lensa/cek_titik        lensa/feed_cap
- (kalimat    (versi teks, diff,        (WMS GetFeatureInfo,   (feed CAP → VEN baru
-  gempa →     jarak/arah/sungai)        atribut apa adanya)    → ntfy, dry-run)
-  tabel)
-   │
-   ▼
- build_kartu  →  tabel gunung_kartu, gunung_kartu_gempa, rekomendasi_versi(_unik)
+   ┌─────────────┼──────────────────────┬──────────────────────┐
+   ▼             ▼                      ▼                      ▼
+ parse_var   rekomendasi_versi     gerakantanah/kajian    lensa/cek_titik,
+ + glosarium (versi teks, diff)    (wilayah, relokasi,    gerakantanah/lokasi
+   │             │                  rekomendasi)          (WMS GetFeatureInfo,
+   ▼             ▼                      │                  atribut apa adanya)
+ build_kartu  ekstraksi_rekomendasi     ▼
+   │          (jarak + konteks,     tabel kajian → kajian_sekitar(), sebaran_kabupaten()
+   ▼           sasaran)
+ gunung_kartu, rekomendasi_versi(_unik), rekomendasi_field
 ```
 
 Prinsip yang dijaga di kode dan diuji otomatis:
@@ -82,10 +89,10 @@ Prinsip yang dijaga di kode dan diuji otomatis:
 | `GET /api/v2/volcano/list`, `/list/status-date` | Daftar gunung dan status resmi |
 | `GET /api/v2/volcano/var/{code}`, `/var/filter` | Arsip laporan aktivitas: kalimat gempa, rekomendasi, status historis |
 | `GET /api/v2/volcano/ven/latest` | Laporan letusan terbaru |
-| `GET /api/v2/ground-movement`, `/filter`, `/{id}` | Kajian gerakan tanah (peran C) |
+| `GET /api/v2/ground-movement`, `/{id}` | 214 kajian gerakan tanah beserta detailnya |
 | `GET /api/v2/area/provinces`, `/cities`, `/districts` | Kode wilayah untuk filter |
 | `GET /api/public/cap/feed`, `/cap/ven/{uuid}` | Deteksi laporan letusan baru, instruksi, dan poligon zona |
-| `GET /api/public/geohazard/map-layer/wms` (GetFeatureInfo) | Cek titik terhadap ZKGT, KRB GA, dan Zona Rekomendasi |
+| `GET /api/public/geohazard/map-layer/wms` (GetFeatureInfo) | Cek titik terhadap ZKGT, prakiraan gerakan tanah bulanan, KRB GA, dan Zona Rekomendasi |
 
 Temuan dari pemakaian API dan usulan field terstruktur untuk PVMBG ada di [docs/SCHEMA_PROPOSAL.md](docs/SCHEMA_PROPOSAL.md). Contohnya, tanggal mulai berlakunya status belum tersedia di API, dan angka gempa hanya ada dalam bentuk kalimat.
 
@@ -98,13 +105,15 @@ Rincian dan batasannya ada di [docs/EVALUATION.md](docs/EVALUATION.md).
 | Parser kalimat gempa | 150 kalimat dari 6 gunung, 2016–2026 (50 pengembangan + 100 uji) | 100 dari 100 kalimat benar di semua kolom; 0 salah baca diam-diam |
 | Parser pada seluruh arsip | 13.000 kalimat unik | 0 kalimat tidak terbaca; tidak ada jenis gempa baru |
 | Ekstraksi jarak/arah/sungai | 32 teks rekomendasi (uji: 17 teks dari 3 gunung yang tidak dipakai saat menyetel) | 16 dari 17 teks tepat |
+| Konteks jarak (radius/sektoral/…) | 84 butir jarak dari 32 teks (uji: 46 butir) | 36 dari 46 benar, 5 disembunyikan, 5 salah konteks (semua di Merapi; sudah diperbaiki pasca-uji, angka resmi tetap) |
+| Sasaran rekomendasi | 32 teks | 58 dari 58 benar di set uji |
 
 Label dibuat dengan bantuan AI dan sedang ditinjau tim (lihat [AI_USAGE.md](AI_USAGE.md)).
 
 ## Teknologi
 
 Python 3.11 · httpx · SQLite · defusedxml · python-dotenv · pytest · GitHub Actions.
-Direncanakan untuk tampilan: FastAPI, Jinja2, MapLibre + OpenFreeMap, ntfy (self-host), Docker.
+Direncanakan untuk tampilan: FastAPI, Jinja2, MapLibre + OpenFreeMap, Docker.
 AI tidak dipakai saat aplikasi berjalan.
 
 ## Instalasi
@@ -121,9 +130,6 @@ Buat `.env` di folder utama. Kredensial dari panitia hanya dipegang peran A dan 
 ```
 MAGMA_APP_ID=...
 MAGMA_SECRET_KEY=...
-# opsional, untuk mengirim notifikasi:
-NTFY_URL=https://ntfy.contoh.id
-NTFY_TOKEN=...
 ```
 
 ## Menjalankan
@@ -136,18 +142,22 @@ python -m pytest tests -q
 python -m gunungapi.pull_var arsip SMR 2024-07-01
 python -m gunungapi.pull_var arsip GUN 2025-12-01
 python -m gunungapi.pull_var arsip PAP 2025-12-01
+python -m gerakantanah.pull_gt
 
 # Bangun tabel kartu dan riwayat rekomendasi
 python -m gunungapi.build_kartu
 python -m gunungapi.rekomendasi_versi SMR GUN PAP
+python -m gunungapi.ekstraksi_rekomendasi
+python -m gerakantanah.kajian
 
-# Cek titik dan feed
+# Cek titik
 python -m lensa.cek_titik -8.15 112.95
-python -m lensa.feed_cap sekali          # atau: pantau 60
+python -m gerakantanah.lokasi -7.40 107.85 25
 
 # Evaluasi
 python -m gunungapi.evaluate
 python -m gunungapi.evaluate_entitas
+python -m gunungapi.evaluate_konteks semua
 python -m gunungapi.audit_arsip
 ```
 
@@ -155,11 +165,12 @@ python -m gunungapi.audit_arsip
 
 ```
 lensa/          gerbang API, cek titik, feed CAP
-gunungapi/      parser, kartu gunung, riwayat rekomendasi, evaluasi (README: kontrak data untuk tampilan)
-tests/          226 uji + fixture respons asli MAGMA
+gunungapi/      parser, kartu gunung, riwayat dan ekstraksi rekomendasi, evaluasi (README: kontrak data)
+gerakantanah/   tabel kajian, kajian_sekitar, zona_resmi, sebaran per kabupaten
+tests/          285 uji + fixture respons asli MAGMA
 data/labels/    label manual dan hash set uji beku
 data/evaluation.json   angka evaluasi
-docs/           EVALUATION.md, SCHEMA_PROPOSAL.md
+docs/           EVALUATION.md, DATA.md (gerakan tanah), SCHEMA_PROPOSAL.md
 scripts/        penarik dan peringkas sampel awal
 ```
 

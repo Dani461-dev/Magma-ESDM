@@ -1,0 +1,18 @@
+id	jarak_konteks	sasaran
+R03	3:radius	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah|bpbd
+R04	3:radius|3.5:sektoral|4:sektoral	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah|bpbd
+R05	2:radius	masyarakat|pengunjung|wisatawan|pendaki
+R06	2:radius|2.5:sektoral|2.5:sektoral	masyarakat|pengunjung|wisatawan|pendaki
+R07	2:radius	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah
+R08	3:jangkauan_bahaya|5:jangkauan_bahaya|3:jangkauan_bahaya|5:sektoral	masyarakat|pelaku wisata
+R09		masyarakat|pendaki
+R10	3:radius|3:radius	masyarakat
+R11	5:jangkauan_bahaya|7:jangkauan_bahaya|3:jangkauan_bahaya|5:jangkauan_bahaya|3:jangkauan_bahaya	masyarakat
+R12	5:jangkauan_bahaya|7:jangkauan_bahaya|3:jangkauan_bahaya|5:jangkauan_bahaya|3:jangkauan_bahaya	masyarakat
+R16	3:radius|7:sektoral|6:sektoral|4:sektoral	masyarakat|pengunjung|wisatawan
+R17	3:sektoral|4:sektoral|7:sektoral|6:sektoral|4:sektoral	masyarakat|pengunjung|wisatawan|penduduk|bpbd
+R18	3:radius|5:sektoral|4:sektoral	masyarakat|pengunjung|wisatawan
+R19	3:radius|5:sektoral|4:sektoral	masyarakat|pengunjung|wisatawan
+R20	3:radius|4.5:sektoral	masyarakat|pengunjung|wisatawan|pemerintah daerah
+R21	2:radius|3.5:sektoral	masyarakat|pengunjung|wisatawan|pemerintah daerah
+R22	2:radius|3.5:sektoral	masyarakat|pengunjung|wisatawan|pemerintah daerah

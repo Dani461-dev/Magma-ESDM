@@ -585,5 +585,192 @@
         "catatan": "Angka uji_akhir di atas adalah hasil SEBELUM perbaikan dan tetap menjadi angka resmi. Setelah perbaikan, set uji 17/17; ini tidak dihitung sebagai akurasi karena set uji sudah terlihat."
       }
     ]
+  },
+  "gunung_api_konteks_rekomendasi": {
+    "dibuat_at": "2026-12-11T15:26:25.605808+00:00",
+    "label_oleh": "Asisten AI (Claude), ditulis dan dibekukan sebelum ekstraktor ada; perlu tinjauan anggota B.",
+    "hash_set_uji": "4eb3028b999d917923a069fc81db5c33d09af8909e748865c09f412762b2b743",
+    "pengembangan": {
+      "n_teks": 15,
+      "jarak_konteks": {
+        "n_gold": 38,
+        "n_pred": 38,
+        "benar": 38,
+        "abstain": 0,
+        "salah_diam": 0,
+        "akurasi": 1.0,
+        "akurasi_ci95": [
+          0.9082,
+          1.0
+        ],
+        "salah_diam_ci95": [
+          0,
+          0.0918
+        ]
+      },
+      "sasaran": {
+        "tp": 37,
+        "fp": 0,
+        "fn": 0,
+        "presisi": 1.0,
+        "presisi_ci95": [
+          0.9059,
+          1
+        ],
+        "recall": 1.0,
+        "recall_ci95": [
+          0.9059,
+          1
+        ]
+      },
+      "kesalahan": []
+    },
+    "uji_akhir": {
+      "n_teks": 17,
+      "jarak_konteks": {
+        "n_gold": 46,
+        "n_pred": 46,
+        "benar": 36,
+        "abstain": 5,
+        "salah_diam": 5,
+        "akurasi": 0.7826,
+        "akurasi_ci95": [
+          0.6443,
+          0.8774
+        ],
+        "salah_diam_ci95": [
+          0.0473,
+          0.2304
+        ]
+      },
+      "sasaran": {
+        "tp": 58,
+        "fp": 0,
+        "fn": 0,
+        "presisi": 1.0,
+        "presisi_ci95": [
+          0.9379,
+          1.0
+        ],
+        "recall": 1.0,
+        "recall_ci95": [
+          0.9379,
+          1.0
+        ]
+      },
+      "kesalahan": [
+        {
+          "id": "R08",
+          "code": "MER",
+          "beda": [
+            {
+              "butir": 1,
+              "gold": "3:jangkauan_bahaya",
+              "pred": "3:sektoral"
+            },
+            {
+              "butir": 2,
+              "gold": "5:jangkauan_bahaya",
+              "pred": "tidak_yakin"
+            }
+          ]
+        },
+        {
+          "id": "R11",
+          "code": "MER",
+          "beda": [
+            {
+              "butir": 1,
+              "gold": "5:jangkauan_bahaya",
+              "pred": "5:sektoral"
+            },
+            {
+              "butir": 2,
+              "gold": "7:jangkauan_bahaya",
+              "pred": "tidak_yakin"
+            },
+            {
+              "butir": 3,
+              "gold": "3:jangkauan_bahaya",
+              "pred": "3:sektoral"
+            },
+            {
+              "butir": 4,
+              "gold": "5:jangkauan_bahaya",
+              "pred": "tidak_yakin"
+            }
+          ]
+        },
+        {
+          "id": "R12",
+          "code": "MER",
+          "beda": [
+            {
+              "butir": 1,
+              "gold": "5:jangkauan_bahaya",
+              "pred": "5:sektoral"
+            },
+            {
+              "butir": 2,
+              "gold": "7:jangkauan_bahaya",
+              "pred": "tidak_yakin"
+            },
+            {
+              "butir": 3,
+              "gold": "3:jangkauan_bahaya",
+              "pred": "3:sektoral"
+            },
+            {
+              "butir": 4,
+              "gold": "5:jangkauan_bahaya",
+              "pred": "tidak_yakin"
+            }
+          ]
+        }
+      ]
+    },
+    "uji_akhir_terkini": {
+      "n_teks": 17,
+      "jarak_konteks": {
+        "n_gold": 46,
+        "n_pred": 46,
+        "benar": 46,
+        "abstain": 0,
+        "salah_diam": 0,
+        "akurasi": 1.0,
+        "akurasi_ci95": [
+          0.9229,
+          1
+        ],
+        "salah_diam_ci95": [
+          0,
+          0.0771
+        ]
+      },
+      "sasaran": {
+        "tp": 58,
+        "fp": 0,
+        "fn": 0,
+        "presisi": 1.0,
+        "presisi_ci95": [
+          0.9379,
+          1.0
+        ],
+        "recall": 1.0,
+        "recall_ci95": [
+          0.9379,
+          1.0
+        ]
+      },
+      "kesalahan": []
+    },
+    "perbaikan_pasca_uji": [
+      {
+        "tanggal": "2026-12-11",
+        "masalah": "Kalimat Merapi 'Potensi bahaya saat ini berupa ... pada sektor X ... sejauh N km' terbaca sektoral (3 salah diam) atau tidak yakin; pola ini tidak ada di set pengembangan.",
+        "perbaikan": "Kalimat yang dibuka 'Potensi bahaya' diberi konteks jangkauan_bahaya.",
+        "catatan": "Angka uji_akhir tetap angka resmi; uji_akhir_terkini bukan perkiraan tak bias karena aturan dibuat setelah melihat set uji."
+      }
+    ]
   }
 }

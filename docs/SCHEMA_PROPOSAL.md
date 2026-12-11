@@ -116,6 +116,11 @@ Di arsip Semeru sejak Juni 2024 kami menemukan 10 teks rekomendasi unik. Antara 
 | Butir rekomendasi gerakan tanah berisi potongan HTML | `"<p><strong>Kesimpulan</strong></p>"`, `"<ul>"` | Teks polos per butir |
 | Glosarium tidak dapat diakses lewat API | `magma.esdm.go.id/glossary` → 404 | Endpoint `/api/v2/glossary` |
 | Cakupan arsip VAR tidak terdokumentasi | Sampel acak 2015 kosong untuk 6 gunung; kebanyakan gunung mulai 2018–2021 | Cantumkan tanggal laporan tertua per gunung di `/volcano/list` |
+| Kolom wilayah kajian gerakan tanah kosong | 176 dari 214 kajian tanpa provinsi/kabupaten; filter kabupaten untuk Garut hanya mengembalikan 5 dari 18 kajian | Isi kode wilayah (Kemendagri) di setiap kajian |
+| Koordinat kajian berupa pengisi atau salah | 16 kajian `0.0, 0.0`; 2 kajian Pidie Jaya dengan bujur 47–48° | `null` bila tidak ada; validasi rentang saat input |
+| Rekomendasi kajian tertanam di deskripsi | 174 dari 214 kajian punya `rekomendasi: []`, padahal rekomendasinya ada di dalam deskripsi HTML | Isi field `rekomendasi` per butir untuk semua kajian |
+| Jenis kajian tidak ada sebagai field | Kajian lahan relokasi (34) hanya bisa dikenali dari judul | Field `jenis_kajian`: kejadian / lahan relokasi / tanggapan data sekunder |
+| Konteks jarak rekomendasi gunung api hanya dalam kalimat | "sejauh 13 km" (sektoral) vs "radius 5 km" vs "hingga jarak 17 km" | `zona_rekomendasi: [{jarak_km, jenis: radius/sektoral/sempadan_sungai, sektor}]` |
 
 ---
 *Dokumen ini disusun oleh pengguna API dan bukan dokumen resmi PVMBG.*
