@@ -1,0 +1,43 @@
+name: Uji otomatis
+
+# Uji di sini TIDAK memanggil MAGMA API dan tidak butuh secret:
+# semuanya memakai label beku (data/labels) dan fixture respons asli (tests/fixtures).
+# Uji kesesuaian status terhadap API (peran A) dijalankan di workflow terpisah.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Pasang dependensi
+        run: pip install -r requirements-dev.txt
+
+      - name: Cek set uji tidak berubah setelah dibekukan
+        run: |
+          cd data/labels
+          sha256sum -c <(head -1 FROZEN_TEST.sha256 | sed 's/ \*/  /')
+          sha256sum -c <(head -1 FROZEN_ENTITAS_TEST.sha256 | sed 's/ \*/  /')
+
+      - name: Jalankan pytest
+        run: python -m pytest tests -q
+
+      - name: Hitung ulang angka evaluasi (parser & entitas)
+        run: |
+          python -m gunungapi.evaluate > /dev/null
+          python -m gunungapi.evaluate_entitas > /dev/null

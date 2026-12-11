@@ -1,0 +1,16 @@
+id	jarak	arah	sungai
+R01
+R02
+R13	500 meter
+R14	500 meter
+R15	500 meter
+R23	1 km;4 km	selatan;tenggara
+R24	1 km;5 km	selatan;tenggara	Besuk Kobokan
+R25	13 km;17 km;5 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R26	13 km;3 km;8 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R27	13 km;3 km;8 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R28	13 km;3 km;8 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R29	13 km;2.5 km;8 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R30	20 km;8 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R31	13 km;17 km;5 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat
+R32	13 km;17 km;5 km;500 meter	tenggara	Besuk Bang;Besuk Kembar;Besuk Kobokan;Besuk Sat

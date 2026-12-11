@@ -1,0 +1,18 @@
+id	jarak	arah	sungai
+R03	3 km	tenggara
+R04	3 km;3.5 km;4 km	tenggara;timur;timur laut
+R05	2 km	timur
+R06	2 km;2.5 km	barat;selatan;tenggara;timur
+R07	2 km	barat;selatan;tenggara;timur laut
+R08	3 km;5 km	barat daya;tenggara	Bebeng;Bedog;Boyong;Gendol;Krasak;Kuning;Putih;Woro
+R09
+R10	3 km
+R11	3 km;5 km;7 km	barat daya;selatan;tenggara	Bebeng;Bedog;Boyong;Gendol;Krasak;Woro
+R12	3 km;5 km;7 km	barat daya;selatan;tenggara	Bebeng;Bedog;Boyong;Gendol;Krasak;Woro
+R16	3 km;4 km;6 km;7 km	selatan;tenggara;timur;utara
+R17	3 km;4 km;6 km;7 km	barat;selatan;tenggara;timur;utara	Laborus
+R18	3 km;4 km;5 km	selatan;timur;utara
+R19	3 km;4 km;5 km	barat;selatan;timur;utara
+R20	3 km;4.5 km	selatan;timur
+R21	2 km;3.5 km	selatan;timur
+R22	2 km;3.5 km	selatan;timur

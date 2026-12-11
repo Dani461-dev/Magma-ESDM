@@ -1,0 +1,8 @@
+.env
+.token.json
+samples/
+__pycache__/
+.pytest_cache/
+.venv/
+*.sqlite
+logs/

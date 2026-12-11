@@ -1,0 +1,38 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "ga_rek.68",
+   "geometry": null,
+   "geometry_name": "geom",
+   "properties": {
+    "OBJECTID": 70,
+    "NAMOBJ": "SEMERU",
+    "TIM": "1899-12-30Z",
+    "KOORDX": 112.923858,
+    "KOORDY": -8.11459,
+    "CLAPI": 1,
+    "STSAPI": 3,
+    "SRS_ID": "WGS84",
+    "THNREK": 2026,
+    "REKOM": "Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan, sejauh 13 km dari puncak (pusat erupsi). Di luar jarak tersebut, masyarakat tidak melakukan aktivitas pada jarak 500 meter dari tepi sungai (sempadan sungai) di sepanjang Bes",
+    "RADUM": 5000,
+    "SRRAD": 2,
+    "TYPZON": 2,
+    "VN": 263300,
+    "Shape_Leng": 0.740807030554,
+    "Shape_Area": 0.0194260896985
+   }
+  }
+ ],
+ "totalFeatures": "unknown",
+ "numberReturned": 1,
+ "timeStamp": "2026-12-11T14:21:08.493Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

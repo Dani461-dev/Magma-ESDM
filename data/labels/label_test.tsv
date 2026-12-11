@@ -1,0 +1,101 @@
+id	jenis	jumlah	amp_min	amp_max	sp_min	sp_max	dur_min	dur_max	amp_dominan	nihil
+K051	Hybrid/Fase Banyak	24	1.0	22.0			11.9	30.67		0
+K052										1
+K053	Low Frequency	1	3.0	3.0			10.2	10.2		0
+K054	Tektonik Jauh	3	2.0	18.0	37.8	39.8	131.0	230.0		0
+K055	Hembusan	1	10.0	10.0			39.6	39.6		0
+K056	Tektonik Jauh	2	5.0	6.0	17.0	18.0	47.0	51.0		0
+K057	Guguran	43	15.0	15.0			44.96	180.95		0
+K058	Guguran	25	2.0	25.0			39.9	139.3		0
+K059	Tektonik Lokal	1	3.3	3.3	8.3	8.3	28.0	28.0		0
+K060	Guguran	8	3.0	35.0			33.8	98.0		0
+K061	Guguran	154	1.0	29.0			36.21	215.21		0
+K062	Tektonik Jauh	2	1.0	5.0	12.1	12.95	45.36	57.59		0
+K063	Letusan/Erupsi	7	23.8	34.8			30.0	75.0		0
+K064	Letusan/Erupsi	18	10.0	23.0			59.0	120.0		0
+K065	Hembusan	356	1.9	24.1			22.0	255.0		0
+K066	Tektonik Lokal	1	4.8	4.8	4.48	4.48	40.0	40.0		0
+K067	Guguran	20	1.0	10.0			47.16	108.97		0
+K068	Tektonik Lokal	1			6.6	6.6	23.3	23.3		0
+K069	Tektonik Jauh	3	2.5	35.0			130.0	312.0		0
+K070	Tektonik Lokal	1	3.0	3.0	1.97	1.97	26.92	26.92		0
+K071	Guguran	22	2.0	17.0			61.84	170.55		0
+K072	Tektonik Jauh	2	4.0	26.0	2.0	2.7	19.0	23.3		0
+K073	Tektonik Lokal	1	26.0	26.0	7.0	7.0	160.0	160.0		0
+K074	Tektonik Lokal	1	2.0	2.0	5.3	5.3	29.14	29.14		0
+K075	Hybrid/Fase Banyak	1	2.0	2.0			10.0	10.0		0
+K076	Tektonik Jauh	2	2.0	3.0			60.0	105.04		0
+K077	Letusan/Erupsi	156	19.5	44.0			30.0	73.0		0
+K078	Tremor Non-Harmonik	1	1.0	1.0			57.0	57.0		0
+K079	Tektonik Jauh	1	2.0	2.0	26.0	26.0	64.0	64.0		0
+K080	Tektonik Jauh	5	4.0	48.0	11.0	19.0	33.0	216.0		0
+K081	Vulkanik Dalam	1	2.0	2.0	0.61	0.61	15.16	15.16		0
+K082	Tektonik Jauh	1	3.5	3.5	62.5	62.5	236.02	236.02		0
+K083	Guguran	62	3.0	21.0			20.0	184.0		0
+K084	Tektonik Jauh	1	1.0	1.0	30.21	30.21	73.75	73.75		0
+K085	Guguran	60	3.0	20.0			12.0	119.0		0
+K086	Tektonik Jauh	1	40.0	40.0	27.0	27.0	204.0	204.0		0
+K087	Tektonik Lokal	1			5.93	5.93	49.71	49.71		0
+K088	Tektonik Jauh	5	2.0	60.0	30.0	30.0	40.0	93.0		0
+K089	Hembusan	1	20.0	20.0			25.0	25.0		0
+K090	Tektonik Jauh	2	2.0	10.0	18.71	18.71	72.16	93.32		0
+K091	Terasa	2	120.0	128.0	1.58	2.8	101.0	156.0		0
+K092	Hybrid/Fase Banyak	3	7.0	9.0	1.2	1.3	10.0	11.0		0
+K093	Tektonik Lokal	2	1.0	1.0	2.31	3.02	13.89	17.61		0
+K094	Hembusan	11	1.0	4.0			7.0	25.0		0
+K095	Tektonik Lokal	4	25.8	47.9	4.7	6.3	38.0	69.0		0
+K096	Letusan/Erupsi	2	12.0	93.0			129.0	190.0		0
+K097	Hembusan	77	4.4	11.1			29.0	60.0		0
+K098	Vulkanik Dangkal	1	4.0	4.0			9.57	9.57		0
+K099	Hybrid/Fase Banyak	53	1.0	29.0	0.2	0.7	11.18	55.49		0
+K100	Vulkanik Dalam	1	4.0	4.0	0.76	0.76	18.22	18.22		0
+K101	Tektonik Lokal	1	4.4	4.4	8.7	8.7	34.0	34.0		0
+K102	Hybrid/Fase Banyak	3	3.0	21.0			8.0	20.0		0
+K103	Tektonik Lokal	2	4.0	32.0	8.71	9.74	27.33	29.71		0
+K104	Vulkanik Dalam	1	7.0	7.0	3.2	3.2	17.0	17.0		0
+K105	Hybrid/Fase Banyak	10	1.2	8.2	0.5	1.3	9.0	19.0		0
+K106	Tektonik Lokal	2	1.0	1.0	7.19	7.28	24.29	30.73		0
+K107	Vulkanik Dalam	1	10.0	10.0	1.4	1.4	11.0	11.0		0
+K108	Tremor Menerus	4	0.5	32.0					15.0	0
+K109	Vulkanik Dangkal	1	8.0	8.0			22.57	22.57		0
+K110	Letusan/Erupsi	104	10.0	22.0			55.0	150.0		0
+K111	Guguran	17	4.0	114.0			20.0	86.0		0
+K112	Tektonik Jauh	4	1.0	2.0	20.43	33.17	55.9	178.43		0
+K113	Hembusan	24	2.0	8.0			10.0	25.0		0
+K114	Tektonik Lokal	1	25.0	25.0	8.3	8.3	46.0	46.0		0
+K115	Tektonik Jauh	1	30.0	30.0	13.0	13.0	117.0	117.0		0
+K116	Tektonik Jauh	1	3.0	3.0	38.84	38.84	100.53	100.53		0
+K117	Hembusan	114	1.8	17.7			29.0	59.0		0
+K118	Tektonik Jauh	3	9.0	27.0	11.0	20.0	30.0	65.0		0
+K119	Tektonik Jauh	5	2.0	30.0	15.97	17.59	42.56	160.55		0
+K120	Tektonik Jauh	2	21.0	24.0	15.0	20.0	40.0	100.0		0
+K121	Hybrid/Fase Banyak	1	6.0	6.0			8.0	8.0		0
+K122	Tektonik Lokal	2	1.6	5.0	3.5	4.57	19.87	25.0		0
+K123	Guguran	4	3.0	8.0			53.0	112.0		0
+K124	Tektonik Lokal	1	10.0	10.0	6.9	6.9	32.0	32.0		0
+K125	Low Frequency	1	2.0	2.0			18.0	18.0		0
+K126	Letusan/Erupsi	19	11.0	22.0			75.0	125.0		0
+K127	Getaran Banjir	1	22.0	22.0			3139.0	3139.0		0
+K128	Tektonik Jauh	1	11.0	11.0	18.0	18.0	69.0	69.0		0
+K129	Tektonik Jauh	2	5.0	7.0	33.11	33.11	73.98	158.24		0
+K130	Tektonik Lokal	3	15.0	15.0	2.37	3.22	18.14	61.85		0
+K131	Vulkanik Dalam	5	2.0	4.0	1.18	1.64	11.81	23.13		0
+K132	Vulkanik Dalam	3	10.0	18.0	0.93	2.28	10.0	38.0		0
+K133	Guguran	1	5.0	5.0			72.0	72.0		0
+K134	Tektonik Lokal	1	31.0	31.0	6.5	6.5	55.0	55.0		0
+K135	Tektonik Jauh	5	1.7	9.73	10.62	22.26	39.18	173.74		0
+K136	Tektonik Jauh	4	7.0	31.0	24.0	25.0	85.0	170.0		0
+K137	Hybrid/Fase Banyak	13	3.0	5.0			5.0	12.0		0
+K138	Low Frequency	1	5.0	5.0			17.6	17.6		0
+K139	Tektonik Jauh	1	20.0	20.0	13.61	13.61	78.37	78.37		0
+K140	Hembusan	8	1.0	2.2			13.0	24.0		0
+K141	Low Frequency	2	3.0	9.0			10.0	12.0		0
+K142	Tektonik Jauh	3	2.0	2.0	18.32	18.32	232.07	318.52		0
+K143	Letusan/Erupsi	21	15.0	22.0			50.0	110.0		0
+K144	Tremor Menerus	1	0.5	20.0					13.0	0
+K145	Harmonik	1	6.4	6.4			150.0	150.0		0
+K146	Tornillo	4	3.0	5.0			12.0	21.0		0
+K147	Low Frequency	11	4.0	9.0			7.0	8.0		0
+K148	Tektonik Jauh	1	20.0	20.0	140.0	140.0	10.8	10.8		0
+K149	Tektonik Jauh	1			13.7	13.7	48.3	48.3		0
+K150	Hybrid/Fase Banyak	8	8.0	20.0	0.5	0.5	12.5	15.0		0

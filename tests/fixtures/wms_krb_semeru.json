@@ -1,0 +1,47 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "KRB_GA_2023_KSP.306",
+   "geometry": null,
+   "geometry_name": "geom",
+   "properties": {
+    "objectid_1": 557,
+    "namobj": "SEMERU",
+    "fcode": "MB03050240",
+    "lcode": "0602",
+    "metadata": "IGT58_KAWASANRAWANBENCANAGUNUNGAPI_AR",
+    "remark": "berpotensi tertimpa lontaran batu pijar dan hujan abu lebat",
+    "thterbit": 1996,
+    "clapi": 1,
+    "depmag": 0,
+    "eru": 0,
+    "indga": 2,
+    "koordx": 0,
+    "koordy": 0,
+    "lav": 0,
+    "matga": 4,
+    "mon": 0,
+    "srs_id": null,
+    "tek": 0,
+    "tim": null,
+    "vei": 0,
+    "vic": 0,
+    "dur": 0,
+    "veea": 0,
+    "layer": "SEMERU",
+    "path": "D:/DATA/restesdm/SHP Gunung Api (1)/Semeru/SEMERU.shp"
+   }
+  }
+ ],
+ "totalFeatures": "unknown",
+ "numberReturned": 1,
+ "timeStamp": "2026-12-11T14:21:06.905Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

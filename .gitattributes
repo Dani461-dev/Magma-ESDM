@@ -1,0 +1,5 @@
+# Akhir baris selalu LF di semua sistem operasi.
+# Penting: hash SHA-256 set uji beku (data/labels/FROZEN_*.sha256) dihitung dari file ber-LF;
+# konversi ke CRLF di clone Windows akan membuat evaluasi menolak berjalan.
+* text=auto eol=lf
+*.png binary

@@ -1,0 +1,36 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "zkgt_indonesia.115980",
+   "geometry": null,
+   "geometry_name": "geom",
+   "properties": {
+    "objectid_1": 115980,
+    "objectid_2": 197630,
+    "objectid": 71489,
+    "unsur": "Menengah",
+    "keterangan": "Daerah yang mempunyai tingkat kerentanan menengah untuk terkena gerakan tanah. Pada Zona ini dapat terjadi gerakan tanah terutama pada daerah yang berbatasan dengan lembah sungai, gawir, tebing jalan, atau jika lereng mengalami gangguan. Gerakan tanah l*",
+    "tahun": 2016,
+    "wilayah": "Jawa Barat",
+    "zona": "003",
+    "lcode": "MB03050260",
+    "shape_leng": 374.755322194,
+    "shape_le_1": 38.9523504507,
+    "zona_perki": null,
+    "shape_le_2": 38.9523504507,
+    "shape_area": 0.137870214006
+   }
+  }
+ ],
+ "totalFeatures": "unknown",
+ "numberReturned": 1,
+ "timeStamp": "2026-12-11T13:46:53.026Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}
