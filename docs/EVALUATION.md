@@ -167,6 +167,32 @@ Kolom `sektor`, `sungai`, dan `batas` **belum punya label** dan belum dihitung a
 
 **Batasan:** n kecil (24 teks uji, 32 butir). Pelabel dan penulis ekstraktor sama (Claude), dengan satu tinjauan manusia atas label Merapi dari pihak luar tim B. Batas antara `sektoral` dan `radius` pada kalimat seperti "radius 1 km dari pulau baru di sektor barat laut dan tenggara" (N12) bisa diperdebatkan; saya memberi label `radius`. Untuk gunung baru, tampilkan angka terstruktur hanya setelah teksnya diperiksa manusia.
 
+### 7.3 Jejak untuk tujuh gunung (P5)
+
+Riwayat versi rekomendasi dibangun untuk Semeru, Merapi, Marapi, Awu, Ili Lewotolok, Guntur, dan Papandayan dengan
+pipeline yang sama (hash teks setelah normalisasi spasi, diff per kata, perubahan jarak/arah/sungai). Merapi dan Awu
+dipilih karena berstatus Level III saat data ditarik; Marapi karena kasus di panduan; Lewotolok karena laporannya rutin.
+
+| Gunung | Arsip menerus sejak | Laporan | Versi unik | Catatan |
+|---|---|---|---|---|
+| Semeru | 2022-08-01 | 2.541 | 10 | ada celah arsip sebelum 2022 |
+| Merapi | 2025-11-29 | 1.851 | 27 | sering berganti-ganti antar versi |
+| Marapi | 2025-11-16 | 390 | 5 | radius larangan 3 km, lalu 4,5 km (19 Apr 2026), kembali 3 km (23 Apr 2026) |
+| Awu | 2026-05-24 | 405 | 2 | arsip dimulai saat status naik; larangan 4 km menjadi 3 km |
+| Ili Lewotolok | 2025-11-30 | 570 | 10 | jarak berubah antara 2, 2,5, dan 3 km |
+| Guntur | 2021-05-14 | 400 | 2 | |
+| Papandayan | 2021-07-07 | 418 | 3 | ada celah arsip |
+
+- **Yang diuji:** pembentukan versi dan diff adalah proses deterministik dan diuji dengan uji unit. Perubahan Marapi
+  3 → 4,5 → 3 km diperiksa langsung terhadap teks aslinya. Akurasi ekstraksi jarak/bentuk/makna pada gunung-gunung ini
+  **tidak** diukur terpisah; angka akurasinya hanya yang ada di §7.2 (uji beku pada 23 gunung lain).
+- **Batas arsip:** "arsip menerus sejak" adalah awal rentang tanpa celah lebih dari dua hari. Laporan lebih lama hanya
+  titik sampel dan tidak boleh dibaca sebagai riwayat lengkap. Awu hanya punya arsip sejak Mei 2026.
+- **Kejadian di penarikan:** satu penarikan Lewotolok sempat gagal di tengah (`ReadTimeout`) sehingga riwayatnya sempat
+  hanya 7 versi dari titik sampel; setelah diulang menjadi 10 versi dari arsip menerus. Ringkasan per gunung
+  (`gunungapi.jejak.ringkasan_jejak`) membawa `arsip_menerus_sejak` supaya batas ini selalu terlihat.
+- **Tanggal versi** adalah tanggal laporan MAGMA pertama yang memuat teks itu, bukan tanggal PVMBG memutuskannya.
+
 ## 8. Cek titik dan feed (uji perilaku)
 
 Kedua fitur ini tidak mengekstrak informasi baru. Fungsinya hanya meneruskan data PVMBG apa adanya, jadi yang diuji adalah **perilaku aman**, bukan akurasi:
@@ -232,10 +258,12 @@ Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; tot
 ### Gazetir desa
 - **Sumber:** `db/wilayah.sql` dari cahyadsn/wilayah, lisensi MIT, mengikuti Kepmendagri No 300.2.2-2138 Tahun 2025
   (nomor diambil dari kepala berkas). Termuat 38 provinsi, 514 kabupaten/kota, 7.285 kecamatan, 83.762 desa.
-- **Belum ada titik acuan desa.** Dataset ini tidak memuat koordinat desa, dan penarikan OpenStreetMap masih tertunda
-  (Overpass tidak tersedia). Selama itu `titik_acuan` bernilai null dan `titik_status` "belum_tersedia"; Lensa tidak
-  memakai titik tengah kecamatan sebagai pengganti. Pencarian desa tetap berfungsi untuk nama dan kode, tetapi pintasan
-  "cari desa lalu langsung cek zona" belum bisa dipakai sampai titik desa terpasang (`muat_titik_osm`).
+- **Titik acuan desa (sebagian):** dataset kode wilayah tidak memuat koordinat, jadi titik diambil dari node OpenStreetMap
+  `place=village|hamlet|suburb` di dalam batas administratif Kabupaten Garut (437 node). Pencocokan: (1) lewat tag `ref`
+  berisi kode wilayah, dengan pengaman kemiripan nama (139 desa, tidak ada yang ditolak); (2) lewat nama persis yang unik
+  di dalam kabupaten (116 desa). **255 dari 442 desa Garut punya titik; 187 belum** (`titik_status` "belum_tersedia", tidak
+  ditebak dan tidak diganti titik tengah kecamatan). Semua titik jatuh di dalam rentang koordinat Garut, tetapi **akurasi
+  letak titik belum diperiksa satu per satu**; titik OSM desa adalah titik acuan, bukan batas desa.
 - **Belum ada set berlabel** untuk akurasi pencarian nama. Yang ada baru uji perilaku (nama ganda, apostrof, salah
   ketik, gagal-tertutup).
 
@@ -272,6 +300,26 @@ Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; tot
   "penutupan retakan" masuk perkuatan lereng atau drainase).
 - **Kappa belum ada.** Lembar label ganda 45 butir sudah dibuat (`data/labels/butir_lembar_ganda.csv`, tanpa label Claude).
   Setelah penilai kedua (D2) mengisi kolom `kategori`: `python -m gerakantanah.evaluate_butir kappa`.
+
+## 9d. Data OpenStreetMap nyata untuk fasilitas (P10, P11)
+
+- **Penarikan:** 12 Des 2026 lewat mirror Overpass `overpass.openstreetmap.fr` (server utama dan dua mirror lain saat itu
+  gagal). Satu query kotak koordinat (lat -7,85 sampai -6,85; lon 107,2 sampai 108,5): 519 fasilitas, yaitu 323
+  puskesmas/klinik, 147 rumah sakit, dan 49 kantor pemerintahan setempat. Lisensi ODbL; berkas mentah disimpan terpisah di
+  `data/osm/` dan tidak ikut git.
+- **Cakupan adalah kotak koordinat, bukan batas Kabupaten Garut.** Kotak itu juga memuat Kota Bandung dan sekitarnya, jadi
+  jumlah di atas **tidak boleh** disebut "fasilitas di Garut". Lembar Desa memakai radius di sekitar satu titik, sehingga
+  tidak terpengaruh, tetapi setiap hitungan per wilayah administratif akan keliru.
+- **Derau tag OSM:** klasifikasi mengikuti tag mentah. Contoh yang ditemukan: "poskesdes" bertag rumah sakit, "Bidan Pipih"
+  bertag rumah sakit. Karena itu jenis fasilitas adalah perkiraan, dan tampilannya wajib berlabel "mungkin tidak lengkap".
+  Di sekitar pusat kota Garut (radius 5 km) OSM hanya mencatat 2 puskesmas/klinik, jelas lebih sedikit dari kenyataan.
+- **Pencocokan zona:** hanya fasilitas kesehatan, satu panggilan WMS per fasilitas, hasil disimpan dan tidak diulang.
+  Uji pada radius 5 km dari pusat kota Garut: 10 fasilitas, 9 berhasil dicocokkan, 1 `tidak_dapat_diperiksa`. Ringkasan
+  deskriptif memakai kutipan kelas zona apa adanya (misalnya "6 rumah sakit berada di Zona Kerentanan Gerakan Tanah kelas
+  Sangat Rendah (resmi PVMBG)"). Cakupan pencocokan baru sebatas titik uji ini, bukan seluruh 470 fasilitas kesehatan.
+- **Bug yang ditemukan dan diperbaiki:** pencocokan zona dengan gerbang API sungguhan sempat gagal `database is locked`
+  karena transaksi tertunda bentrok dengan penulisan cache gerbang; sekarang tiap hasil langsung di-commit. Uji lama tidak
+  menangkapnya karena memakai fetcher palsu.
 
 ## 10. Reproduksi
 

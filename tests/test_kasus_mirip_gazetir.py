@@ -161,3 +161,25 @@ def test_titik_osm_hanya_untuk_kecocokan_unik_dalam_kabupaten(con):
     # muat ulang gazetir tidak menghapus titik yang sudah dipasang
     gz.muat(con, SQL)
     assert gz.titik_desa(con, "32.05.01.1001")["status"] == "ada"
+
+
+def test_titik_osm_lewat_kode_ref_dengan_pengaman_nama(con):
+    el = [  # nama OSM ejaannya sedikit beda, tetapi ref benar -> terpasang
+        {"lat": -7.21, "lon": 107.90, "tags": {"place": "village", "name": "Kota Kulon ", "ref": "32.05.01.1001"}},
+        # ref menunjuk desa lain dengan nama jauh berbeda -> ditolak (jatuh ke pencocokan nama; tidak ada) 
+        {"lat": -7.50, "lon": 107.50, "tags": {"place": "village", "name": "Cibodas Atas", "ref": "32.05.02.2002"}},
+        # ref di kabupaten lain -> diabaikan
+        {"lat": -7.60, "lon": 107.60, "tags": {"place": "village", "name": "Margawati", "ref": "32.04.01.2001"}},
+    ]
+    assert gz.muat_titik_osm(con, el, "32.05") == 2     # Kota Kulon (ref) + Margawati Garut (nama unik di 32.05)
+    assert gz.titik_desa(con, "32.05.01.1001")["status"] == "ada"
+    assert gz.titik_desa(con, "32.05.02.2002")["status"] == "belum_tersedia"    # Sukamulya tidak ikut tertebak
+    assert gz.titik_desa(con, "32.05.02.2001")["status"] == "ada"
+    assert gz.titik_desa(con, "32.04.01.2001")["status"] == "belum_tersedia"    # kabupaten lain tidak disentuh
+
+
+def test_titik_osm_dua_titik_berbeda_untuk_satu_desa_dilewati(con):
+    el = [{"lat": -7.2, "lon": 107.9, "tags": {"place": "village", "name": "Kota Kulon", "ref": "32.05.01.1001"}},
+          {"lat": -7.9, "lon": 108.2, "tags": {"place": "hamlet", "name": "Kota Kulon", "ref": "32.05.01.1001"}}]
+    gz.muat_titik_osm(con, el, "32.05")
+    assert gz.titik_desa(con, "32.05.01.1001")["status"] == "belum_tersedia"

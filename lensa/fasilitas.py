@@ -145,6 +145,7 @@ def cocokkan_zona(con: sqlite3.Connection, fetcher: Fetcher, *, jenis=JENIS_KESE
         con.execute("INSERT OR REPLACE INTO fasilitas_zona VALUES (?,?,?,?,?,?,?,?)",
                     (oid, LAPISAN_ZONA, status, kelas, ket, terpotong,
                      datetime.now(timezone.utc).isoformat(), SUMBER_ZONA))
+        con.commit()   # tiap hasil langsung tersimpan; tidak menahan kunci saat gerbang API menulis cache
         ringkas[status] += 1
     con.commit()
     return dict(ringkas)

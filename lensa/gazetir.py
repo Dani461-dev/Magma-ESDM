@@ -160,22 +160,42 @@ def titik_desa(con: sqlite3.Connection, kode: str) -> dict:
 
 
 def muat_titik_osm(con: sqlite3.Connection, elemen: list[dict], kode_kab: str) -> int:
-    """Pasangkan titik OSM (`place=village|hamlet|suburb`) ke desa PADA kecamatan yang sama dengan nama persis.
-    Hanya kecocokan unik di dalam satu kabupaten/kota yang dipakai; nama ganda dilewati, bukan ditebak."""
+    """Pasangkan titik OSM (`place=village|hamlet|suburb|neighbourhood`) ke desa dalam satu kabupaten/kota.
+    Urutan: (1) tag `ref` berisi kode wilayah yang ada di gazetir pada kabupaten/kota ini DAN namanya cukup mirip
+    (pengaman terhadap `ref` yang salah); (2) nama persis yang unik di dalam kabupaten/kota. Nama ganda dan
+    kode yang bentrok dilewati, bukan ditebak. Mengembalikan jumlah desa yang mendapat titik."""
     desa: dict[str, list[str]] = {}
+    nama_kode: dict[str, str] = {}
     for kode, nama_norm in con.execute("SELECT kode, nama_norm FROM gazetir WHERE tingkat='desa' AND kode_kab=?", (kode_kab,)):
         desa.setdefault(nama_norm, []).append(kode)
-    n = 0
+        nama_kode[kode] = nama_norm
+    sudah: dict[str, tuple] = {}      # kode -> (lat, lon); satu desa hanya boleh dapat satu titik
+    bentrok: set[str] = set()
     for e in elemen:
         t = e.get("tags", {})
         if t.get("place") not in {"village", "hamlet", "suburb", "neighbourhood"} or "name" not in t:
             continue
         lat, lon = e.get("lat"), e.get("lon")
-        kodes = desa.get(norm(t["name"]), [])
-        if lat is None or lon is None or len(kodes) != 1:
+        if lat is None or lon is None:
+            continue
+        nama = norm(t["name"])
+        kode = None
+        ref = (t.get("ref") or "").strip()
+        if ref in nama_kode and difflib.SequenceMatcher(None, nama, nama_kode[ref]).ratio() >= 0.8:
+            kode = ref
+        elif len(desa.get(nama, [])) == 1:
+            kode = desa[nama][0]
+        if kode is None:
+            continue
+        if kode in sudah and sudah[kode] != (lat, lon):
+            bentrok.add(kode)
+        sudah.setdefault(kode, (lat, lon))
+    n = 0
+    for kode, (lat, lon) in sudah.items():
+        if kode in bentrok:
             continue
         con.execute("UPDATE gazetir SET lat=?, lon=?, titik_sumber=? WHERE kode=?",
-                    (lat, lon, "© kontributor OpenStreetMap (ODbL)", kodes[0]))
+                    (lat, lon, "© kontributor OpenStreetMap (ODbL)", kode))
         n += 1
     con.commit()
     return n
@@ -186,6 +206,10 @@ if __name__ == "__main__":
     con = sqlite3.connect(DB_PATH)
     if cmd == "muat":
         print(muat(con, SQL_PATH.read_text(encoding="utf-8")))
+    elif cmd == "titik" and len(sys.argv) > 3:      # python -m lensa.gazetir titik garut 32.05
+        import json as _j
+        d = _j.loads(Path(f"data/osm/raw_{sys.argv[2]}.json").read_text(encoding="utf-8"))
+        print("desa bertitik:", muat_titik_osm(con, d["elements"], sys.argv[3]))
     elif cmd == "cari" and len(sys.argv) > 2:
         import json
         print(json.dumps(cari_desa(con, sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None),

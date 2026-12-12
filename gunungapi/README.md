@@ -182,7 +182,7 @@ titik_desa(con, "32.05.01.1001")
 `cari_desa` mengembalikan `hasil[]` dengan `kode`, `nama`, `tingkat` (desa | kecamatan), `kecocokan` (persis |
 awalan | mengandung | mirip_ejaan), `kecamatan`, `kabupaten_kota`, `provinsi`, `titik_acuan`, `titik_status`.
 Nama desa yang sama di banyak tempat ditampilkan semuanya; filter dengan `kode_kab`. Tabel belum dimuat berarti
-`status: tidak_tersedia`, bukan hasil kosong. `titik_acuan` masih null untuk semua desa (lihat EVALUATION §9b).
+`status: tidak_tersedia`, bukan hasil kosong. `titik_acuan` terisi untuk 255 dari 442 desa Garut (lihat EVALUATION §9b); desa lain bernilai null, dan itu bukan kesalahan. Muat titik: `python -m lensa.gazetir titik desa_garut 32.05`.
 Muat data: `python -m lensa.gazetir muat` (berkas `data/gazetir/wilayah.sql`, tidak ikut git).
 
 ## Kategori tindakan (`gerakantanah/butir.py`, P4)
@@ -199,4 +199,28 @@ kabupaten/kota lain digabung), serta `label` ("Kategori bantu Lensa, bukan klasi
 Nama wilayah dicocokkan persis (Bandung tidak menangkap Bandung Barat). Tampilkan `catatan` dan tautan ke halaman
 Metode & Evaluasi; kategori diberikan otomatis dan memiliki tingkat salah yang tercatat di `docs/EVALUATION.md` §9c.
 `data_lembar_desa(..., kabupaten="Garut")` mengisi `jenis_tindakan_terbanyak`; tanpa `kabupaten` isinya `belum_tersedia`.
+
+## Jejak tujuh gunung (`gunungapi/jejak.py`, P5)
+Daftar `JEJAK`: Semeru, Merapi, Marapi, Awu, Ili Lewotolok, Guntur, Papandayan. Riwayat per gunung ada di tabel
+`rekomendasi_versi` dan `rekomendasi_versi_unik` (kolom tidak berubah), dan field terstruktur di `rekomendasi_field`.
+```python
+from gunungapi.jejak import ringkasan_jejak
+ringkasan_jejak(con)     # untuk pemilih gunung di halaman Jejak Rekomendasi
+```
+Tiap entri: `code`, `nama`, `status` (`ada` | `belum_ada_arsip`), `arsip_tertua`, **`arsip_menerus_sejak`**,
+`rekomendasi_terakhir_terlihat`, `jumlah_versi_unik`, `jumlah_laporan`, `versi_terbaru_sejak`, `ada_berganti_ganti`,
+`ada_celah_arsip`, `perubahan_versi_terbaru` (hanya jarak/arah/sungai yang berubah), `catatan`, `label`, `sumber`.
+Tampilkan `arsip_menerus_sejak` dan `catatan` di halaman: riwayat sebelum tanggal itu tidak diketahui Lensa. Gunung tanpa
+arsip memberi `belum_ada_arsip`, bukan daftar kosong. Isi ulang: `python -m gunungapi.rekomendasi_versi` lalu
+`python -m gunungapi.ekstraksi_rekomendasi`. Menambah gunung: tambahkan ke `JEJAK`, tarik arsipnya
+(`python -m gunungapi.pull_var arsip KODE 2025-12-01`), lalu isi ulang.
+
+### Menarik data OSM (`lensa/osm_tarik.py`)
+```
+python -m lensa.osm_tarik "Kabupaten Garut (kotak)" garut -7.85 107.2 -6.85 108.5   # fasilitas
+python -m lensa.fasilitas muat garut
+python -m lensa.fasilitas cocokkan -7.2139 107.9087 5 25                              # zona, maks 25 panggilan WMS
+```
+Cakupan hasil adalah **kotak koordinat**, bukan batas administratif (lihat docs/EVALUATION.md §9d). Titik desa ditarik
+dengan query `place` di dalam area batas kabupaten dan disimpan sebagai `data/osm/raw_desa_garut.json`.
 

@@ -26,10 +26,11 @@ Pengguna utama Lensa adalah staf BPBD kabupaten. Pengguna kedua adalah perangkat
 | **Riwayat perubahan rekomendasi** | Setiap versi teks rekomendasi, perubahan jarak/arah/sungai yang disorot, dan penanda teks yang berganti-ganti | Data selesai · tampilan oleh D |
 | **Rekomendasi terstruktur** | Jarak dari rekomendasi beserta bentuk wilayahnya (radius, sektoral, sempadan sungai) dan maknanya (larangan, potensi bahaya, pembolehan), serta pihak yang disapa; butir yang tidak yakin disembunyikan | Data selesai · tampilan oleh D |
 | **Feed rekomendasi** | `terkini.json` per gunung dan feed Atom perubahan rekomendasi, berisi teks asli, field terstruktur, sumber, waktu, dan label turunan; dibaca sistem lain, bukan notifikasi (lihat [docs/FEED.md](docs/FEED.md)) | Isi selesai · endpoint oleh A · halaman oleh D |
+| **Jejak Rekomendasi tujuh gunung** | Riwayat versi rekomendasi dan perubahan jarak/arah/sungai untuk Semeru, Merapi, Marapi, Awu, Ili Lewotolok, Guntur, dan Papandayan, dengan batas arsip yang selalu terlihat | Data dan ringkasan selesai · halaman oleh D |
 | **Cek titik** | Satu koordinat dicek terhadap peta resmi PVMBG (Zona Kerentanan Gerakan Tanah, KRB Gunung Api, Zona Rekomendasi), dengan atribut ditampilkan apa adanya | Selesai (modul); sudah menyertakan rekomendasi gunung dalam 50 km, menunggu disambungkan oleh A |
 | **Kajian gerakan tanah** | 214 kajian PVMBG: wilayah dinormalisasi, tanda lahan relokasi, kajian terdekat dari satu titik, zona resmi (ZKGT + prakiraan bulan berjalan), dan sebaran per kabupaten | Data dan fungsi selesai (B) · endpoint oleh A |
 | **Kasus mirip** | Tiga kajian dari kabupaten lain dengan kejadian serupa, rekomendasi PVMBG apa adanya (BM25 vs e5) | Kode selesai · presisi@3 menunggu penilai manusia (B) |
-| **Gazetir desa** | Pencarian desa dengan kode wilayah Kemendagri (83.762 desa) | Nama dan kode selesai · titik acuan desa menunggu OpenStreetMap (B) |
+| **Gazetir desa** | Pencarian desa dengan kode wilayah Kemendagri (83.762 desa) | Nama dan kode selesai · titik acuan 255 dari 442 desa Garut dari OpenStreetMap (B) |
 | **Kategori tindakan** | Jenis tindakan yang paling sering diminta PVMBG per kabupaten, dihitung per butir rekomendasi (x dari N), berlabel kategori bantu | Kode dan uji selesai · label ganda (kappa) menunggu penilai kedua (B, D2) |
 | **Status resmi + uji kesesuaian** | Satu fungsi status yang selalu sama dengan MAGMA, gagal-tertutup | Dikerjakan A |
 | **Halaman web, lembar cetak** | FastAPI + Jinja2 | Dikerjakan D |

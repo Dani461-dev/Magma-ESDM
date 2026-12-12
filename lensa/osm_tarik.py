@@ -14,7 +14,8 @@ from pathlib import Path
 import httpx
 
 OSM_DIR = Path(__file__).resolve().parent.parent / "data" / "osm"
-OVERPASS = ["https://overpass-api.de/api/interpreter",
+OVERPASS = ["https://overpass.openstreetmap.fr/api/interpreter",
+            "https://overpass-api.de/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"]   # cadangan; satu percobaan per server
 UA = "lensa-magma-hackathon/1.0 (data fasilitas sekali tarik)"
