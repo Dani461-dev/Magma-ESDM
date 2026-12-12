@@ -64,6 +64,10 @@ Parser dijalankan pada **13.000 kalimat unik** (Semeru 10.262, Papandayan 1.202,
 1. **Tugasnya mudah, dan itu wajar.** Kalimat VAR tampaknya dibuat dari template. Angka 100% di sini berarti parser cocok dengan template yang ada sekarang, bukan berarti parser tahan terhadap teks bebas.
 2. **Kolom jarang punya ketidakpastian besar.** `amp_dominan` (n=2) dan `nihil` (n=1) memiliki CI yang lebar. Di seluruh arsip, format tremor dengan "dominan" hanya muncul di 9 kalimat Ili Lewotolok (2021–2022).
 3. **Label dibuat oleh asisten AI** (Claude), dengan membaca kalimat mentah tanpa melihat keluaran parser. Karena penulis parser dan pelabel berasal dari sistem yang sama, kesalahannya bisa berkorelasi. **Tindak lanjut wajib:** anggota B meninjau ulang minimal 30 label acak dan mencatat jumlah ketidaksepakatan di sini.
+   **Hasil tinjauan (12 Des 2026):** anggota B meninjau 30 dari 150 label (sampel acak, seed 12), membaca kalimat lebih dulu lalu labelnya: **30 setuju, 0 tidak setuju** (selang Wilson 95% untuk proporsi label
+   benar 0,89–1,00). Batasannya: yang ditinjau 30 label, bukan seluruh 150, jadi 120 label lain tetap hanya berlabel AI;
+   peninjau melihat label ketika menilai (bukan pelabelan buta ulang), sehingga bisa terpengaruh label yang tersedia;
+   dan satu orang meninjau. Lembar: `data/labels/review_gempa.xlsx`.
 4. **Hasil dibatasi pada 6 gunung.** Gunung lain mungkin memakai format berbeda. Audit arsip sudah mencakup 13.000 kalimat, tetapi 79% di antaranya dari Semeru.
 5. **Format bisa berubah.** Kalau PVMBG mengubah template, gagal-aman akan menandai kalimat sebagai "tidak yakin" alih-alih menebak. Ini diuji di `tests/test_parse_var.py::test_gagal_aman`.
 
@@ -104,6 +108,11 @@ Hasil untuk Semeru (arsip tersambung sejak 28 Jun 2024, ditambah sampel lebih la
 **Data:** 32 teks rekomendasi unik dari 6 gunung (`data/labels/rekomendasi_unik.jsonl`), dilabeli tanpa melihat keluaran ekstraktor.
 - **Pengembangan (15 teks):** Semeru, Guntur, Papandayan. Dipakai untuk menyetel pola.
 - **Uji akhir (17 teks):** Sinabung, Ili Lewotolok, Merapi. Gunung ini **tidak** dipakai saat menyetel, jadi uji ini sekaligus mengukur kemampuan pada gunung lain. Label dibekukan dengan SHA-256 `f737beee…5189d87` (`FROZEN_ENTITAS_TEST.sha256`).
+
+**Tinjauan manusia atas label (12 Des 2026):** anggota B meninjau 20 dari 32 teks (10 dari set pengembangan, 10 dari set uji),
+membaca teks lebih dulu lalu labelnya (jarak, arah, sungai): **20 setuju, 0 tidak setuju** (selang Wilson 95% untuk proporsi teks
+berlabel benar 0.84–1,00). Batasannya: 12 teks lain belum ditinjau; peninjau melihat label ketika menilai; satu orang meninjau.
+Tinjauan ini menilai **label**, bukan program; kesalahan program pada Merapi R08 ("Dan Putih") di bawah tetap berlaku. Lembar: `data/labels/review_entitas.xlsx`.
 
 **Definisi label:**
 - jarak: semua jarak bersatuan km atau meter
