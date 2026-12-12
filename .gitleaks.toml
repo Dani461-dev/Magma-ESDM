@@ -1,0 +1,11 @@
+title = "Lensa gitleaks config"
+
+[extend]
+# use default rules
+
+[allowlist]
+description = "allow example env"
+paths = [
+  '''\\.env\\.example$''',
+  '''docs/''',
+]
