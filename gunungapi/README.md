@@ -10,7 +10,7 @@ MAGMA API ──► lensa/gateway.py ──► data/snapshot.sqlite (raw_respons
        gunungapi/parse_var.py ◄──────────┤  parser kalimat gempa (gagal-aman)
        gunungapi/build_kartu.py ─────────┼─► gunung_kartu, gunung_kartu_gempa
        gunungapi/rekomendasi_versi.py ───┼─► rekomendasi_versi, rekomendasi_versi_unik
-       gunungapi/ekstraksi_rekomendasi.py┴─► rekomendasi_field (jarak_km + konteks, sasaran)
+       gunungapi/ekstraksi_rekomendasi.py┴─► rekomendasi_field (jarak_km + bentuk + makna, sasaran)
        gunungapi/evaluate*.py + audit_arsip.py ─► data/evaluation.json
 ```
 
@@ -73,12 +73,15 @@ Satu baris per teks berbeda, urut menurut kemunculan pertama: `pertama_tanggal`,
 | `code`, `urutan_versi`, `hash` | Menunjuk ke `rekomendasi_versi_unik` |
 | `field` | `jarak_km` atau `sasaran` |
 | `nilai` | Teks asli angka ("13 km", "500 meter") atau nama sasaran |
-| `nilai_km`, `konteks` | Jarak dalam km; konteks `radius` / `sektoral` / `sempadan_sungai` / `jangkauan_bahaya` |
+| `nilai_km` | Jarak dalam km |
+| `bentuk` | `radius` / `sektoral` / `sempadan_sungai` / `tidak_dinyatakan` (kosong bila tidak yakin) |
+| `makna` | `larangan` / `potensi_bahaya` / `pembolehan`, atau kosong bila teks tidak menyatakannya |
+| `sektor`, `sungai_json`, `batas` | Nama arah, daftar nama sungai (JSON), dan "maksimal"; **belum berlabel**, perlakukan sebagai petunjuk |
 | `yakin` | **0 → jangan tampilkan sebagai angka terstruktur**; cukup kalimat asli |
 | `kutipan` | Potongan kalimat asli di sekitar angka (untuk tooltip/sorotan) |
 | `turunan`, `catatan` | Selalu 1 dan "Informasi turunan Lensa, bukan informasi resmi PVMBG"; label ini wajib tampil |
 
-Contoh Semeru (versi terkini): 13 km `sektoral`, 500 meter `sempadan_sungai`, 17 km `jangkauan_bahaya`, 5 km `radius`. Akurasi dan batasannya ada di `docs/EVALUATION.md` §7.2.
+Contoh Semeru (versi terkini): 13 km `sektoral`/`larangan` (tenggara, Kobokan), 500 meter `sempadan_sungai`/`larangan`, 17 km `tidak_dinyatakan`/`potensi_bahaya`, 5 km `radius`/`larangan`. Akurasi dan batasannya ada di `docs/EVALUATION.md` §7.2.
 
 ## Cek titik (`lensa/cek_titik.py`)
 `cek_titik(gw, lat, lon)` menghasilkan `{lat, lon, diperiksa_at, hasil: [...], catatan}`. Setiap elemen `hasil` berisi:

@@ -24,7 +24,7 @@ Pengguna utama Lensa adalah staf BPBD kabupaten. Pengguna kedua adalah perangkat
 |---|---|---|
 | **Kartu gunung api** | Kalimat gempa asli dari laporan PVMBG terbaru, penjelasan istilah, dan rekomendasi PVMBG apa adanya | Data selesai · tampilan oleh D |
 | **Riwayat perubahan rekomendasi** | Setiap versi teks rekomendasi, perubahan jarak/arah/sungai yang disorot, dan penanda teks yang berganti-ganti | Data selesai · tampilan oleh D |
-| **Rekomendasi terstruktur** | Jarak dari rekomendasi beserta konteksnya (radius, sektoral, sempadan sungai, jangkauan bahaya) dan pihak yang disapa; butir yang tidak yakin disembunyikan | Data selesai · tampilan oleh D |
+| **Rekomendasi terstruktur** | Jarak dari rekomendasi beserta bentuk wilayahnya (radius, sektoral, sempadan sungai) dan maknanya (larangan, potensi bahaya, pembolehan), serta pihak yang disapa; butir yang tidak yakin disembunyikan | Data selesai · tampilan oleh D |
 | **Cek titik** | Satu koordinat dicek terhadap peta resmi PVMBG (Zona Kerentanan Gerakan Tanah, KRB Gunung Api, Zona Rekomendasi), dengan atribut ditampilkan apa adanya | Selesai (modul) |
 | **Kajian gerakan tanah** | 214 kajian PVMBG: wilayah dinormalisasi, tanda lahan relokasi, kajian terdekat dari satu titik, zona resmi (ZKGT + prakiraan bulan berjalan), dan sebaran per kabupaten | Data dan fungsi selesai (B) · endpoint oleh A |
 | **Kategori tindakan, kasus mirip** | Jenis rekomendasi terbanyak per kabupaten dan kajian dengan kasus serupa | Berikutnya (B) |
@@ -70,7 +70,7 @@ MAGMA API ──► lensa/gateway.py  (satu pintu: token dipakai ulang, ≤40 pe
    │             │                  rekomendasi)          (WMS GetFeatureInfo,
    ▼             ▼                      │                  atribut apa adanya)
  build_kartu  ekstraksi_rekomendasi     ▼
-   │          (jarak + konteks,     tabel kajian → kajian_sekitar(), sebaran_kabupaten()
+   │          (jarak + bentuk + makna,     tabel kajian → kajian_sekitar(), sebaran_kabupaten()
    ▼           sasaran)
  gunung_kartu, rekomendasi_versi(_unik), rekomendasi_field
 ```
@@ -105,8 +105,8 @@ Rincian dan batasannya ada di [docs/EVALUATION.md](docs/EVALUATION.md).
 | Parser kalimat gempa | 150 kalimat dari 6 gunung, 2016–2026 (50 pengembangan + 100 uji) | 100 dari 100 kalimat benar di semua kolom; 0 salah baca diam-diam |
 | Parser pada seluruh arsip | 13.000 kalimat unik | 0 kalimat tidak terbaca; tidak ada jenis gempa baru |
 | Ekstraksi jarak/arah/sungai | 32 teks rekomendasi (uji: 17 teks dari 3 gunung yang tidak dipakai saat menyetel) | 16 dari 17 teks tepat |
-| Konteks jarak (radius/sektoral/…) | 84 butir jarak dari 32 teks (uji: 46 butir) | 36 dari 46 benar, 5 disembunyikan, 5 salah konteks (semua di Merapi; sudah diperbaiki pasca-uji, angka resmi tetap) |
-| Sasaran rekomendasi | 32 teks | 58 dari 58 benar di set uji |
+| Bentuk + makna jarak | 84 butir pengembangan dari 32 teks; uji beku 32 butir dari 24 teks dan 23 gunung baru | 32 dari 32 benar di uji beku (CI 95% 89–100%). Uji ini mudah (25 butir `radius`+`larangan`); pola sektor-per-sungai Merapi hanya diuji di set pengembangan |
+| Sasaran rekomendasi | 32 teks pengembangan + 24 teks uji | 87 dari 87 benar di set uji |
 
 Label dibuat dengan bantuan AI dan sedang ditinjau tim (lihat [AI_USAGE.md](AI_USAGE.md)).
 

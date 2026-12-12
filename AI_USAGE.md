@@ -8,7 +8,7 @@ Setiap peran mencatat asisten AI yang dipakai dan kegunaannya. Semua kode yang d
 |---|---|---|
 | Claude (Claude Code, model Opus) | Menulis `lensa/gateway.py` (versi sementara), `gunungapi/*.py`, `tests/*`, `docs/EVALUATION.md`, `docs/SCHEMA_PROPOSAL.md` | Perlu: anggota B membaca dan bisa menjelaskan setiap modul |
 | Claude | **Melabeli 150 kalimat gempa** (`data/labels/label_*.tsv`) dengan membaca kalimat mentah tanpa melihat keluaran parser | Perlu: tinjau ulang minimal 30 label acak; catat ketidaksepakatan di `docs/EVALUATION.md` §4 |
-| Claude | **Melabeli konteks jarak dan sasaran** untuk 32 teks rekomendasi (`data/labels/konteks_*.tsv`), ditulis dan dibekukan sebelum ekstraktor dibuat | Perlu: tinjau terutama batas `sektoral` vs `jangkauan_bahaya` (Merapi R08, R11, R12) |
+| Claude | **Melabeli bentuk, makna, dan sasaran jarak** untuk 32 teks pengembangan dan 24 teks uji gunung baru (`data/labels/konteks_v2_*.tsv`); teks uji ditarik dan dilabeli sebelum ekstraktor v2 ditulis. Label Merapi mengikuti tinjauan manusia | Perlu: tinjau label N12 (radius atau sektoral?) dan semua label sektor/sungai yang belum berlabel |
 | Claude | Menulis aturan pembacaan wilayah dari judul kajian dan pemotongan bagian rekomendasi dari deskripsi (`gerakantanah/kajian.py`) | Perlu: periksa acak 20 kajian (wilayah dan potongan rekomendasi) terhadap halaman MAGMA |
 | Claude | Menulis teks penjelasan istilah gempa (`gunungapi/glosarium.py`), karena glosarium MAGMA tidak dapat diakses (404) | Perlu: verifikasi ke PVMBG atau sumber resmi sebelum demo; label "perlu verifikasi" tetap ditampilkan sampai saat itu |
 

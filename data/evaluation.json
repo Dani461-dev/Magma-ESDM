@@ -772,5 +772,84 @@
         "catatan": "Angka uji_akhir tetap angka resmi; uji_akhir_terkini bukan perkiraan tak bias karena aturan dibuat setelah melihat set uji."
       }
     ]
+  },
+  "gunung_api_konteks_v2": {
+    "dibuat_at": "2026-12-12T11:41:51.805217+00:00",
+    "label_oleh": "Asisten AI (Claude); label Merapi R08/R11/R12 mengikuti tinjauan manusia 12 Des 2026. Label uji v2 ditulis dan dibekukan sebelum ekstraktor v2 ditulis.",
+    "hash_set_uji": "8d2b1eb51857fb8da3ad4d7612eb93b943a39b70c4535660f88c1223fdb4b516",
+    "pengembangan": {
+      "n_teks": 32,
+      "jarak": {
+        "n_gold": 84,
+        "n_pred": 84,
+        "benar": 84,
+        "abstain": 0,
+        "salah_diam": 0,
+        "bentuk_benar": 84,
+        "makna_benar": 84,
+        "akurasi": 1.0,
+        "akurasi_ci95": [
+          0.9563,
+          1.0
+        ],
+        "salah_diam_ci95": [
+          0,
+          0.0437
+        ]
+      },
+      "sasaran": {
+        "tp": 95,
+        "fp": 0,
+        "fn": 0,
+        "presisi": 1.0,
+        "presisi_ci95": [
+          0.9611,
+          1
+        ],
+        "recall": 1.0,
+        "recall_ci95": [
+          0.9611,
+          1
+        ]
+      },
+      "kesalahan": []
+    },
+    "uji_akhir": {
+      "n_teks": 24,
+      "jarak": {
+        "n_gold": 32,
+        "n_pred": 32,
+        "benar": 32,
+        "abstain": 0,
+        "salah_diam": 0,
+        "bentuk_benar": 32,
+        "makna_benar": 32,
+        "akurasi": 1.0,
+        "akurasi_ci95": [
+          0.8928,
+          1
+        ],
+        "salah_diam_ci95": [
+          0,
+          0.1072
+        ]
+      },
+      "sasaran": {
+        "tp": 87,
+        "fp": 0,
+        "fn": 0,
+        "presisi": 1.0,
+        "presisi_ci95": [
+          0.9577,
+          1
+        ],
+        "recall": 1.0,
+        "recall_ci95": [
+          0.9577,
+          1
+        ]
+      },
+      "kesalahan": []
+    }
   }
 }

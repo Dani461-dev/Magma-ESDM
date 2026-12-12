@@ -124,35 +124,48 @@ Hasil untuk Semeru (arsip tersambung sejak 28 Jun 2024, ditambah sampel lebih la
 
 **Batasan:** n kecil (17 teks), dan pelabelnya sama dengan penulis ekstraktor (Claude). Nama sungai tanpa awalan Besuk/Sungai/Kali (misalnya hanya "Curah Lengkong") belum dikenali. Angka yang bukan jarak (frekuensi radio, nomor telepon, tanggal) sudah diuji tidak terbaca sebagai jarak.
 
-### 7.2 Konteks jarak dan sasaran (`ekstraksi_rekomendasi.py`, tabel `rekomendasi_field`)
+### 7.2 Bentuk dan makna jarak, sasaran (`ekstraksi_rekomendasi.py`, tabel `rekomendasi_field`) — skema v2
 
-Setiap angka jarak diberi **konteks**, karena "13 km" dan "radius 5 km" punya arti berbeda bagi warga:
+Setiap angka jarak diberi **dua penanda terpisah**, karena "3 km ke arah Sungai Woro" dan "radius 3 km dari puncak" berbeda wilayahnya, sedangkan "larangan beraktivitas" dan "potensi bahaya" berbeda maknanya:
 
-| Konteks | Arti | Contoh (Semeru, versi terkini) |
+| Penanda | Nilai | Contoh |
 |---|---|---|
-| `radius` | Lingkaran di sekitar puncak/kawah | "radius 5 Km dari kawah/puncak" |
-| `sektoral` | Jarak ke arah sektor tertentu | "sektor tenggara … sejauh 13 km" |
-| `sempadan_sungai` | Jarak dari tepi sungai | "500 meter dari tepi sungai" |
-| `jangkauan_bahaya` | Jangkauan potensi bahaya | "hingga jarak 17 km dari puncak" |
+| **bentuk** | `radius` | "radius 5 Km dari kawah/puncak" (semua arah) |
+| | `sektoral` | "sektor tenggara … sejauh 13 km"; "Sungai Gendol 5 km" pada sektor yang disebut sebelumnya |
+| | `sempadan_sungai` | "500 meter dari tepi sungai" |
+| | `tidak_dinyatakan` | "perluasan awan panas hingga jarak 17 km dari puncak" (bahaya tanpa bentuk eksplisit) |
+| **makna** | `larangan` | "tidak beraktivitas dalam …" |
+| | `potensi_bahaya` | "Potensi bahaya … sejauh maksimal 5 km", "dapat menjangkau radius 3 km" |
+| | `pembolehan` | "dapat beraktivitas seperti biasa di luar radius 3 km" |
+| | kosong | teks tidak menyatakannya |
+
+Tambahan per angka: `sektor` (nama arah), `sungai` (daftar nama), `batas` ("maksimal"). Sektor berlanjut ke sungai berikutnya dalam kalimat yang sama dan tidak melompati batas kalimat. Skema v1 memakai satu label (`jangkauan_bahaya`) yang mencampur keduanya. Alasan perubahan ada di bagian "Riwayat v1" di bawah.
 
 **Sasaran** adalah pihak yang disapa rekomendasi, dicocokkan dengan kamus tetap (masyarakat, penduduk, pengunjung, wisatawan, pendaki, pedagang, pengelola wisata, pelaku wisata, pemerintah daerah, BPBD).
 
-**Gagal-tertutup per butir:** kalau tidak ada kata kunci yang menentukan konteks, butir ditandai `yakin = 0` dan tidak boleh ditampilkan sebagai angka terstruktur. Kalimat asli tetap tampil.
+**Gagal-tertutup per butir:** kalau bentuk tidak dapat ditentukan, butir ditandai `yakin = 0` dan tidak boleh ditampilkan sebagai angka terstruktur. Kalimat asli tetap tampil. Makna boleh kosong tanpa menyembunyikan butir.
 
-**Protokol:** label untuk 32 teks yang sama dengan §7.1 ditulis **sebelum ekstraktor ada**. Label set uji (Sinabung, Ili Lewotolok, Merapi) dibekukan dengan SHA-256 `4eb3028b…62b2b743` (`FROZEN_KONTEKS_TEST.sha256`). Ekstraktor disetel hanya pada set pengembangan (Semeru, Guntur, Papandayan).
+**Protokol v2:**
+- *Pengembangan:* 32 teks R01–R32 (84 butir). Semuanya pernah dilihat sebelumnya. Label Merapi (R08, R11, R12) mengikuti tinjauan manusia.
+- *Uji beku:* 24 teks N01–N24 (32 butir) dari **23 gunung lain** yang belum pernah dipakai (Awu, Banda Api, Bromo, Dempo, Dukono, Gamkonora, Gamalama, Ibu, Iya, Karangetang, Kerinci, Anak Krakatau, Lokon, Lewotobi Laki-laki, Marapi, Anak Ranakah, Raung, Rinjani, Sangeangapi, Slamet, Soputan, Sorikmarapi, Tambora). Ditarik 12 Des 2026 (satu panggilan per gunung). Label ditulis **sebelum ekstraktor v2 ditulis**, lalu teks dan label dibekukan dengan SHA-256 (`FROZEN_KONTEKS_V2_TEST.sha256`; waktu pembekuan tercatat di file itu). Ekstraktor disetel hanya pada set pengembangan.
 
-**Hasil (dijalankan sekali pada set uji; angka resmi):**
+**Hasil:**
 
-| Set | Butir jarak | Benar | Abstain (disembunyikan) | **Salah diam** | Sasaran presisi / recall |
+| Set | Butir | Benar (nilai + bentuk + makna) | Abstain | **Salah diam** | Sasaran presisi / recall |
 |---|---|---|---|---|---|
-| Pengembangan | 38 | 38 | 0 | 0 | 37/37 · 37/37 |
-| **Uji akhir** | 46 | **36 (78%; CI 95% 64–88%)** | 5 | **5 (11%; CI 5–23%)** | 58/58 · 58/58 |
+| Pengembangan (disetel di sini) | 84 | 84 | 0 | 0 | 95/95 · 95/95 |
+| **Uji beku (angka resmi)** | 32 | **32 (100%; CI 95% 89–100%)** | 0 | **0 (CI 95% 0–11%)** | 87/87 · 87/87 |
 
-**Kesalahan uji:** semuanya ada di Merapi (R08, R11, R12). Kalimat seperti "Potensi bahaya saat ini berupa guguran lava dan awanpanas **pada sektor** tenggara … sejauh maksimal 3 km" terbaca `sektoral`, padahal label `jangkauan_bahaya`. Pola ini tidak ada di set pengembangan. Kelima salah diam adalah tertukarnya sektoral dengan jangkauan bahaya. Nilai km-nya sendiri selalu benar.
+**Baca angka uji dengan hati-hati.** Set uji ini mudah: 25 dari 32 butir adalah `radius` + `larangan`, 5 `sektoral` + `larangan`, dan masing-masing satu `radius` + `potensi_bahaya` dan `radius` tanpa makna. **Pola Merapi** (sektor per sungai, "maksimal", bahaya per sektor) **tidak ada di set uji**; pola itu hanya diuji di set pengembangan, yang disetel agar cocok. Jadi 32/32 membuktikan bahwa teks rekomendasi bergaya "radius X km" terbaca benar pada gunung baru. Angka itu **tidak** membuktikan bahwa sektor, sungai, atau potensi bahaya terbaca benar pada teks yang belum pernah dilihat. Untuk itu butuh teks uji baru yang rumit, misalnya laporan Merapi atau Semeru bulan-bulan berikutnya.
 
-**Perbaikan pasca-uji:** butir bernomor yang dibuka dengan "Potensi bahaya" diberi konteks `jangkauan_bahaya`. Setelah perbaikan, set uji menjadi 46/46, tetapi angka itu **tidak** dihitung sebagai akurasi karena aturannya dibuat setelah melihat set uji. Angka resmi tetap 36/46, dan `evaluate_konteks.py` tidak menimpanya.
+Kolom `sektor`, `sungai`, dan `batas` **belum punya label** dan belum dihitung akurasinya. Mereka hanya dijaga uji unit pada Merapi R08/R11 dan Semeru R32 (`tests/test_ekstraksi_rekomendasi.py`). Satu hal diketahui: nama sungai "Dan Putih" pada R08 dibaca sebagai "Putih" (kata sambung dibuang).
 
-**Batasan:** n kecil (32 teks dari 6 gunung). Pelabel dan penulis ekstraktor sama (Claude). Batas antara `sektoral` dan `jangkauan_bahaya` memang bisa diperdebatkan, sehingga label perlu ditinjau anggota B. Untuk gunung baru, tampilkan konteks hanya setelah teksnya diperiksa manusia.
+**Riwayat v1 (arsip).** Skema v1 punya empat label dengan satu kolom `konteks`. Pada uji beku v1 (Sinabung, Lewotolok, Merapi; 46 butir) hasilnya 36 benar, 5 disembunyikan, 5 salah diam, semuanya di Merapi. Aturan perbaikan pasca-uji ("butir yang dibuka *Potensi bahaya* = `jangkauan_bahaya`") dibuat agar cocok dengan label saya sendiri. Tinjauan manusia pada 12 Des 2026 menunjukkan label itu keliru: untuk R11 dan R12 empat angka pertama berbentuk `sektoral` dan "radius 3 km dari puncak" berbentuk `radius`. Ekstraktor sebelum diperbaiki ternyata lebih dekat ke jawaban benar daripada label saya. Karena itu:
+- Skema `jangkauan_bahaya` dibuang dan diganti `bentuk` + `makna`; aturan pasca-uji dihapus.
+- Angka v1 (36/46; 46/46 pasca-uji) **tidak boleh dipakai sebagai akurasi**. Berkas label v1 (`konteks_dev.tsv`, `konteks_test.tsv`, hash beku v1) dibiarkan utuh sebagai arsip, dan hasilnya tersimpan di `evaluation.json` pada kunci `gunung_api_konteks_rekomendasi`.
+- Set uji v1 sudah pernah dilihat, jadi tidak lagi bisa menjadi uji buta. Itu sebabnya set uji v2 memakai gunung baru.
+
+**Batasan:** n kecil (24 teks uji, 32 butir). Pelabel dan penulis ekstraktor sama (Claude), dengan satu tinjauan manusia atas label Merapi dari pihak luar tim B. Batas antara `sektoral` dan `radius` pada kalimat seperti "radius 1 km dari pulau baru di sektor barat laut dan tenggara" (N12) bisa diperdebatkan; saya memberi label `radius`. Untuk gunung baru, tampilkan angka terstruktur hanya setelah teksnya diperiksa manusia.
 
 ## 8. Cek titik dan feed (uji perilaku)
 
@@ -198,7 +211,7 @@ Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; tot
 ```bash
 python -m gunungapi.evaluate           # parser vs label (memeriksa hash set uji)
 python -m gunungapi.evaluate_entitas   # ekstraksi entitas vs label (angka resmi tidak ditimpa)
-python -m gunungapi.evaluate_konteks semua  # konteks jarak + sasaran vs label beku
+python -m gunungapi.evaluate_konteks semua  # bentuk+makna jarak + sasaran vs label beku v2
 python -m gunungapi.audit_arsip        # parser pada seluruh arsip
 python -m pytest tests -q              # 285 uji, tanpa jaringan dan tanpa secret
 ```

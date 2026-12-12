@@ -1,0 +1,25 @@
+id	jarak	sasaran
+N01	4:radius:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+N02	1:radius:larangan	masyarakat|pengunjung|wisatawan
+N03	1:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pedagang|pengelola wisata
+N04	1:radius:larangan|2:sektoral:larangan	masyarakat|pengunjung|wisatawan
+N05	4:radius:larangan	masyarakat|pengunjung|wisatawan
+N06	2:radius:larangan	masyarakat|pengunjung|wisatawan
+N07	1.5:radius:larangan	masyarakat|pengunjung|wisatawan
+N08	2:radius:larangan|3.5:sektoral:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+N09	2:radius:larangan	masyarakat|pengunjung|wisatawan
+N10	1.5:radius:larangan|2.5:sektoral:larangan	masyarakat|pengunjung|wisatawan
+N11	3:radius:larangan	masyarakat|pengunjung|wisatawan
+N12	2:radius:larangan|1:radius:larangan|2:radius:potensi_bahaya	masyarakat|pengunjung|wisatawan|pendaki|bpbd
+N13	1.5:radius:larangan	masyarakat|wisatawan
+N14	4:radius:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah|bpbd
+N15	3:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah
+N16	1:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki
+N17	3:radius:larangan	masyarakat|pengunjung|wisatawan
+N18	1.5:radius:larangan|1.5:radius:-	masyarakat|pengunjung|wisatawan|pendaki
+N19	3:radius:larangan|6.5:sektoral:larangan	masyarakat|pengunjung|wisatawan
+N20	2:radius:larangan	masyarakat|pengunjung|wisatawan
+N21	1.5:radius:larangan|2.5:sektoral:larangan	masyarakat|pengunjung|wisatawan|pendaki
+N22	1.5:radius:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+N23	1.5:radius:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+N24	3:radius:larangan	masyarakat|pengunjung|wisatawan

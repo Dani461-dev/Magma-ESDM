@@ -1,0 +1,33 @@
+id	jarak	sasaran
+R01		masyarakat|pengunjung|wisatawan|pendaki
+R02		masyarakat|pengunjung|wisatawan
+R03	3:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah|bpbd
+R04	3:radius:larangan|3.5:sektoral:larangan|4:sektoral:larangan	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah|bpbd
+R05	2:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki
+R06	2:radius:larangan|2.5:sektoral:larangan|2.5:sektoral:larangan	masyarakat|pengunjung|wisatawan|pendaki
+R07	2:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pemerintah daerah
+R08	3:sektoral:potensi_bahaya|5:sektoral:potensi_bahaya|3:radius:potensi_bahaya|5:sektoral:larangan	masyarakat|pelaku wisata
+R09		masyarakat|pendaki
+R10	3:radius:larangan|3:radius:pembolehan	masyarakat
+R11	5:sektoral:potensi_bahaya|7:sektoral:potensi_bahaya|3:sektoral:potensi_bahaya|5:sektoral:potensi_bahaya|3:radius:potensi_bahaya	masyarakat
+R12	5:sektoral:potensi_bahaya|7:sektoral:potensi_bahaya|3:sektoral:potensi_bahaya|5:sektoral:potensi_bahaya|3:radius:potensi_bahaya	masyarakat
+R13	0.5:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pedagang|pengelola wisata
+R14	0.5:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pedagang|pengelola wisata
+R15	0.5:radius:larangan	masyarakat|pengunjung|wisatawan|pendaki|pedagang|pengelola wisata
+R16	3:radius:larangan|7:sektoral:larangan|6:sektoral:larangan|4:sektoral:larangan	masyarakat|pengunjung|wisatawan
+R17	3:sektoral:larangan|4:sektoral:larangan|7:sektoral:larangan|6:sektoral:larangan|4:sektoral:larangan	masyarakat|pengunjung|wisatawan|penduduk|bpbd
+R18	3:radius:larangan|5:sektoral:larangan|4:sektoral:larangan	masyarakat|pengunjung|wisatawan
+R19	3:radius:larangan|5:sektoral:larangan|4:sektoral:larangan	masyarakat|pengunjung|wisatawan
+R20	3:radius:larangan|4.5:sektoral:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+R21	2:radius:larangan|3.5:sektoral:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+R22	2:radius:larangan|3.5:sektoral:larangan	masyarakat|pengunjung|wisatawan|pemerintah daerah
+R23	1:radius:larangan|4:sektoral:larangan	masyarakat
+R24	1:radius:larangan|5:sektoral:larangan	masyarakat|pengunjung|wisatawan
+R25	13:sektoral:larangan|0.5:sempadan_sungai:larangan|17:tidak_dinyatakan:potensi_bahaya|5:radius:larangan	masyarakat
+R26	8:sektoral:larangan|0.5:sempadan_sungai:larangan|13:tidak_dinyatakan:potensi_bahaya|3:radius:larangan	masyarakat
+R27	8:sektoral:larangan|0.5:sempadan_sungai:larangan|13:tidak_dinyatakan:potensi_bahaya|3:radius:larangan	masyarakat
+R28	8:sektoral:larangan|0.5:sempadan_sungai:larangan|13:tidak_dinyatakan:potensi_bahaya|3:radius:larangan	masyarakat
+R29	8:sektoral:larangan|0.5:sempadan_sungai:larangan|13:tidak_dinyatakan:potensi_bahaya|2.5:radius:larangan	masyarakat
+R30	20:sektoral:larangan|0.5:sempadan_sungai:larangan|8:radius:larangan	masyarakat
+R31	13:sektoral:larangan|0.5:sempadan_sungai:larangan|17:tidak_dinyatakan:potensi_bahaya|5:radius:larangan	masyarakat
+R32	13:sektoral:larangan|0.5:sempadan_sungai:larangan|17:tidak_dinyatakan:potensi_bahaya|5:radius:larangan	masyarakat
