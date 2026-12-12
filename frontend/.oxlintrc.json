@@ -1,0 +1,3 @@
+{
+  "ignorePatterns": ["dist/**", "android/**", "ios/**", "node_modules/**"]
+}

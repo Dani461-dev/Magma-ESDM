@@ -95,15 +95,21 @@ async def jejak(
         )
 
     effective_end = end
-    try:
-        first_result = await fetch_page(1, effective_end)
-    except GatewayError as exc:
-        # Upstream rejects end_date == "today" (HTTP 422) until reports settle;
-        # retry once with the previous day.
-        if "422" not in str(exc):
-            raise
-        effective_end = (dt.date.fromisoformat(end) - dt.timedelta(days=1)).isoformat()
-        first_result = await fetch_page(1, effective_end)
+    first_result = None
+    last_exc: Exception | None = None
+    for back in range(0, 4):
+        candidate = (dt.date.fromisoformat(end) - dt.timedelta(days=back)).isoformat()
+        try:
+            first_result = await fetch_page(1, candidate)
+            effective_end = candidate
+            break
+        except GatewayError as exc:
+            last_exc = exc
+            # Upstream may reject end_date near "today" (422) until reports settle; step back.
+            if "422" not in str(exc) and "400" not in str(exc):
+                raise
+    if first_result is None:
+        raise last_exc or GatewayError(502, "upstream_error", "Gagal mengambil data jejak rekomendasi")
 
     items: list[dict[str, Any]] = []
     fetched_at = first_result["fetched_at"]

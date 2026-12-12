@@ -2,10 +2,27 @@ from __future__ import annotations
 
 import csv
 import io
+import sqlite3
+from pathlib import Path
 from typing import Any
 
-from .. import db
+from .. import config, db
 from .kajian import haversine_km
+
+
+def all_facilities() -> list[dict[str, Any]]:
+    rows = db.list_fasilitas()
+    if rows:
+        return rows
+    snapshot = Path(config.DATA_DIR) / "snapshot.sqlite"
+    if not snapshot.exists():
+        return []
+    con = sqlite3.connect(f"file:{snapshot}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        return [dict(row) for row in con.execute("SELECT * FROM fasilitas")]
+    finally:
+        con.close()
 
 
 def list_near(

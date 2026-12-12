@@ -26,15 +26,20 @@ async def fetch_var_items(
         )
 
     effective_end = end_date
-    try:
-        first = await fetch_page(1, effective_end)
-    except GatewayError as exc:
-        if "422" not in str(exc):
-            raise
-        effective_end = (
-            dt.date.fromisoformat(end_date) - dt.timedelta(days=1)
-        ).isoformat()
-        first = await fetch_page(1, effective_end)
+    first = None
+    last_exc: Exception | None = None
+    for back in range(0, 4):
+        candidate = (dt.date.fromisoformat(end_date) - dt.timedelta(days=back)).isoformat()
+        try:
+            first = await fetch_page(1, candidate)
+            effective_end = candidate
+            break
+        except GatewayError as exc:
+            last_exc = exc
+            if "422" not in str(exc) and "400" not in str(exc):
+                raise
+    if first is None:
+        raise last_exc or GatewayError(502, "upstream_error", "Gagal mengambil laporan VAR")
 
     first_payload = first["data"] or {}
     items: list[dict[str, Any]] = list(first_payload.get("data") or [])
