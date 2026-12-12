@@ -131,3 +131,30 @@ from lensa.rekomendasi_titik import cek_titik_lengkap, SumberLensaDB
 res = cek_titik_lengkap(_GWAdapter(client), lat, lon, SumberLensaDB(con), mode_beku=frozen)
 ```
 Uji: `tests/test_rekomendasi_titik.py` (tanpa jaringan).
+
+## Lembar cetak dan fasilitas (`lensa/lembar.py`, `lensa/fasilitas.py`, P9 · P2 · P10 · P11)
+B menyerahkan **data** (dict JSON); tata letak A4, QR, dan CSS cetak ada di frontend. Semua keluaran memuat
+`tanggal_cetak`, `kalimat_wajib` ("Cek MAGMA untuk informasi terkini", sumber, "bukan peringatan resmi PVMBG"),
+`turunan`, dan `catatan_turunan`. Bagian yang gagal diperiksa bertanda `tidak_dapat_diperiksa`, bukan kosong.
+
+| Fungsi | Untuk | Isi |
+|---|---|---|
+| `data_lembar_desa(lat, lon, nama=, kabupaten=, con=, fetcher=, sumber_gunung=, mode_beku=)` | Lembar Desa (P9) | `zona_resmi` (ZKGT, prakiraan bulan ini, KRB, zona rekomendasi), `gunung_api_terdekat` (verbatim), `kajian_sekitar` (+ rekomendasi asli, tanda relokasi, label kosong jujur), `fasilitas` (+ kelas zona), `kontak_bpbd`, `kasus_mirip` dan `jenis_tindakan_terbanyak` (`belum_tersedia`) |
+| `data_lembar_perubahan(code, versi_unik, nama_gunung=)` | Lembar Perubahan (P2) | `lama` dan `baru` (teks verbatim + field), `perubahan_teks` (diff per kata), `perubahan_entitas`, `perubahan_field`, `peringatan_data` |
+| `muat_versi_unik(con, code)` | Sumber `versi_unik` dari tabel B | A bisa membangunnya sendiri dari `var_report` |
+| `fasilitas_sekitar(lat, lon, radius_km, jenis, con)` | P10 | Fasilitas OSM + kelas zona ZKGT (kesehatan saja) |
+| `data_daftar_fasilitas(...)`, `daftar_csv(hasil)` | Daftar Fasilitas BPBD (P11) | Daftar, ringkasan deskriptif, CSV (aman dari injeksi formula) |
+
+`fetcher(path, params) -> (http, body)` sama dengan yang dipakai `zona_resmi`; A cukup meneruskan `_GWAdapter`
+atau `MagmaClient` miliknya. `sumber_gunung` sama dengan di P7 (`SumberLensaDB(con)`).
+`kontak_bpbd` dibaca dari `data/kontak_bpbd.json`, **diisi manual** dari situs resmi kabupaten; kosong = "belum diisi".
+
+Data fasilitas (sekali per wilayah, ODbL, simpan terpisah dari data PVMBG):
+```
+python -m lensa.osm_tarik "Kabupaten Garut" garut     # Overpass; berkas mentah di data/osm/
+python -m lensa.fasilitas muat garut                  # -> tabel fasilitas
+python -m lensa.fasilitas cocokkan -7.47 107.70 15    # GetFeatureInfo ZKGT sekali per fasilitas kesehatan
+```
+
+## Feed (`lensa/feed_rekomendasi.py`, P3)
+`terkini_json(...)` dan `atom_perubahan(...)` menghasilkan isi dua endpoint feed milik A. Kontrak lengkap, aturan gagal-tertutup, dan contoh nyata ada di [docs/FEED.md](../docs/FEED.md).

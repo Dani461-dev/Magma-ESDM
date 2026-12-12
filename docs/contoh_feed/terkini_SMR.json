@@ -1,0 +1,87 @@
+{
+  "code": "SMR",
+  "nama_gunung": "Semeru",
+  "sumber": "MAGMA Indonesia, PVMBG",
+  "diambil": "2026-12-11T14:07:00.004551+00:00",
+  "turunan": true,
+  "catatan_turunan": "Informasi turunan Lensa, bukan informasi resmi PVMBG",
+  "disclaimer": "Aplikasi ini bukan kanal peringatan resmi PVMBG.",
+  "diterbitkan": "2026-12-11",
+  "kedaluwarsa": true,
+  "umur_s": 81284,
+  "jumlah_versi": 10,
+  "share_url": "https://magma.esdm.go.id/volcano/activity-report/6a0edc53-ac1d-4e94-93ae-0446cb4d4b7b/detail",
+  "status": "ada",
+  "tampil": true,
+  "versi_terkini": {
+    "urutan": 10,
+    "berlaku_sejak": "2026-11-12",
+    "terakhir_dilihat": "2026-12-11",
+    "jumlah_laporan": 143,
+    "teks_verbatim": "Rekomendasi\n1. Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan, sejauh 13 km dari puncak (pusat erupsi). Di luar jarak tersebut, masyarakat tidak melakukan aktivitas pada jarak 500 meter dari tepi sungai (sempadan sungai) di sepanjang Besuk Kobokan karena berpotensi terlanda perluasan awan panas hingga jarak 17 km dari puncak dan aliran lahar.\n2. Tidak beraktivitas dalam radius 5 Km dari kawah/puncak Gunung Api Semeru karena rawan terhadap bahaya lontaran batu (pijar).\n3. Mewaspadai potensi awan panas, guguran lava, dan lahar di sepanjang aliran sungai/lembah yang berhulu di puncak Gunung Api Semeru, terutama sepanjang Besuk Kobokan, Besuk Bang, Besuk Kembar, dan Besuk Sat serta potensi lahar pada sungai-sungai kecil yang merupakan anak sungai dari Besuk Kobokan.",
+    "field": [
+      {
+        "nilai_km": 13.0,
+        "teks_asli": "13 km",
+        "bentuk": "sektoral",
+        "makna": "larangan",
+        "sektor": "tenggara",
+        "sungai": [
+          "Kobokan"
+        ],
+        "batas": null
+      },
+      {
+        "nilai_km": 0.5,
+        "teks_asli": "500 meter",
+        "bentuk": "sempadan_sungai",
+        "makna": "larangan",
+        "sektor": null,
+        "sungai": [
+          "Kobokan"
+        ],
+        "batas": null
+      },
+      {
+        "nilai_km": 17.0,
+        "teks_asli": "17 km",
+        "bentuk": "tidak_dinyatakan",
+        "makna": "potensi_bahaya",
+        "sektor": null,
+        "sungai": [],
+        "batas": null
+      },
+      {
+        "nilai_km": 5.0,
+        "teks_asli": "5 Km",
+        "bentuk": "radius",
+        "makna": "larangan",
+        "sektor": null,
+        "sungai": [],
+        "batas": null
+      }
+    ],
+    "sasaran": [
+      "masyarakat"
+    ]
+  },
+  "perubahan_dari_versi_sebelumnya": {
+    "ada_versi_sebelumnya": true,
+    "ringkasan": "Tidak ada perubahan pada jarak, arah sektor, atau sungai; teks berubah pada bagian lain. Baca teks lengkap di bawah.",
+    "entitas": {
+      "jarak": {
+        "dihapus": [],
+        "ditambah": []
+      },
+      "arah": {
+        "dihapus": [],
+        "ditambah": []
+      },
+      "sungai": {
+        "dihapus": [],
+        "ditambah": []
+      }
+    }
+  },
+  "label_data": "Data per 2026-12-11T14:07:00.004551+00:00; akses API kompetisi telah berakhir"
+}
