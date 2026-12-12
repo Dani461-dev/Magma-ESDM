@@ -106,3 +106,28 @@ Aturan tampil:
 - Ekstraksi field gagal-tertutup per butir: `yakin = 0` → tampilkan kalimat asli saja.
 - Tanpa kata penilaian ("tinggi", "meningkat", "normal", "aman"); dicek oleh `tests/test_kata_terlarang_b.py`.
 - Semua penjelasan istilah berlabel "Penjelasan Lensa, bukan glosarium resmi PVMBG (perlu verifikasi)", karena glosarium MAGMA tidak dapat diakses (404) saat dicek.
+
+## Cek titik + rekomendasi gunung sekitar (`lensa/rekomendasi_titik.py`, P7)
+`cek_titik_lengkap(gw, lat, lon, sumber, radius_km=50, maks=3, maks_umur_s=900, mode_beku=False)` memanggil
+`cek_titik` (atribut zona apa adanya) lalu menambahkan kunci `gunung_api_terdekat`:
+
+| Field | Isi |
+|---|---|
+| `status` | `ada` · `tidak_ada_dalam_radius` (berisi `terdekat` + jarak) · `tidak_dapat_diperiksa` (gagal-tertutup; **bukan** "tidak ada gunung") |
+| `daftar[]` | Maks. 3 gunung dalam radius, terdekat dulu; gunung yang disebut atribut peta zona (`NAMOBJ`) didahulukan dan ditandai `disebut_pada_peta_zona` |
+| `daftar[].jarak_km` | Garis lurus ke koordinat gunung pada daftar MAGMA, bukan jarak evakuasi |
+| `daftar[].rekomendasi` | `tampil`, `teks_verbatim`, `diterbitkan`, `noticenumber`, `diambil`, `umur_s`, `kedaluwarsa`, `sumber_url`. Kalau `tampil = false` ada `alasan`; **jangan** tampilkan teks lain |
+| `daftar[].jarak_terstruktur[]` | Butir yang yakin dari ekstraktor (nilai_km, bentuk, makna, sektor, sungai, batas); wajib berlabel turunan |
+
+Kebijakan: teks rekomendasi yang diambil lebih lama dari 15 menit **disembunyikan**, kecuali `mode_beku=True`
+(snapshot beku) yang menampilkannya dengan `label_data` "Data per …". Lensa tidak menyimpulkan apa pun tentang
+titik (tidak ada "di dalam/di luar radius", tidak ada status gunung).
+
+`sumber` ada dua: `SumberSnapshotB(con)` (tabel `raw_response` B) dan `SumberLensaDB(con)` (tabel `volcano` +
+`var_report` milik A). Untuk A, cukup ganti pemanggilan di `_do_cek_titik` (`lensa/app/routers/api.py`):
+
+```python
+from lensa.rekomendasi_titik import cek_titik_lengkap, SumberLensaDB
+res = cek_titik_lengkap(_GWAdapter(client), lat, lon, SumberLensaDB(con), mode_beku=frozen)
+```
+Uji: `tests/test_rekomendasi_titik.py` (tanpa jaringan).
