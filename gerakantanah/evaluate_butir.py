@@ -12,6 +12,7 @@ Butir yang kemudian dikenali sebagai pengantar oleh pemecah dikeluarkan dari hit
     python -m gerakantanah.evaluate_butir dev
     python -m gerakantanah.evaluate_butir semua
     python -m gerakantanah.evaluate_butir lembar_ganda   # lembar kosong untuk penilai kedua (D2), tanpa label Claude
+    python -m gerakantanah.evaluate_butir excel          # lembar Excel dengan kolom centang per kategori
     python -m gerakantanah.evaluate_butir kappa          # setelah lembar diisi: kappa Cohen vs label di butir_test.tsv
 """
 from __future__ import annotations
@@ -133,21 +134,124 @@ def lembar_ganda() -> None:
     print(f"{len(pilih)} butir -> {LEMBAR_GANDA}\nkategori yang boleh dipakai: {', '.join(KATEGORI)} (atau '-')")
 
 
-def kappa_ganda() -> dict:
-    gold = load_label("butir_test.tsv")
-    n = 0
-    a, b = [], []
+DEFINISI = {
+    "relokasi": "memindahkan atau mengungsikan warga/rumah, titik pengungsian (bukan sekadar kata 'lahan relokasi')",
+    "larangan_membangun": "melarang/membatasi membangun dan beraktivitas: tidak mengembangkan permukiman, jarak aman/sepadan, "
+                          "batas jumlah dan jenis bangunan, larangan memotong lereng, membuat kolam atau lahan basah",
+    "drainase_air": "mengatur/mengendalikan air: drainase, saluran kedap, kolam, normalisasi sungai atau alur, air tanah",
+    "perkuatan_lereng": "pekerjaan fisik pada lereng: tembok/talud penahan, terasering/berjenjang, pelandaian, pemadatan, menutup retakan",
+    "vegetasi": "menanam atau mempertahankan tumbuhan, mengubah tata guna lahan",
+    "pemantauan_hujan": "meningkatkan kewaspadaan saat hujan, memantau retakan atau perkembangan, melapor",
+    "sosialisasi_rambu": "sosialisasi, rambu, penyuluhan, mengikuti arahan BPBD atau pemda, peringatan dini",
+    "kajian_lanjutan": "penyelidikan atau kajian lanjutan, pemetaan detail, uji geoteknik",
+    "penanganan_darurat": "evakuasi korban, pembersihan material longsoran, perbaikan rumah/jalan/jembatan, infrastruktur",
+    "kelayakan_lahan": "menilai layak atau tidaknya lahan relokasi: kondisi lahan, syarat, luas yang direkomendasikan",
+    "bukan_tindakan": "bukan tindakan: judul, keterangan gambar, pengamatan, pernyataan wewenang PVMBG, pengantar",
+}
+
+
+def excel_ganda() -> None:
+    """Lembar Excel: satu kolom centang per kategori. Tandai 'x' pada kategori yang berlaku; 'bukan_tindakan' bila tidak ada."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+    with open(LEMBAR_GANDA, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    kat = list(KATEGORI) + ["bukan_tindakan"]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Penilaian"
+    ws.append(["id", "teks"] + kat)
+    for r in rows:
+        ws.append([r["id"], r["teks"]] + [None] * len(kat))
+    ws.column_dimensions["A"].width = 14
+    ws.column_dimensions["B"].width = 80
+    for i in range(1, len(kat) + 3):
+        c = ws.cell(row=1, column=i)
+        c.font = Font(bold=True)
+        c.fill = PatternFill("solid", fgColor="D9E1F2")
+        c.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center" if i > 2 else "left")
+        if i > 2:
+            ws.column_dimensions[c.column_letter].width = 13
+    ws.row_dimensions[1].height = 45
+    dv = DataValidation(type="list", formula1='"x"', allow_blank=True, showErrorMessage=True,
+                        errorTitle="Isian tidak valid", error="Isi dengan x atau kosongkan.")
+    ws.add_data_validation(dv)
+    for rr in range(2, ws.max_row + 1):
+        for i in range(1, len(kat) + 3):
+            c = ws.cell(row=rr, column=i)
+            c.alignment = Alignment(wrap_text=True, vertical="top", horizontal="center" if i > 2 else "left")
+            if i > 2:
+                c.fill = PatternFill("solid", fgColor="FFF2CC")
+    last = ws.cell(row=1, column=len(kat) + 2).column_letter
+    dv.add(f"C2:{last}{ws.max_row}")
+    ws.freeze_panes = "C2"
+    pt = wb.create_sheet("Petunjuk", 0)
+    pt.column_dimensions["A"].width = 28
+    pt.column_dimensions["B"].width = 120
+    pt.append(["PENILAI KEDUA: kategori tindakan"])
+    pt["A1"].font = Font(bold=True, size=13)
+    pt.append([])
+    for t in ("Baca kolom 'teks' pada sheet Penilaian. Tandai 'x' pada SEMUA kategori yang berlaku (boleh lebih dari satu).",
+              "Bila butir bukan tindakan, tandai 'x' hanya pada kolom 'bukan_tindakan'. Setiap baris wajib punya minimal satu tanda.",
+              "Isi menurut penilaian Anda sendiri. Sebagian batas memang subjektif; selisihnya itulah yang diukur (kappa).",
+              "Jangan melihat label buatan AI. Simpan, tutup Excel, lalu jalankan: python -m gerakantanah.evaluate_butir kappa"):
+        pt.append(["", t])
+    pt.append([])
+    pt.append(["Kategori", "Isi butir yang masuk"])
+    pt.cell(row=pt.max_row, column=1).font = Font(bold=True)
+    pt.cell(row=pt.max_row, column=2).font = Font(bold=True)
+    for k, v in DEFINISI.items():
+        pt.append([k, v])
+    for rr in range(1, pt.max_row + 1):
+        pt.cell(row=rr, column=2).alignment = Alignment(wrap_text=True, vertical="top")
+    out = LAB / "butir_lembar_ganda.xlsx"
+    wb.save(out)
+    print(f"{len(rows)} butir -> {out}")
+
+
+def _baca_ganda() -> list[tuple[str, set[str]]]:
+    """Excel (kolom centang) bila ada, selain itu CSV (kolom 'kategori')."""
+    x = LAB / "butir_lembar_ganda.xlsx"
+    if x.exists():
+        from openpyxl import load_workbook
+        ws = load_workbook(x, data_only=True)["Penilaian"]
+        baris = list(ws.iter_rows(values_only=True))
+        kop = [str(c) for c in baris[0]]
+        out = []
+        for r in baris[1:]:
+            if not any(v is not None for v in r):
+                continue
+            d = dict(zip(kop, r))
+            ditandai = {k for k in list(KATEGORI) + ["bukan_tindakan"]
+                        if d.get(k) is not None and str(d[k]).strip().lower() in ("x", "1", "ya")}
+            if not ditandai:
+                raise SystemExit(f"lembar belum lengkap: baris {d['id']} belum ditandai (isi 'x', atau 'bukan_tindakan')")
+            if "bukan_tindakan" in ditandai and len(ditandai) > 1:
+                raise SystemExit(f"baris {d['id']}: 'bukan_tindakan' tidak boleh dipilih bersama kategori lain")
+            out.append((d["id"], set() if ditandai == {"bukan_tindakan"} else ditandai))
+        return out
+    out = []
     with open(LEMBAR_GANDA, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             k = r["kategori"].strip()
             if not k:
                 raise SystemExit("lembar belum lengkap: isi kolom kategori untuk semua baris")
-            l2 = set() if k == "-" else set(k.split("|"))
+            out.append((r["id"], set() if k == "-" else set(k.split("|"))))
+    return out
+
+
+def kappa_ganda() -> dict:
+    gold = load_label("butir_test.tsv")
+    n = 0
+    a, b = [], []
+    for rid, l2 in _baca_ganda():
+        if True:
             if not l2 <= set(KATEGORI):
-                raise SystemExit(f"kategori tidak dikenal di {r['id']}: {sorted(l2 - set(KATEGORI))}")
+                raise SystemExit(f"kategori tidak dikenal di {rid}: {sorted(l2 - set(KATEGORI))}")
             n += 1
             for kat in KATEGORI:
-                a.append(kat in gold[r["id"]])
+                a.append(kat in gold[rid])
                 b.append(kat in l2)
     po = sum(x == y for x, y in zip(a, b)) / len(a)
     pa, pb = sum(a) / len(a), sum(b) / len(b)
@@ -160,6 +264,8 @@ def kappa_ganda() -> dict:
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "lembar_ganda":
         lembar_ganda(); raise SystemExit
+    if len(sys.argv) > 1 and sys.argv[1] == "excel":
+        excel_ganda(); raise SystemExit
     if len(sys.argv) > 1 and sys.argv[1] == "kappa":
         print(json.dumps(kappa_ganda(), ensure_ascii=False, indent=1)); raise SystemExit
     r = main(sys.argv[1] if len(sys.argv) > 1 else "dev")
