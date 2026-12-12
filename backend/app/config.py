@@ -58,6 +58,15 @@ DESA_LIMIT = _int("DESA_LIMIT", 20)
 GARUT_BBOX = (107.20, -7.75, 108.10, -6.90)
 LUMAJANG_BBOX = (112.85, -8.45, 113.35, -7.90)
 
+# --- Server-side scheduler (Bagian 6.5, 14.4) ---
+# Refresh status resmi & jalankan uji kesesuaian tanpa login tambahan.
+# Default OFF supaya dev/test tidak memanggil API MAGMA. Nyalakan di server
+# dengan SCHEDULER_ENABLED=1.
+SCHEDULER_ENABLED = _get("SCHEDULER_ENABLED", "0").lower() in ("1", "true", "yes", "on")
+SCHEDULER_STATUS_SEC = _int("SCHEDULER_STATUS_SEC", 300)
+SCHEDULER_KESESUAIAN_SEC = _int("SCHEDULER_KESESUAIAN_SEC", 900)
+SCHEDULER_SNAPSHOT_SEC = _int("SCHEDULER_SNAPSHOT_SEC", 3600)
+
 # Optional admin (BPBD) and Web Push. Off unless configured.
 ADMIN_PASSWORD_HASH = _get("ADMIN_PASSWORD_HASH")
 ADMIN_SESSION_SECRET = _get("ADMIN_SESSION_SECRET")

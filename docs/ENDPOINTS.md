@@ -13,6 +13,7 @@ Semua respons data bencana memuat `meta` dengan kunci kontrak v3.5:
 | `GET /api/status` | Semua gunung + ringkasan level + `mode` (live/cache/beku) + `terverifikasi` |
 | `GET /api/status/{kode}` | Satu gunung |
 | `GET /api/kesesuaian` | Uji kesesuaian status "N/N cocok" + waktu |
+| `GET /api/kata-terlarang` | Uji kata terlarang pada teks buatan Lensa (kutipan MAGMA dikecualikan) |
 
 Aturan: status hilang (gagal-tertutup) bila data > 15 menit atau API tak terjangkau
 (lihat `FREEZE_MAX_AGE_MIN`). Bila kredensial berakhir, masuk mode `beku` dengan banner.
@@ -83,3 +84,13 @@ upstream (HTTP 403); GetFeatureInfo & GetLegendGraphic berfungsi.
 - `scripts/import_desa.py` — impor gazetir desa Kemendagri.
 - `scripts/check_deploy.py` — uji koneksi vsi.esdm.go.id dari server deploy.
 - `scripts/sample_wms_tiles.py` — probe GetMap terbatas (berhenti bila 403).
+
+## Penjadwal server-side (opsional)
+
+`SCHEDULER_ENABLED=1` mengaktifkan tugas latar di server:
+- refresh status resmi tiap `SCHEDULER_STATUS_SEC` (default 300 dtk) — memakai
+  gerbang API yang sama, sehingga tetap menaati login 1×/jam, throttle, dan kuota;
+- uji kesesuaian tiap `SCHEDULER_KESESUAIAN_SEC` (default 900 dtk) dan simpan hasilnya.
+
+Status penjadwal terlihat di `GET /api/health` (`scheduler.enabled/berjalan/runs`).
+Default OFF agar dev/test tidak memanggil MAGMA; nyalakan di server/deploy.

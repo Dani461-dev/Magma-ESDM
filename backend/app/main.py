@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from . import config
 from .gateway import GatewayError, gateway
+from .scheduler import scheduler
 from .routers import (
     areas,
     cap,
@@ -20,6 +21,7 @@ from .routers import (
     ground,
     health,
     kajian,
+    kata_terlarang,
     kesesuaian,
     lembar,
     peta,
@@ -30,10 +32,11 @@ from .routers import (
     volcanoes,
 )
 
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    scheduler.start()
     yield
+    await scheduler.stop()
     await gateway.close()
 
 
@@ -98,6 +101,7 @@ for router in (
     geo.router,
     peta.router,
     press.router,
+    kata_terlarang.router,
 ):
     app.include_router(router)
 

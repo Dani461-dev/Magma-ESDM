@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from .. import config
 from ..gateway import gateway
+from ..scheduler import scheduler
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
@@ -19,6 +20,7 @@ async def health() -> dict:
         "throttlePerMinute": config.THROTTLE_PER_MINUTE,
         "dailyLimit": config.DAILY_LIMIT,
         "auth": gateway.token_status(),
+        "scheduler": scheduler.status(),
     }
 
 
