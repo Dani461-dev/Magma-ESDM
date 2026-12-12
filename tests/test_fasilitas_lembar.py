@@ -171,7 +171,11 @@ def test_lembar_desa_gagal_tertutup_per_bagian(con):
     assert d2["gunung_api_terdekat"]["status"] == "tidak_dapat_diperiksa"
 
 
-def test_kontak_bpbd_tidak_diisi_dari_tebakan():
+def test_kontak_bpbd_tidak_diisi_dari_tebakan(tmp_path, monkeypatch):
+    f = tmp_path / "kontak.json"
+    f.write_text(json.dumps({"garut": {"nama": "BPBD Kabupaten Garut", "telepon": None, "sumber_url": None,
+                                       "diambil": None}}), encoding="utf-8")
+    monkeypatch.setattr(lembar, "KONTAK_BPBD", f)
     assert lembar.kontak_bpbd("Garut")["status"] == "belum_diisi"
     assert lembar.kontak_bpbd(None)["status"] == "belum_diisi"
 
@@ -252,3 +256,39 @@ def test_lembar_desa_kasus_mirip_gagal_tertutup(con):
     d = _desa(con, pencari_kasus=_PencariPalsu(["k1"], gagal=True))
     assert d["kasus_mirip"]["status"] == "tidak_dapat_diperiksa"
     assert d["kasus_mirip"].get("kasus") is None
+
+
+def test_kontak_bpbd_kunci_tanpa_awalan_dan_hanya_bila_lengkap(tmp_path, monkeypatch):
+    f = tmp_path / "kontak.json"
+    f.write_text(json.dumps({
+        "garut": {"nama": "BPBD Kabupaten Garut", "telepon": "(0262) 000", "sumber_url": "https://contoh.go.id/k",
+                  "diambil": "2026-12-12"},
+        "cianjur": {"nama": "BPBD Kabupaten Cianjur", "telepon": "123", "sumber_url": None, "diambil": None},
+    }), encoding="utf-8")
+    monkeypatch.setattr(lembar, "KONTAK_BPBD", f)
+    for nama in ("Garut", "garut", "KABUPATEN GARUT", "Kabupaten  Garut", "Kab. Garut"):
+        r = lembar.kontak_bpbd(nama)
+        assert r["status"] == "ada" and r["telepon"] == "(0262) 000" and r["sumber_url"].startswith("https://")
+    assert lembar.kontak_bpbd("Cianjur")["status"] == "belum_diisi"      # nomor tanpa sumber tidak dipakai
+    assert lembar.kontak_bpbd("Wilayah Lain")["status"] == "belum_diisi"
+
+
+def test_kontak_bpbd_json_rusak_gagal_tertutup_dengan_pesan(tmp_path, monkeypatch):
+    f = tmp_path / "kontak.json"
+    f.write_text('"garut": {"telepon": "1"}', encoding="utf-8")      # kurung kurawal luar hilang
+    monkeypatch.setattr(lembar, "KONTAK_BPBD", f)
+    r = lembar.kontak_bpbd("Garut")
+    assert r["status"] == "belum_diisi" and "tidak terbaca" in r["catatan"]
+
+
+def test_berkas_kontak_bpbd_asli_valid_dan_nomor_wajib_bersumber():
+    from pathlib import Path
+    p = Path(lembar.KONTAK_BPBD)
+    if not p.exists():
+        return                       # CI tanpa data/: tidak ada yang diperiksa
+    d = json.loads(p.read_text(encoding="utf-8"))
+    for k, v in d.items():
+        if k.startswith("_"):
+            continue
+        if v.get("telepon"):
+            assert v.get("sumber_url") and v.get("diambil"), f"{k}: nomor tanpa sumber_url/diambil tidak akan ditampilkan"

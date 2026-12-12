@@ -13,6 +13,7 @@ Aturan yang berlaku di semua lembar:
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -61,8 +62,13 @@ def kontak_bpbd(kabupaten: str | None) -> dict:
     if not kabupaten:
         return {"status": "belum_diisi"}
     try:
-        d = json.loads(KONTAK_BPBD.read_text(encoding="utf-8")).get(kabupaten.strip().lower())
-    except (OSError, ValueError):
+        # kunci berkas = nama tanpa awalan; "KABUPATEN GARUT" (bentuk di data kajian) dan "Garut" sama-sama ketemu
+        kunci = re.sub(r"^(?:kabupaten|kab\.?|kota)\s+", "", re.sub(r"\s+", " ", kabupaten.strip().lower()))
+        d = json.loads(KONTAK_BPBD.read_text(encoding="utf-8")).get(kunci)
+    except ValueError:      # JSON rusak: jangan diam-diam seolah belum diisi
+        return {"status": "belum_diisi", "catatan": "Berkas kontak BPBD tidak terbaca (format JSON salah); "
+                "kontak tidak ditampilkan."}
+    except OSError:
         d = None
     if not d or not d.get("telepon") or not d.get("sumber_url"):
         return {"status": "belum_diisi", "catatan": "Kontak BPBD diisi manual dari situs resmi kabupaten."}

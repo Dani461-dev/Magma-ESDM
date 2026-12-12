@@ -1,5 +1,39 @@
 {
-  "_petunjuk": "Isi manual dari situs RESMI kabupaten (telepon + sumber_url + diambil). Jangan diisi dari tebakan; bila kosong, lembar menulis 'belum diisi'.",
-  "garut":    {"nama": "BPBD Kabupaten Garut",    "telepon": null, "sumber_url": null, "diambil": null},
-  "lumajang": {"nama": "BPBD Kabupaten Lumajang", "telepon": null, "sumber_url": null, "diambil": null}
+  "_petunjuk": "Isi manual dari situs RESMI kabupaten (telepon + sumber_url + diambil). Jangan diisi dari tebakan; bila kosong, lembar menulis 'belum diisi'. Kunci = nama kabupaten huruf kecil tanpa awalan 'Kabupaten'/'Kota'.",
+  "garut": {
+    "nama": "BPBD Kabupaten Garut",
+    "telepon": "0852-2061-1117 / 0262 - 242746",
+    "sumber_url": "https://infolaras.garutkab.go.id/",
+    "diambil": "2026-12-12"
+  },
+  "lumajang": {
+    "nama": "BPBD Kabupaten Lumajang",
+    "telepon": "081234570077",
+    "sumber_url": "https://bpbd.lumajangkab.go.id/",
+    "diambil": "2026-12-12"
+  },
+  "cianjur": {
+    "nama": "BPBD Kabupaten Cianjur",
+    "telepon": "0811-2220-5252",
+    "sumber_url": "https://bpbd.cianjurkab.go.id/kontak-kami/",
+    "diambil": "2026-12-12"
+  },
+  "bandung barat": {
+    "nama": "BPBD Kabupaten Bandung Barat",
+    "telepon": "087716612121",
+    "sumber_url": "https://bandungbaratkab.go.id/instansi/perangkat-daerah/badan-penanggulangan-bencana-daerah",
+    "diambil": "2026-12-12"
+  },
+  "agam": {
+    "nama": "BPBD Kabupaten Agam",
+    "telepon": null,
+    "sumber_url": null,
+    "diambil": null
+  },
+  "tanah datar": {
+    "nama": "BPBD Kabupaten Tanah Datar",
+    "telepon": null,
+    "sumber_url": null,
+    "diambil": null
+  }
 }
