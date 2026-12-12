@@ -1,5 +1,5 @@
 services:
-  backend:
+  lensa:
     build: .
     env_file:
       - .env
@@ -20,7 +20,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - backend
+      - lensa
     restart: unless-stopped
 
 volumes:

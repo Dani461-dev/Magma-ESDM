@@ -6,5 +6,5 @@
 		X-Frame-Options DENY
 		Permissions-Policy "geolocation=(), microphone=(), camera=()"
 	}
-	reverse_proxy backend:8000
+	reverse_proxy lensa:8000
 }

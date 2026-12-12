@@ -1,0 +1,10 @@
+:80 {
+	encode gzip
+	root * /srv
+
+	@api path /api/* /feed/*
+	reverse_proxy @api backend:8787
+
+	try_files {path} /index.html
+	file_server
+}

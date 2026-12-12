@@ -1,11 +1,18 @@
-title = "Lensa gitleaks config"
+title = "Lensa MAGMA gitleaks config"
 
 [extend]
 # use default rules
 
 [allowlist]
-description = "allow example env"
+description = "Example and documentation files without real secrets"
 paths = [
-  '''\\.env\\.example$''',
-  '''docs/''',
+  '''\.env\.example$''',
+  '''docs/kontrak/.*\.json$''',
+  '''docs/.*\.md$''',
+]
+
+# The MAGMA secret key/token are JWTs; ignore only inside the gitignored .env.
+regexTarget = "match"
+regexes = [
+  '''MAGMA_SECRET_KEY=\s*$''',
 ]

@@ -1,8 +1,19 @@
-# Penggunaan Asisten AI
+# AI Usage — Lensa MAGMA
 
-Setiap peran mencatat asisten AI yang dipakai dan kegunaannya. Semua kode yang dibuat dengan bantuan AI tetap harus bisa dijelaskan oleh pemegang peran saat presentasi final.
+Setiap anggota mencatat penggunaan asisten AI dan harus bisa menjelaskan kodenya.
+Asisten AI tidak pernah menghasilkan atau mengubah status/rekomendasi kebencanaan;
+semua teks dari MAGMA ditampilkan verbatim.
 
-## B — Data Science Gunung Api
+## Peran A — Backend & Infrastruktur
+- Alat: opencode (model taek/9router/taek).
+- Bantuan: menyusun struktur gateway (token tunggal, throttle, kuota), skema SQLite,
+  tabel domain (rekomendasi_versi, kajian, desa, fasilitas, area_cache, kesesuaian),
+  endpoint API Lensa, proxy WMS, mode beku, skrip data (pull/snapshot/OSM/check-deploy),
+  konfigurasi Docker/Caddy/CI/gitleaks, dan tes.
+- Ditinjau & diuji: `pytest` (23 tes), uvicorn, endpoint diuji terhadap data MAGMA asli.
+- Tidak ada rahasia yang ditulis ke kode; kredensial hanya di `.env` (gitignored).
+
+## Peran B — Data Science Gunung Api
 
 | Asisten | Dipakai untuk | Ditinjau oleh manusia? |
 |---|---|---|
@@ -13,3 +24,9 @@ Setiap peran mencatat asisten AI yang dipakai dan kegunaannya. Semua kode yang d
 | Claude | Menulis teks penjelasan istilah gempa (`gunungapi/glosarium.py`), karena glosarium MAGMA tidak dapat diakses (404) | Perlu: verifikasi ke PVMBG atau sumber resmi sebelum demo; label "perlu verifikasi" tetap ditampilkan sampai saat itu |
 
 Yang **tidak** dilakukan AI di produk: AI tidak dipakai saat aplikasi berjalan. Tidak ada LLM yang meringkas, menulis ulang, atau menafsirkan rekomendasi maupun status.
+
+## Peran D1 — Frontend Engineer
+- (diisi D1)
+
+## Peran D2 — UI/UX Designer & Riset
+- (diisi D2)

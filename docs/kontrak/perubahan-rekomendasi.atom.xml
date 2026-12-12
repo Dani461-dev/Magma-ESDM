@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:lensa:feed:perubahan-rekomendasi</id>
+  <title>Lensa MAGMA — Perubahan Rekomendasi</title>
+  <updated>2026-12-11T00:00:00+07:00</updated>
+  <author><name>Lensa MAGMA</name></author>
+  <link rel="self" href="http://localhost:5173/feed/perubahan-rekomendasi.atom"/>
+  <subtitle>Informasi turunan Lensa, bukan informasi resmi PVMBG.</subtitle>
+  <entry>
+    <id>urn:lensa:rekomendasi:MER:808aa666e82f51dc3340b44a36ff8a5b</id>
+    <title>Perubahan rekomendasi MER — 2026-12-11 (202612111200)</title>
+    <updated>2026-12-11T00:00:00+07:00</updated>
+    <link href="http://localhost:5173/#/jejak?code=MER"/>
+    <category term="informasi-turunan-lensa"/>
+    <summary>Perubahan rekomendasi MER.</summary>
+    <content type="text">1. Potensi bahaya saat ini berupa guguran lava dan awanpanas pada sektor selatan-barat daya meliputi Sungai Boyong sejauh maksimal 5 km, Sungai Bedog, Krasak, Bebeng sejauh maksimal 7 km. Pada sektor tenggara meliputi Sungai Woro sejauh maksimal 3 km dan Sungai Gendol 5 km. Sedangkan lontaran material vulkanik bila terjadi letusan eksplosif dapat menjangkau radius 3 km dari puncak.
+2. Data pemantauan menunjukkan suplai magma masih berlangsung yang dapat memicu terjadinya awanpanas guguran di dalam daerah potensi bahaya.
+3. Masyarakat agar tidak melakukan kegiatan apapun di daerah potensi bahaya.
+4. Masyarakat agar mewaspadai bahaya lahar dan awanpanas guguran [ APG ] terutama saat terjadi hujan di seputar Gunung Merapi.
+5. Masyarakat agar mengantisipasi gangguan akibat abu vulkanik dari erupsi Gunung Merapi.
+6. Jika terjadi perubahan aktivitas yang signifikan, maka tingkat aktivitas Gunung Merapi akan segera ditinjau kembali.</content>
+  </entry>
+  <entry>
+    <id>urn:lensa:rekomendasi:SMR:0603d7e5eb67b7ac8293e0ab07c07eac</id>
+    <title>Perubahan rekomendasi SMR — 2026-12-11 (202612111200)</title>
+    <updated>2026-12-11T00:00:00+07:00</updated>
+    <link href="http://localhost:5173/#/jejak?code=SMR"/>
+    <category term="informasi-turunan-lensa"/>
+    <summary>Perubahan rekomendasi SMR. Ditambahkan: Di luar jarak tersebut, masyarakat tidak melakukan aktivitas pada jarak 500 meter dari tepi sungai (sempadan sungai) di sepanjang Besuk Kobokan karena berpotensi terlanda perluasan awan panas hingga jarak 17 km dari puncak dan aliran lahar. Dihapus: Di luar jarak tersebut, masyarakat tidak melakukan aktivitas pada jarak 500 meter dari tepi sungai (sempadan sungai) di sepanjang Besuk Kobokan karena berpotensi terlanda perluasan awan panas dan aliran lahar hingga jarak 17 km dari puncak.</summary>
+    <content type="text">Rekomendasi
+1. Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan, sejauh 13 km dari puncak (pusat erupsi). Di luar jarak tersebut, masyarakat tidak melakukan aktivitas pada jarak 500 meter dari tepi sungai (sempadan sungai) di sepanjang Besuk Kobokan karena berpotensi terlanda perluasan awan panas hingga jarak 17 km dari puncak dan aliran lahar.
+2. Tidak beraktivitas dalam radius 5 Km dari kawah/puncak Gunung Api Semeru karena rawan terhadap bahaya lontaran batu (pijar).
+3. Mewaspadai potensi awan panas, guguran lava, dan lahar di sepanjang aliran sungai/lembah yang berhulu di puncak Gunung Api Semeru, terutama sepanjang Besuk Kobokan, Besuk Bang, Besuk Kembar, dan Besuk Sat serta potensi lahar pada sungai-sungai kecil yang merupakan anak sungai dari Besuk Kobokan.</content>
+  </entry>
+  <entry>
+    <id>urn:lensa:rekomendasi:IBU:27c48d7a741e080af4a7be416e67ead4</id>
+    <title>Perubahan rekomendasi IBU — 2026-12-10 (202612102400)</title>
+    <updated>2026-12-10T00:00:00+07:00</updated>
+    <link href="http://localhost:5173/#/jejak?code=IBU"/>
+    <category term="informasi-turunan-lensa"/>
+    <summary>Perubahan rekomendasi IBU.</summary>
+    <content type="text">1. Masyarakat di sekitar G. Ibu dan pengunjung/wisatawan agar tidak beraktivitas di dalam radius 2 km dan perluasan sektoral berjarak 3.5 km ke arah bukaan kawah di bagian utara dari kawah aktif G. Ibu.
+2. Jika terjadi hujan abu, masyarakat yang beraktivitas di luar rumah disarankan untuk menggunakan pelindung hidung, mulut (masker) dan mata (kacamata).
+3. Seluruh pihak agar menjaga kondusivitas suasana di masyarakat, tidak menyebarkan narasi bohong (hoax), dan tidak terpancing isu-isu yang tidak jelas sumbernya. Masyarakat agar selalu mengikuti arahan dari Pemerintah Daerah.
+4. Pemerintah Kabupaten Halmahera Barat agar senantiasa berkoordinasi dengan Pusat Vulkanologi dan Mitigasi Bencana Geologi di Bandung atau dengan Pos Pengamatan G. Ibu di Gam Ici untuk mendapatkan informasi langsung tentang aktivitas G. Ibu.
+5. Masyarakat, instansi pemerintah, maupun instansi terkait lainnya dapat memantau perkembangan aktivitas maupun rekomendasi G. Ibu melalui aplikasi android Magma Indonesia, website Magma Indonesia (www.vsi.esdm.go.id atau https://magma.esdm.go.id), dan media sosial PVMBG (facebook, twitter, dan instagram).</content>
+  </entry>
+  <entry>
+    <id>urn:lensa:rekomendasi:LWP:f90e62fff55d855f9ce46b3b586b6f64</id>
+    <title>Perubahan rekomendasi LWP — 2026-12-10 (202612102400)</title>
+    <updated>2026-12-10T00:00:00+07:00</updated>
+    <link href="http://localhost:5173/#/jejak?code=LWP"/>
+    <category term="informasi-turunan-lensa"/>
+    <summary>Perubahan rekomendasi LWP.</summary>
+    <content type="text">Masyarakat di sekitar G. Lewotobi Perempuan dan pengunjung wisatawan agar tidak beraktivitas atau berada dalam radius 2 km dari pusat kawah G. lewotobi Perempuan serta tidak mendekati lubang tembusan gas yang berada di sekitar kawah untuk menghindari potensi bahaya gas beracun.</content>
+  </entry>
+  <entry>
+    <id>urn:lensa:rekomendasi:MAR:4b0add5ceb860c3bd5a26245a7c2d9d0</id>
+    <title>Perubahan rekomendasi MAR — 2026-12-10 (202612102400)</title>
+    <updated>2026-12-10T00:00:00+07:00</updated>
+    <link href="http://localhost:5173/#/jejak?code=MAR"/>
+    <category term="informasi-turunan-lensa"/>
+    <summary>Perubahan rekomendasi MAR.</summary>
+    <content type="text">1. Masyarakat di sekitar G. Marapi dan pendaki/pengunjung/wisatawan agar tidak memasuki dan tidak melakukan kegiatan di dalam wilayah radius 3 km dari pusat erupsi (Kawah Verbeek) G. Marapi.
+2. Masyarakat yang bermukim di sekitar lembah/aliran/bantaran sungai-sungai yang berhulu di puncak G. Marapi agar selalu mewaspadai potensi ancaman bahaya lahar yang dapat terjadi terutama di saat musim hujan.
+3. Jika terjadi hujan abu maka masyarakat diimbau untuk menggunakan masker penutup hidung dan mulut untuk menghindari gangguan saluran pernapasan (ISPA), serta perlengkapan lain untuk melindungi mata dan kulit. Selain itu agar mengamankan sarana air bersih serta membersihkan atap rumah dari abu vulkanik yang tebal agar tidak roboh
+4. Seluruh pihak agar menjaga suasana yang kondusif di masyarakat, tidak menyebarkan narasi bohong (hoax), dan tidak terpancing isu-isu yang tidak jelas sumbernya. Masyarakat harap selalu mengikuti arahan dari Pemerintah Daerah.
+5. Pemerintah Daerah Kota Bukittinggi, Kota Padang Panjang, Kabupaten Tanah Datar, dan Kabupaten Agam agar senantiasa berkoordinasi dengan Pusat Vulkanologi dan Mitigasi Bencana Geologi di Bandung atau dengan Pos Pengamatan G. Marapi di Jl. Prof. Hazairin No.168 Bukittinggi untuk mendapatkan informasi langsung tentang aktivitas G. Marapi.
+6. Masyarakat dapat memantau perkembangan aktivitas dan rekomendasi G. Marapi melalui aplikasi android MAGMA Indonesia yang dapat diunduh dari Google Playstore atau melalui website https://magma.esdm.go.id, https://vsi.esdm.go.id, dan https://geologi.esdm.go.id.</content>
+  </entry>
+  <entry>
+    <id>urn:lensa:rekomendasi:SMR:0561e08d7366dfb50200f5065b7c126a</id>
+    <title>Perubahan rekomendasi SMR — 2026-11-12 (202611121800)</title>
+    <updated>2026-11-12T00:00:00+07:00</updated>
+    <link href="http://localhost:5173/#/jejak?code=SMR"/>
+    <category term="informasi-turunan-lensa"/>
+    <summary>Perubahan rekomendasi SMR.</summary>
+    <content type="text">Rekomendasi
+1. Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan, sejauh 13 km dari puncak (pusat erupsi). Di luar jarak tersebut, masyarakat tidak melakukan aktivitas pada jarak 500 meter dari tepi sungai (sempadan sungai) di sepanjang Besuk Kobokan karena berpotensi terlanda perluasan awan panas dan aliran lahar hingga jarak 17 km dari puncak.
+2. Tidak beraktivitas dalam radius 5 Km dari kawah/puncak Gunung Api Semeru karena rawan terhadap bahaya lontaran batu (pijar).
+3. Mewaspadai potensi awan panas, guguran lava, dan lahar di sepanjang aliran sungai/lembah yang berhulu di puncak Gunung Api Semeru, terutama sepanjang Besuk Kobokan, Besuk Bang, Besuk Kembar, dan Besuk Sat serta potensi lahar pada sungai-sungai kecil yang merupakan anak sungai dari Besuk Kobokan.</content>
+  </entry>
+</feed>

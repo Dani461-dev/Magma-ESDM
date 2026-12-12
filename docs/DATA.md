@@ -1,8 +1,33 @@
-# DATA.md — Data Gerakan Tanah (Peran B)
+# Sumber Data & Lisensi
+
+| Sumber | Dipakai untuk | Lisensi / atribusi | Catatan |
+|---|---|---|---|
+| **MAGMA Indonesia, PVMBG** (`vsi.esdm.go.id/data`) | Status, VAR, gerakan tanah, gempa-tsunami, wilayah, dasbor, CAP | Data resmi PVMBG; sumber ditampilkan di setiap layar | Komponen utama |
+| **MAGMA WMS publik** (`pmbgi:*`) | Zona rekomendasi, KRB, ZKGT, prakiraan gerakan tanah | MAGMA Indonesia, PVMBG | Ditampilkan apa adanya, cache harian |
+| **Kemendagri (gazetir desa)** | Pencarian desa | Perlu verifikasi lisensi; **tidak dibundel** | Impor via `scripts/import_desa.py` |
+| **OpenStreetMap** | Fasilitas penting, titik kumpul, peta dasar | © OpenStreetMap contributors — **ODbL** | Disimpan terpisah (`backend/data/osm/`), label "mungkin tidak lengkap" |
+
+## Aturan yang dijaga
+- Data potensi/kerentanan (KRB, ZKGT, prakiraan) **tidak** dimodelkan ulang; hanya dibaca & ditampilkan.
+- Status/tingkat aktivitas/rekomendasi ditampilkan **verbatim** dari MAGMA.
+- Informasi turunan Lensa (ekstraksi, diff, kategori, kasus mirip, jarak) diberi label turunan.
+- Data OSM (ODbL) disimpan dalam file/tabel terpisah dari data MAGMA.
+- Lensa tidak menerbitkan ulang CAP dan tidak menarik tile WMS secara massal.
+
+## Tabel lokal utama
+`responses` (cache mentah + waktu ambil), `rekomendasi_versi`/`rekomendasi_field`,
+`kajian`, `desa`, `fasilitas`, `area_cache`, `kesesuaian`.
+Snapshot bebas kredensial: `backend/data/snapshot.sqlite`.
+
+---
+
+# Data gunung api dan gerakan tanah (Lensa data science)
+
+## DATA.md — Data Gerakan Tanah (Peran B)
 
 Kontrak data dan fungsi yang diserahkan B ke A (endpoint) dan D (tampilan). B tidak menulis endpoint. Semua data berasal dari MAGMA Indonesia, PVMBG, lewat `lensa/gateway.py` dengan cache di `data/snapshot.sqlite`.
 
-## Cara membangun ulang
+### Cara membangun ulang
 
 ```bash
 python -m gerakantanah.pull_gt     # 15 halaman daftar + 214 detail (ter-cache; aman diulang)
@@ -11,7 +36,7 @@ python -m gerakantanah.lokasi      # cetak sebaran per kabupaten/kota
 python -m gerakantanah.lokasi -7.40 107.85 25   # contoh kajian_sekitar + zona_resmi di satu titik
 ```
 
-## Tabel `kajian` (satu baris per kajian PVMBG)
+### Tabel `kajian` (satu baris per kajian PVMBG)
 
 | Kolom | Isi | Catatan tampil |
 |---|---|---|
@@ -28,14 +53,14 @@ python -m gerakantanah.lokasi -7.40 107.85 25   # contoh kajian_sekitar + zona_r
 | `share_url` | Tautan laporan di MAGMA | Wajib ada di setiap kartu kajian |
 | `fetched_at`, `sumber` | Waktu ambil (UTC); "MAGMA Indonesia, PVMBG" | Footer |
 
-## Fungsi (`gerakantanah/lokasi.py`)
+### Fungsi (`gerakantanah/lokasi.py`)
 
-### `kajian_sekitar(lat, lon, radius_km=10, con=None, batas=20)`
+#### `kajian_sekitar(lat, lon, radius_km=10, con=None, batas=20)`
 - Jarak haversine garis lurus, terdekat dulu. Radius maksimal 100 km. Koordinat divalidasi (di Indonesia, dibulatkan 4 desimal).
 - Keluaran: `{lat, lon, radius_km, jumlah, hasil: [{id, judul, tanggal, kabupaten_kota, kecamatan, lat, lon, jarak_km, lahan_relokasi, url, diambil}], sumber, turunan: true, dihitung_at, catatan}`.
 - `catatan` **wajib tampil**: hanya 20 dari 214 kajian punya koordinat valid, jadi daftar ini tidak lengkap. Sarankan pencarian per kabupaten.
 
-### `zona_resmi(lat, lon, fetcher=None, waktu=None)`
+#### `zona_resmi(lat, lon, fetcher=None, waktu=None)`
 - Lapisan `pmbgi:zkgt_indonesia` dan `pmbgi:prakiraan_{tahun}_{bulan}` (bulan berjalan menurut WIB).
 - `fetcher(path, params) -> (http_status, body)` bisa disuntik, sehingga nanti bisa lewat **proxy WMS milik A**. Bawaannya `Gateway.get` dengan cache 24 jam.
 - Keluaran per lapisan: `status` = `ada_zona` / `tidak_ada_zona` / `tidak_dapat_diperiksa`, plus `zona[].tampil` (label Lensa + nilai PVMBG apa adanya).
@@ -43,7 +68,7 @@ python -m gerakantanah.lokasi -7.40 107.85 25   # contoh kajian_sekitar + zona_r
 - Nilai seperti "Tinggi"/"Menengah" adalah kata PVMBG dan tampil sebagai kutipan atribut peta. Lensa tidak menambah kata penilaian sendiri.
 - Tampilkan kedua lapisan **terpisah** dengan namanya. Keduanya bisa berbeda di titik yang sama, terutama di tepi poligon (lihat `docs/EVALUATION.md` §9).
 
-### `sebaran_kabupaten(con=None, provinsi=None)`
+#### `sebaran_kabupaten(con=None, provinsi=None)`
 Jumlah kajian per kabupaten/kota, dipisah antara kejadian gerakan tanah dan lahan relokasi, beserta tanggal pertama/terakhir. Dipakai untuk **pembanding kabupaten** (keputusan tim: Garut dibandingkan dengan kabupaten lain).
 
 | Kabupaten | Kajian | Kejadian | Lahan relokasi |
@@ -56,7 +81,7 @@ Jumlah kajian per kabupaten/kota, dipisah antara kejadian gerakan tanah dan laha
 
 Kalimat yang boleh dipakai: "Di MAGMA terdapat 18 kajian PVMBG untuk Kabupaten Garut (Feb 2024 – Nov 2026), terbanyak di antara 73 kabupaten/kota yang punya kajian di API." Kalimat yang **tidak** boleh dipakai: apa pun yang menyimpulkan Garut "paling rawan". Jumlah kajian bergantung pada permintaan daerah, bukan pada jumlah kejadian.
 
-## Batasan yang harus diketahui A dan D
+### Batasan yang harus diketahui A dan D
 - Filter kabupaten di API (`city_code`) hanya menemukan kajian yang kolom wilayahnya terisi (38 dari 214). Pakai tabel `kajian`, jangan filter API.
 - Koordinat valid hanya 20. Fitur peta kajian akan tampak jarang, dan itu harus dikatakan terang di UI.
 - Pemotongan bagian rekomendasi dari deskripsi berbasis aturan dan belum punya set berlabel (lihat EVALUATION §9).

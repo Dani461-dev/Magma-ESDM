@@ -1,5 +1,35 @@
 services:
   backend:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      MAGMA_BASE_URL: ${MAGMA_BASE_URL:-https://vsi.esdm.go.id/data}
+      ALLOW_ORIGINS: ${ALLOW_ORIGINS:-*}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
+      FREEZE_MAX_AGE_MIN: ${FREEZE_MAX_AGE_MIN:-15}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-0}
+      SCHEDULER_STATUS_SEC: ${SCHEDULER_STATUS_SEC:-300}
+      SCHEDULER_KESESUAIAN_SEC: ${SCHEDULER_KESESUAIAN_SEC:-900}
+      SCHEDULER_SNAPSHOT_SEC: ${SCHEDULER_SNAPSHOT_SEC:-3600}
+    volumes:
+      - magma-data:/app/data
+      - magma-cache:/app/.cache
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Modul Lensa (data-science): API pendukung di folder lensa/, dibangun dari Dockerfile di root.
+  lensa:
     build: .
     ports:
       - "8000:8000"
@@ -9,3 +39,7 @@ services:
       - ./data:/app/data
       - ./.token.json:/app/.token.json
     restart: unless-stopped
+
+volumes:
+  magma-data:
+  magma-cache:

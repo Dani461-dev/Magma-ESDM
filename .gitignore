@@ -1,10 +1,42 @@
+# secrets & env
 .env
+.env.*
+!.env.example
+!**/.env.example
 .token.json
-samples/
-__pycache__/
-.pytest_cache/
-.venv/
-*.sqlite
-logs/
 .token.json.lock
+
+# python
+__pycache__/
+*.pyc
+.venv/
+backend/.venv/
+.pytest_cache/
+*.sqlite
+
+# lensa (data lokal)
+samples/
+logs/
 data/
+
+# dependencies
+node_modules/
+
+# build output
+dist/
+frontend/dist/
+web-build/
+
+# backend local data
+backend/data/
+backend/.cache/
+
+# tooling / editor
+.expo/
+.expo-shared/
+.idea/
+.vscode/
+.tmpmagma/
+*.log
+.DS_Store
+coverage/
