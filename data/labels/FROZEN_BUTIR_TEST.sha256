@@ -1,0 +1,3 @@
+5cec9906daa39c4a6e0998207cae6bf1c951bb8ed3db767276adf060709dff70 *butir_test.tsv
+f25083c8bec602e2a3ea0cd6096ab13d124b599ff8e207105410ee9ea4b96b3b *butir_sampel.json
+dibekukan 2026-12-12T13:08Z SEBELUM aturan kategori dijalankan pada butir mana pun; hash dihitung ulang setelah akhir baris butir_sampel.json diubah CRLF->LF (isi sama); test = butir Garut dari kajian yang belum dibaca saat aturan dirancang

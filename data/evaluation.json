@@ -851,5 +851,627 @@
       },
       "kesalahan": []
     }
+  },
+  "gerakan_tanah_kategori_butir": {
+    "dibuat_at": "2026-12-12T13:10:07.114905+00:00",
+    "hash_set_uji": {
+      "butir_test.tsv": "5cec9906daa3",
+      "butir_sampel.json": "f25083c8bec6"
+    },
+    "label_oleh": "Asisten AI (Claude); belum ada label ganda dari manusia, kappa belum dapat dihitung.",
+    "label_kategori": "Kategori bantu Lensa, bukan klasifikasi resmi PVMBG",
+    "pengembangan": {
+      "n_butir": 70,
+      "dikeluarkan_pengantar": 0,
+      "pasangan_label": 67,
+      "pasangan_aturan": 73,
+      "benar": 64,
+      "salah_beri": 9,
+      "terlewat": 3,
+      "presisi": {
+        "k": 64,
+        "n": 73,
+        "ci95": [
+          0.782,
+          0.9338
+        ]
+      },
+      "recall": {
+        "k": 64,
+        "n": 67,
+        "ci95": [
+          0.8764,
+          0.9847
+        ]
+      },
+      "persis_sama": {
+        "k": 61,
+        "n": 70
+      },
+      "tanpa_kategori_benar": {
+        "k": 14,
+        "n": 16
+      },
+      "per_kategori": {
+        "relokasi": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "larangan_membangun": {
+          "tp": 10,
+          "fp": 2,
+          "fn": 0
+        },
+        "drainase_air": {
+          "tp": 12,
+          "fp": 2,
+          "fn": 0
+        },
+        "perkuatan_lereng": {
+          "tp": 8,
+          "fp": 3,
+          "fn": 0
+        },
+        "vegetasi": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0
+        },
+        "pemantauan_hujan": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2
+        },
+        "sosialisasi_rambu": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0
+        },
+        "kajian_lanjutan": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "penanganan_darurat": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 1
+        },
+        "kelayakan_lahan": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "kesalahan": [
+        {
+          "id": "29f6b5b2-36",
+          "label": [],
+          "aturan": [
+            "penanganan_darurat"
+          ],
+          "teks": "Perlunya koordinasi dan kolaborasi antara instansi terkait dalam persiapan pembanguan lahan relokasi/huntap untuk korban terdampak gerakan tanah di Kabupaten Ku"
+        },
+        {
+          "id": "301e80d8-12",
+          "label": [
+            "vegetasi"
+          ],
+          "aturan": [
+            "perkuatan_lereng",
+            "vegetasi"
+          ],
+          "teks": "Memelihara/mempertahankan, menanam dan memperbanyak tanaman keras berakar kuat dan dalam secara berjenjang untuk memperkuat lereng"
+        },
+        {
+          "id": "977edfb3-10",
+          "label": [
+            "vegetasi"
+          ],
+          "aturan": [
+            "perkuatan_lereng",
+            "vegetasi"
+          ],
+          "teks": "Lahan dan undakan (tanah terbuka) akibat pengupasan/pengurugan agar ditanami dengan rerumputan/pepohonan agar terhindar dari cuaca (panas matahari dan hujan) se"
+        },
+        {
+          "id": "ac2b64c4-02",
+          "label": [
+            "kajian_lanjutan"
+          ],
+          "aturan": [
+            "kajian_lanjutan",
+            "larangan_membangun",
+            "penanganan_darurat"
+          ],
+          "teks": "Dari sudut pandang geologi, diperlukan pemetaan detail zona rawan gerakan tanah di sepanjang bantaran Sungai Cijuray, khususnya pada segmen yang tersusun oleh b"
+        },
+        {
+          "id": "c0a2c1b5-07",
+          "label": [
+            "penanganan_darurat",
+            "sosialisasi_rambu"
+          ],
+          "aturan": [
+            "drainase_air",
+            "penanganan_darurat",
+            "perkuatan_lereng",
+            "sosialisasi_rambu"
+          ],
+          "teks": "Segera melakukan koordinasi antara instansi pemerintah dan pemerintah daerah serta dinas/instansi yang terkait dengan rencana pembuatan jalan baru, pembuatan in"
+        },
+        {
+          "id": "d27f205a-18",
+          "label": [
+            "pemantauan_hujan"
+          ],
+          "aturan": [],
+          "teks": "Dari hasil analisis menunjukan bahwa longsoran dan material longsoran banyak terjadi pada alur air dan mengarah ke alur sungai utama dan tidak mengarah ke pemuk"
+        },
+        {
+          "id": "d631f5d1-05",
+          "label": [
+            "drainase_air",
+            "penanganan_darurat",
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "drainase_air",
+            "perkuatan_lereng"
+          ],
+          "teks": "Jalan dapat diperbaiki/diperkuat dengan dilengkapi talud/ dinding penahan lereng dan sistem drainase sesuai standar/pedoman"
+        },
+        {
+          "id": "deb8e9eb-07",
+          "label": [],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun"
+          ],
+          "teks": "Pemahaman terhadap mekanisme ini menjadi dasar penting dalam penentuan langkah mitigasi, khususnya terkait pengendalian air permukaan dan bawah permukaan serta "
+        },
+        {
+          "id": "fa91011f-10",
+          "label": [
+            "pemantauan_hujan",
+            "sosialisasi_rambu"
+          ],
+          "aturan": [
+            "sosialisasi_rambu"
+          ],
+          "teks": "Pada saat curah hujan tinggi dan berkepanjangan, masyarakat yang tinggal di sekitar zona rayapan aktif perlu meningkatkan kesiapsiagaan dan melakukan langkah an"
+        }
+      ]
+    },
+    "uji_akhir": {
+      "n_butir": 107,
+      "dikeluarkan_pengantar": 3,
+      "pasangan_label": 120,
+      "pasangan_aturan": 134,
+      "benar": 108,
+      "salah_beri": 26,
+      "terlewat": 12,
+      "presisi": {
+        "k": 108,
+        "n": 134,
+        "ci95": [
+          0.7309,
+          0.864
+        ]
+      },
+      "recall": {
+        "k": 108,
+        "n": 120,
+        "ci95": [
+          0.8333,
+          0.9419
+        ]
+      },
+      "persis_sama": {
+        "k": 76,
+        "n": 107
+      },
+      "tanpa_kategori_benar": {
+        "k": 16,
+        "n": 18
+      },
+      "per_kategori": {
+        "relokasi": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0
+        },
+        "larangan_membangun": {
+          "tp": 22,
+          "fp": 11,
+          "fn": 1
+        },
+        "drainase_air": {
+          "tp": 22,
+          "fp": 7,
+          "fn": 0
+        },
+        "perkuatan_lereng": {
+          "tp": 19,
+          "fp": 2,
+          "fn": 0
+        },
+        "vegetasi": {
+          "tp": 12,
+          "fp": 1,
+          "fn": 0
+        },
+        "pemantauan_hujan": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0
+        },
+        "sosialisasi_rambu": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 0
+        },
+        "kajian_lanjutan": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 3
+        },
+        "penanganan_darurat": {
+          "tp": 5,
+          "fp": 2,
+          "fn": 2
+        },
+        "kelayakan_lahan": {
+          "tp": 7,
+          "fp": 2,
+          "fn": 6
+        }
+      },
+      "kesalahan": [
+        {
+          "id": "150db105-08",
+          "label": [
+            "drainase_air"
+          ],
+          "aturan": [
+            "drainase_air",
+            "penanganan_darurat"
+          ],
+          "teks": "Melakukan penataan sistem drainase dengan sistem aliran yang kedap, normalisasi saluran air yang tidak lancar, dan mengeringkan genangan-genangan air yang terbe"
+        },
+        {
+          "id": "150db105-15",
+          "label": [
+            "perkuatan_lereng",
+            "vegetasi"
+          ],
+          "aturan": [
+            "drainase_air",
+            "perkuatan_lereng",
+            "vegetasi"
+          ],
+          "teks": "Melakukan pelandaian lereng, dengan terasering/berundak, serta ditanami dengan tanaman berakar kuat dan dalam, tidak digunakan untuk mencetak sawah"
+        },
+        {
+          "id": "150db105-17",
+          "label": [
+            "larangan_membangun"
+          ],
+          "aturan": [],
+          "teks": "Bangunan yang cocok untuk daerah ini adalah bangunan dengan kontruksi yang ringan (semi permanen), dianjurkan mempertahankan bangunan semi permanen yang sudah a"
+        },
+        {
+          "id": "150db105-21",
+          "label": [
+            "relokasi"
+          ],
+          "aturan": [
+            "larangan_membangun",
+            "relokasi"
+          ],
+          "teks": "1 (satu) rumah yang rusak direlokasi ke tempat yang lebih aman dikarenakan berada di sepadan serta kelokan sungai yang berpotensi terkena terdampak aliran bahan"
+        },
+        {
+          "id": "150db105-24",
+          "label": [
+            "vegetasi"
+          ],
+          "aturan": [
+            "drainase_air",
+            "vegetasi"
+          ],
+          "teks": "Melakukan perubahan tataguna lahan pada sekitar mahkota longsoran dan juga pada lereng yang terjal dengan tanaman keras yang berakar dalam guna memperkuat, memp"
+        },
+        {
+          "id": "734c0964-11",
+          "label": [
+            "vegetasi"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun",
+            "vegetasi"
+          ],
+          "teks": "Mempertahankan vegetasi pada bagian lereng yang berfungsi sebagai penyangga. Vegetasi yang ada sebaiknya dipertahankan pada area yang tidak dibangun, terutama p"
+        },
+        {
+          "id": "7a060e01-03",
+          "label": [
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "drainase_air",
+            "perkuatan_lereng"
+          ],
+          "teks": "Sungai pada bagian bawah sebaiknya dibuat talud pada kiri kanan sungai untuk mengurangi erosi dan menambah gaya penahan lereng."
+        },
+        {
+          "id": "7a060e01-09",
+          "label": [
+            "penanganan_darurat",
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "perkuatan_lereng"
+          ],
+          "teks": "Retakan yang ada segera ditutup dan rumah permanen yang rusak agar diperbaiki agar tidak runtuh"
+        },
+        {
+          "id": "7a060e01-14",
+          "label": [
+            "penanganan_darurat",
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "larangan_membangun",
+            "penanganan_darurat",
+            "perkuatan_lereng"
+          ],
+          "teks": "Jalan yang rusak agar dipindahkan dan dibuat jalur baru, jika terpaksa harus memotong lereng untuk pembuatan jalan sebaiknya disertai penguatan lereng untuk men"
+        },
+        {
+          "id": "9f1f1319-02",
+          "label": [],
+          "aturan": [
+            "kelayakan_lahan"
+          ],
+          "teks": "Calon lahan yang direkomendasikan adalah"
+        },
+        {
+          "id": "9f1f1319-03",
+          "label": [
+            "drainase_air",
+            "kelayakan_lahan"
+          ],
+          "aturan": [
+            "drainase_air"
+          ],
+          "teks": "Lokasi Kp. Barutugu namun harus disertai dengan pengaturan drainase yang baik."
+        },
+        {
+          "id": "9f1f1319-04",
+          "label": [
+            "drainase_air",
+            "kelayakan_lahan",
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun",
+            "perkuatan_lereng"
+          ],
+          "teks": "Sebagian lahan di Kp. Cikadu dibuat dengan berjenjang, dengan pengaturan drainase, perkuatan lereng bagian timur dan tenggara serta pembangunan penahan erosi su"
+        },
+        {
+          "id": "9f1f1319-05",
+          "label": [
+            "kelayakan_lahan"
+          ],
+          "aturan": [],
+          "teks": "Kedua lahan tersebut memiliki daya dukung lahan yang cukup baik bagi bangunan ringan ( low-risk buildings )."
+        },
+        {
+          "id": "9f1f1319-08",
+          "label": [
+            "kelayakan_lahan"
+          ],
+          "aturan": [],
+          "teks": "Pada saat pemeriksaan calon lahan relokasi Kp. Cikadu dan Lokasi ke 2 Kp. Barutugu tidak dijumpai gerakan tanah ataupun retakan. Sementara pada lokasi Kp. Nyang"
+        },
+        {
+          "id": "9f1f1319-10",
+          "label": [
+            "kajian_lanjutan",
+            "larangan_membangun",
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "larangan_membangun",
+            "perkuatan_lereng"
+          ],
+          "teks": "Perlu diantisipasi potensi gerakan tanah dengan membatasi mendirikan bangunan atau fasilitas umum yang berdekatan lereng curam atau jika terpaksa dibangun dilak"
+        },
+        {
+          "id": "ae7105e6-05",
+          "label": [],
+          "aturan": [
+            "kelayakan_lahan"
+          ],
+          "teks": "Untuk menjaga kemantapan lereng dan keberlangsungan permukiman Lokasi Relokasi 2, direkomendasikan sebagai berikut"
+        },
+        {
+          "id": "ae7105e6-08",
+          "label": [
+            "kelayakan_lahan"
+          ],
+          "aturan": [],
+          "teks": "Penataan kawasan relokasi tersebut agar dilakukan dengan memperhatikan rekomendasi dan pedoman teknis terutama desain konstruksi yang diberikan institusi yang b"
+        },
+        {
+          "id": "ae7105e6-09",
+          "label": [
+            "perkuatan_lereng"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun",
+            "perkuatan_lereng"
+          ],
+          "teks": "Melakukan penataan lereng melalui proses rekayasa teknis yang baik sesuai kaidah geologi teknik. Pemotongan atau pengupasan lereng agar memperhatikan pemodelan "
+        },
+        {
+          "id": "ae7105e6-11",
+          "label": [
+            "larangan_membangun"
+          ],
+          "aturan": [
+            "larangan_membangun",
+            "perkuatan_lereng"
+          ],
+          "teks": "Mendirikan bangunan harus di tanah asli bukan diatas hasil pemadatan atau urugan. Pondasi agar mencapai batuan dasar/keras, jangan sampai menumpang pada lapisan"
+        },
+        {
+          "id": "ae7105e6-14",
+          "label": [
+            "drainase_air",
+            "vegetasi"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun",
+            "vegetasi"
+          ],
+          "teks": "Lahan basah (sawah) di sekitar area pembangunan sebaiknya diganti dengan tanaman lahan kering (palawija) atau tanaman keras berakar kuat."
+        },
+        {
+          "id": "b7d8d142-04",
+          "label": [
+            "kajian_lanjutan"
+          ],
+          "aturan": [
+            "kajian_lanjutan",
+            "larangan_membangun"
+          ],
+          "teks": "Dilakukan penyelidikan gerakan tanah secara rinci jika akan melakukan penyayatan/pemotongan lereng"
+        },
+        {
+          "id": "b7d8d142-05",
+          "label": [
+            "larangan_membangun"
+          ],
+          "aturan": [
+            "larangan_membangun",
+            "perkuatan_lereng"
+          ],
+          "teks": "Hindari atau tidak disarankan membangun bangunan pada lereng yang curam-terjal atau terlalu dekat dengan lereng yang curam-terjal ( bagian utara – barat laut – "
+        },
+        {
+          "id": "d870503d-03",
+          "label": [
+            "pemantauan_hujan",
+            "penanganan_darurat",
+            "relokasi"
+          ],
+          "aturan": [
+            "pemantauan_hujan",
+            "penanganan_darurat",
+            "relokasi",
+            "sosialisasi_rambu"
+          ],
+          "teks": "Segera melakukan perbaikan pada rumah yang mengalami kerusakan namun masyarakat harus melakukan pemantauan menerus terhadap perkembangan retakan dan nendatan. J"
+        },
+        {
+          "id": "eb40f8ef-06",
+          "label": [
+            "kajian_lanjutan",
+            "larangan_membangun"
+          ],
+          "aturan": [
+            "larangan_membangun"
+          ],
+          "teks": "Menghindari pembangunan pada tebing yang belum terbukti stabil. Tebing pada sisi timur laut yang berbatasan dengan jalan desa harus diperiksa sebelum ditetapkan"
+        },
+        {
+          "id": "eb40f8ef-08",
+          "label": [
+            "drainase_air",
+            "kajian_lanjutan"
+          ],
+          "aturan": [
+            "drainase_air"
+          ],
+          "teks": "Melakukan penanganan rembesan jika ditemukan. Apabila terdapat rembesan pada lereng atau pada kontak tanah pelapukan dengan batuan breksi, perlu dilakukan evalu"
+        },
+        {
+          "id": "eb40f8ef-09",
+          "label": [
+            "drainase_air"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun"
+          ],
+          "teks": "Merencanakan sistem drainase kawasan secara terpadu. Saluran harus dirancang untuk menampung limpasan dari atap, jalan, dan permukaan lahan, serta mengalirkanny"
+        },
+        {
+          "id": "eb40f8ef-10",
+          "label": [
+            "drainase_air",
+            "penanganan_darurat"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun"
+          ],
+          "teks": "Memastikan keamanan jalan akses. Peningkatan jalan kebun atau jalan desa harus memperhatikan kestabilan lereng, kapasitas drainase, dan pengaruh pemotongan tana"
+        },
+        {
+          "id": "eb40f8ef-11",
+          "label": [
+            "vegetasi"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun",
+            "vegetasi"
+          ],
+          "teks": "Mempertahankan vegetasi pada bagian yang tidak dibangun. Vegetasi sebaiknya dipertahankan pada lereng curam, tebing, dan area yang berfungsi sebagai penyangga u"
+        },
+        {
+          "id": "f193f627-20",
+          "label": [
+            "kelayakan_lahan"
+          ],
+          "aturan": [
+            "vegetasi"
+          ],
+          "teks": "Tidak merekomendasikan penggunaan lahan sebagai lokasi relokasi berdasarkan hasil pemeriksaan dan pertimbangan teknis yang telah dilakukan"
+        },
+        {
+          "id": "f193f627-21",
+          "label": [
+            "kelayakan_lahan"
+          ],
+          "aturan": [
+            "kelayakan_lahan",
+            "penanganan_darurat"
+          ],
+          "teks": "Menyarankan pencarian calon lahan alternatif yang lebih memenuhi persyaratan keamanan dan kelayakan berdasarkan kondisi geologi, geomorfologi, kemiringan lereng"
+        },
+        {
+          "id": "f193f627-33",
+          "label": [
+            "vegetasi"
+          ],
+          "aturan": [
+            "drainase_air",
+            "larangan_membangun",
+            "vegetasi"
+          ],
+          "teks": "Mempertahankan vegetasi pada bagian lereng yang berfungsi sebagai penyangga. Vegetasi yang ada sebaiknya dipertahankan pada area yang tidak dibangun, terutama p"
+        }
+      ]
+    }
   }
 }

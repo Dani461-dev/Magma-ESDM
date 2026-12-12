@@ -206,6 +206,73 @@ Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; tot
 
 **Pemotongan rekomendasi belum punya set berlabel.** Pemeriksaan baru visual pada sampel acak. Uji perilakunya (potong sampai penutup, gagal-tertutup tanpa judul bagian) ada di `tests/test_gerakantanah.py`.
 
+## 9b. Kasus mirip (P1) dan gazetir desa (P8)
+
+### Kasus mirip: BM25 vs multilingual-e5-small
+- **Yang dibandingkan:** bagian kejadian kajian (judul "Situasi", "Faktor Penyebab", atau "Mekanisme" sampai sebelum
+  Rekomendasi/Kesimpulan, maksimal 1.800 karakter), bukan rekomendasinya. Kandidat selalu dari kabupaten/kota lain.
+- **Korpus:** 115 dari 214 kajian (41 kabupaten/kota, 13 lahan relokasi). Sisanya sengaja dikeluarkan karena bukan
+  laporan kejadian (zonasi, potensi bencana, kajian lahan relokasi tanpa bagian kejadian) atau tidak punya teks
+  rekomendasi. Kajian yang dikeluarkan menerima `status: tidak_tersedia`, bukan daftar kosong.
+- **Kriteria nilai** ditulis sebelum melihat hasil (di kepala `gerakantanah/kasus_mirip_eval.py`): 1 jika jenis gerakan
+  tanah sama dengan pemicu atau setting yang sebanding sehingga rekomendasi PVMBG-nya layak dibaca; selain itu 0.
+- **Protokol:** 15 kueri (seed 12; semua kajian Garut yang ada di korpus dulu, lalu acak). Top-3 kedua metode digabung
+  dan diacak jadi 74 pasang, metode disembunyikan dari penilai. Dua penilai mengisi `nilai_1` dan `nilai_2`
+  sendiri-sendiri. Presisi@3 menghitung kandidat relevan hanya bila **kedua** penilai setuju. Selang kepercayaan
+  bootstrap atas kueri; kesepakatan dilaporkan sebagai kappa Cohen.
+- **Status: BELUM ADA ANGKA PRESISI.** Lembar nilai sudah dibuat (`data/labels/kasus_mirip_lembar.csv`, kunci metode di
+  `kasus_mirip_kunci.json`), tetapi penilaian manusia belum dilakukan dan Lensa tidak menilai dirinya sendiri.
+  Setelah lembar terisi: `python -m gerakantanah.kasus_mirip_eval hitung`.
+- **Yang sudah teramati:** kedua metode menghasilkan daftar berbeda (irisan top-3 hanya 16 dari 45), jadi
+  perbandingannya bermakna. Pada satu kueri Garut, kandidat teratas kedua metode berasal dari Cianjur dan Brebes dan
+  mencampur jenis rayapan dengan longsoran, sehingga penilaian manusia memang perlu.
+- **Batasan yang jujur:** 15 kueri adalah sampel kecil; selang kepercayaan akan lebar. Skor e5 sangat rapat
+  (0,94–0,96), jadi angka skor tidak boleh ditampilkan sebagai "tingkat kemiripan" kepada pengguna.
+
+### Gazetir desa
+- **Sumber:** `db/wilayah.sql` dari cahyadsn/wilayah, lisensi MIT, mengikuti Kepmendagri No 300.2.2-2138 Tahun 2025
+  (nomor diambil dari kepala berkas). Termuat 38 provinsi, 514 kabupaten/kota, 7.285 kecamatan, 83.762 desa.
+- **Belum ada titik acuan desa.** Dataset ini tidak memuat koordinat desa, dan penarikan OpenStreetMap masih tertunda
+  (Overpass tidak tersedia). Selama itu `titik_acuan` bernilai null dan `titik_status` "belum_tersedia"; Lensa tidak
+  memakai titik tengah kecamatan sebagai pengganti. Pencarian desa tetap berfungsi untuk nama dan kode, tetapi pintasan
+  "cari desa lalu langsung cek zona" belum bisa dipakai sampai titik desa terpasang (`muat_titik_osm`).
+- **Belum ada set berlabel** untuk akurasi pencarian nama. Yang ada baru uji perilaku (nama ganda, apostrof, salah
+  ketik, gagal-tertutup).
+
+## 9c. Kategori tindakan bantu (P4)
+
+- **Apa ini:** teks rekomendasi tiap kajian dipecah per butir (satu butir per baris), lalu tiap butir diberi nol sampai
+  beberapa kategori oleh aturan kata kunci. Ada 10 kategori (relokasi; larangan atau pembatasan membangun; drainase dan
+  air; perkuatan lereng; vegetasi; kewaspadaan dan pemantauan saat hujan; sosialisasi dan rambu; kajian lanjutan;
+  penanganan darurat dan infrastruktur; kelayakan lahan relokasi). Hasilnya selalu berlabel "Kategori bantu Lensa, bukan
+  klasifikasi resmi PVMBG", disajikan sebagai hitungan "x dari N butir" dan "y dari M kajian", dan tidak dijadikan peringkat
+  kepentingan. Teks butir tetap ditampilkan apa adanya.
+- **Data:** 2.692 butir dari 177 kajian, 208 di antaranya pengantar (baris berakhiran titik dua dan sejenisnya) yang tidak
+  dihitung. Garut: 192 butir dari 15 kajian (3 dari 18 kajian Garut tidak punya teks rekomendasi). Pembanding: 2.259 butir
+  dari 160 kajian di kabupaten/kota lain, digabung.
+- **Protokol:** pengembangan = 70 butir acak dari kabupaten selain Garut. Uji = 110 butir Garut (seed 12) dari 9 kajian yang
+  belum dibaca saat aturan dirancang; enam kajian Garut yang sempat dibaca dikeluarkan dari uji. Label (multi-label, `-`
+  untuk butir yang bukan tindakan) ditulis dan di-hash (`FROZEN_BUTIR_TEST.sha256`) sebelum aturan dijalankan pada butir
+  mana pun. Aturan disetel hanya pada set pengembangan. Uji resmi dijalankan sekali; tidak ada penyetelan sesudahnya.
+- **Hasil pengembangan** (sudah disetel, jadi optimistis): presisi 64 dari 73 pemberian, recall 64 dari 67 label.
+- **Hasil uji resmi (107 butir; 3 dari 110 kemudian dikenali sebagai pengantar dan dikeluarkan):**
+  presisi **108 dari 134** pemberian kategori (selang 95% Wilson 0,73–0,86); recall **108 dari 120** label (0,83–0,94);
+  kategori persis sama pada 76 dari 107 butir; butir tanpa kategori dikenali benar pada 16 dari 18.
+- **Kelemahan yang diketahui (jangan dipakai di luar konteks ini):**
+  - `larangan_membangun`: 11 pemberian salah dari 33 (kata seperti "sepadan" dan "lahan basah" muncul di butir yang
+    isinya hal lain); `drainase_air`: 7 salah dari 29 (kata "limpasan" atau "saluran" di butir tentang vegetasi atau sungai).
+  - `kelayakan_lahan`: hanya 7 dari 13 label tertangkap; `kajian_lanjutan`: 3 dari 6.
+  - Akibatnya hitungan kategori Garut cenderung **melebih-lebihkan** larangan_membangun dan drainase_air, dan
+    **menyepelekan** kelayakan_lahan dan kajian_lanjutan. Karena itu angka disajikan sebagai perkiraan otomatis berlabel.
+  - Pembanding berisi banyak butir yang bukan tindakan (keterangan gambar, uraian geologi) sehingga `tidak_terkategori`
+    di sana besar (647 dari 2.259). Perbandingan Garut dengan pembanding hanya layak dibaca kasar.
+- **Batasan label:** semua label dibuat oleh asisten AI. Penulis label juga membaca teks butir uji ketika melabeli (sebelum
+  aturan dijalankan), jadi uji ini tidak "buta" terhadap penulisnya; yang terjaga adalah urutan (label lebih dulu,
+  aturan kemudian), penyetelan hanya di set pengembangan, dan hash set uji. Beberapa label subjektif (misalnya apakah
+  "penutupan retakan" masuk perkuatan lereng atau drainase).
+- **Kappa belum ada.** Lembar label ganda 45 butir sudah dibuat (`data/labels/butir_lembar_ganda.csv`, tanpa label Claude).
+  Setelah penilai kedua (D2) mengisi kolom `kategori`: `python -m gerakantanah.evaluate_butir kappa`.
+
 ## 10. Reproduksi
 
 ```bash

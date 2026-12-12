@@ -158,3 +158,45 @@ python -m lensa.fasilitas cocokkan -7.47 107.70 15    # GetFeatureInfo ZKGT seka
 
 ## Feed (`lensa/feed_rekomendasi.py`, P3)
 `terkini_json(...)` dan `atom_perubahan(...)` menghasilkan isi dua endpoint feed milik A. Kontrak lengkap, aturan gagal-tertutup, dan contoh nyata ada di [docs/FEED.md](../docs/FEED.md).
+
+## Kasus mirip (`gerakantanah/kasus_mirip.py`, P1)
+```python
+from gerakantanah.kasus_mirip import buka
+p = buka()                                  # korpus dari snapshot.sqlite + embedding e5 dari data/emb_e5_small.npz
+p.kasus_mirip(id_kajian, metode="e5", k=3)  # atau "bm25"
+```
+Keluaran: `status` (`ada` | `tidak_ada_pembanding` | `tidak_tersedia`), `kasus[]` dengan `kabupaten_kota`,
+`provinsi`, `lahan_relokasi`, `rekomendasi_pvmbg` (verbatim), `tautan`, `skor`, serta `sumber`, `turunan: true`,
+`label`, `catatan`. Kandidat selalu dari kabupaten/kota lain. **Jangan tampilkan `skor` ke pengguna** sebagai
+tingkat kemiripan. `tidak_tersedia` berarti kajian itu tidak punya bagian kejadian yang bisa dibandingkan, bukan
+"tidak ada kasus mirip". Persiapan sekali: `python -m gerakantanah.kasus_mirip siapkan` (mengunduh model e5 ±470 MB).
+`data_lembar_desa(..., pencari_kasus=p)` mengisi bagian `kasus_mirip` dari kajian terdekat yang ada di korpus.
+Presisi@3 belum ada; lihat `docs/EVALUATION.md` §9b.
+
+## Gazetir desa (`lensa/gazetir.py`, P8)
+```python
+from lensa.gazetir import cari_desa, titik_desa
+cari_desa(con, "Kota Kulon", kode_kab="32.05")   # untuk GET /api/desa?q=
+titik_desa(con, "32.05.01.1001")
+```
+`cari_desa` mengembalikan `hasil[]` dengan `kode`, `nama`, `tingkat` (desa | kecamatan), `kecocokan` (persis |
+awalan | mengandung | mirip_ejaan), `kecamatan`, `kabupaten_kota`, `provinsi`, `titik_acuan`, `titik_status`.
+Nama desa yang sama di banyak tempat ditampilkan semuanya; filter dengan `kode_kab`. Tabel belum dimuat berarti
+`status: tidak_tersedia`, bukan hasil kosong. `titik_acuan` masih null untuk semua desa (lihat EVALUATION §9b).
+Muat data: `python -m lensa.gazetir muat` (berkas `data/gazetir/wilayah.sql`, tidak ikut git).
+
+## Kategori tindakan (`gerakantanah/butir.py`, P4)
+Tabel `rekomendasi_butir`: `id` (kode kajian 8 huruf + nomor butir), `kajian_id`, `no`, `teks` (verbatim, nomor dibuang),
+`pengantar` (1 = baris pengantar, jangan dihitung), `kategori_json` (daftar slug; kosong = tidak_terkategori),
+`kabupaten_kota`, `provinsi`, `turunan`. Isi ulang: `python -m gerakantanah.butir bangun`.
+```python
+from gerakantanah.butir import jenis_terbanyak
+jenis_terbanyak(con, "Garut", bandingkan_lainnya=True)   # untuk Lembar Desa dan halaman Peta Kajian Garut
+```
+Keluaran: `status` (`ada` | `tidak_ada_butir` | `tidak_tersedia`), `jumlah_butir`, `jumlah_kajian`, `kategori[]` dengan
+`butir`/`dari_butir` dan `kajian`/`dari_kajian` (tampilkan sebagai "x dari N", bukan persen), `pembanding` (semua
+kabupaten/kota lain digabung), serta `label` ("Kategori bantu Lensa, bukan klasifikasi resmi PVMBG"), `catatan`, `sumber`.
+Nama wilayah dicocokkan persis (Bandung tidak menangkap Bandung Barat). Tampilkan `catatan` dan tautan ke halaman
+Metode & Evaluasi; kategori diberikan otomatis dan memiliki tingkat salah yang tercatat di `docs/EVALUATION.md` §9c.
+`data_lembar_desa(..., kabupaten="Garut")` mengisi `jenis_tindakan_terbanyak`; tanpa `kabupaten` isinya `belum_tersedia`.
+

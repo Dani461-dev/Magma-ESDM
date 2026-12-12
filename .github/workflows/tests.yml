@@ -35,6 +35,7 @@ jobs:
           sha256sum -c <(head -1 FROZEN_ENTITAS_TEST.sha256 | sed 's/ \*/  /')
           sha256sum -c <(head -1 FROZEN_KONTEKS_TEST.sha256 | sed 's/ \*/  /')
           sha256sum -c <(head -2 FROZEN_KONTEKS_V2_TEST.sha256 | sed 's/ \*/  /')
+          sha256sum -c <(head -2 FROZEN_BUTIR_TEST.sha256 | sed 's/ \*/  /')
 
       - name: Jalankan pytest
         run: python -m pytest tests -q

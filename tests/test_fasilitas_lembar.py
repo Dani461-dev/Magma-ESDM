@@ -224,3 +224,31 @@ def test_muat_versi_unik_dari_tabel_b(con):
     con.execute("INSERT INTO rekomendasi_versi_unik VALUES ('SMR',2,'b','2026-01-02','2026-01-03',1,0,0,'u')")
     v = lembar.muat_versi_unik(con, "SMR")
     assert [x["urutan"] for x in v] == [1, 2] and v[1]["teks_verbatim"] == "b"
+
+
+# ------------------------------------------------------------------ kasus mirip di Lembar Desa
+class _PencariPalsu:
+    def __init__(self, ids, gagal=False):
+        self.idx = {i: n for n, i in enumerate(ids)}
+        self.gagal = gagal
+
+    def kasus_mirip(self, id_kajian, metode):
+        if self.gagal:
+            raise RuntimeError("embedding rusak")
+        return {"status": "ada", "metode": metode, "kasus": [{"id": "z"}], "turunan": True}
+
+
+def test_lembar_desa_kasus_mirip_dari_kajian_terdekat_yang_ada_di_korpus(con):
+    d = _desa(con, pencari_kasus=_PencariPalsu(["k2"]))     # k1 tidak punya bagian kejadian
+    assert d["kasus_mirip"]["status"] == "ada" and d["kasus_mirip"]["berdasarkan_kajian"]["id"] == "k2"
+
+
+def test_lembar_desa_kasus_mirip_tidak_tersedia_jika_kajian_tidak_di_korpus(con):
+    d = _desa(con, pencari_kasus=_PencariPalsu([]))
+    assert d["kasus_mirip"]["status"] == "tidak_tersedia" and d["kasus_mirip"]["turunan"] is True
+
+
+def test_lembar_desa_kasus_mirip_gagal_tertutup(con):
+    d = _desa(con, pencari_kasus=_PencariPalsu(["k1"], gagal=True))
+    assert d["kasus_mirip"]["status"] == "tidak_dapat_diperiksa"
+    assert d["kasus_mirip"].get("kasus") is None

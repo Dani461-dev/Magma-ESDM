@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
+from gerakantanah.butir import jenis_terbanyak
 from gerakantanah.lokasi import kajian_sekitar, zona_resmi
 from gunungapi.ekstraksi_rekomendasi import ekstrak
 from gunungapi.rekomendasi_versi import diff_kata, perubahan_entitas
@@ -101,7 +102,8 @@ def data_lembar_desa(lat, lon, *, nama: str | None = None, kabupaten: str | None
                      radius_kajian_km: float = 10, radius_fasilitas_km: float = 5,
                      batas_fasilitas_per_jenis: int = 5, con: sqlite3.Connection | None = None,
                      fetcher: Fetcher, sumber_gunung, mode_beku: bool = False,
-                     sekarang: datetime | None = None, base_url: str = "") -> dict:
+                     sekarang: datetime | None = None, base_url: str = "",
+                     pencari_kasus=None, metode_kasus: str = "e5") -> dict:
     lat, lon = validasi(lat, lon)
     c = con or sqlite3.connect(DB_PATH)
     sekarang = sekarang or datetime.now(timezone.utc)
@@ -127,12 +129,28 @@ def data_lembar_desa(lat, lon, *, nama: str | None = None, kabupaten: str | None
                 "per_jenis": ringkas, "ringkasan_zona": fas.ringkasan_zona(f["hasil"]),
                 "label": fas.LABEL_OSM, "lisensi": fas.LISENSI, "catatan": f["catatan"]}
 
+    def _kasus():
+        """Kasus mirip dari kajian terdekat yang punya bagian kejadian. Tanpa pencari: belum_tersedia."""
+        if pencari_kasus is None:
+            return {"status": "belum_tersedia"}
+        if not isinstance(kajian, dict) or not kajian.get("hasil"):
+            return {"status": "tidak_ada_kajian_acuan",
+                    "alasan": "tidak ada kajian PVMBG di sekitar titik ini sebagai acuan kemiripan",
+                    "turunan": True}
+        for h in kajian["hasil"]:
+            if h["id"] in pencari_kasus.idx:
+                r = pencari_kasus.kasus_mirip(h["id"], metode_kasus)
+                return {**r, "berdasarkan_kajian": {"id": h["id"], "judul": h["judul"], "tautan": h["url"]}}
+        return {"status": "tidak_tersedia", "turunan": True,
+                "alasan": "kajian di sekitar titik ini tidak memuat bagian kejadian yang dapat dibandingkan"}
+
     return {
         "jenis_lembar": "desa", "nama": nama, "lat": lat, "lon": lon, "radius_kajian_km": radius_kajian_km,
         "zona_resmi": zona, "gunung_api_terdekat": gunung, "kajian_sekitar": kajian,
         "fasilitas": _aman(_fas),
-        "kasus_mirip": {"status": "belum_tersedia"},
-        "jenis_tindakan_terbanyak": {"status": "belum_tersedia"},
+        "kasus_mirip": _aman(_kasus),
+        "jenis_tindakan_terbanyak": (_aman(lambda: jenis_terbanyak(c, kabupaten, bandingkan_lainnya=True))
+                                     if kabupaten else {"status": "belum_tersedia"}),
         "kontak_bpbd": kontak_bpbd(kabupaten),
         "tanggal_cetak": sekarang.isoformat(),
         "tautan_versi_terkini": f"{base_url}/lembar/desa?lat={lat}&lon={lon}",
