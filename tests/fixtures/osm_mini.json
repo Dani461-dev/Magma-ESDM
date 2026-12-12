@@ -1,0 +1,11 @@
+{"version": 0.6, "_lensa": {"wilayah": "Kabupaten Contoh", "sumber": "OpenStreetMap via Overpass API", "lisensi": "ODbL"},
+ "elements": [
+  {"type": "node", "id": 1, "lat": -7.4700, "lon": 107.7000, "tags": {"amenity": "hospital", "name": "RSUD Contoh"}},
+  {"type": "way", "id": 2, "center": {"lat": -7.4720, "lon": 107.7010}, "tags": {"amenity": "clinic", "name": "Puskesmas Satu"}},
+  {"type": "node", "id": 3, "lat": -7.4690, "lon": 107.7020, "tags": {"amenity": "doctors", "name": "=HYPERLINK(\"http://x\")"}},
+  {"type": "node", "id": 4, "lat": -7.4710, "lon": 107.7030, "tags": {"amenity": "school", "name": "SDN Satu"}},
+  {"type": "node", "id": 5, "lat": -7.4705, "lon": 107.7005, "tags": {"amenity": "townhall", "name": "Kantor Desa Contoh"}},
+  {"type": "node", "id": 6, "lat": -7.4695, "lon": 107.7015, "tags": {"emergency": "assembly_point", "name": "Lapangan Contoh"}},
+  {"type": "node", "id": 7, "lat": -7.4700, "lon": 107.7000, "tags": {"shop": "bakery"}},
+  {"type": "node", "id": 8, "lat": -9.9, "lon": 100.0, "tags": {"amenity": "hospital", "name": "Jauh"}}
+ ]}

@@ -1,0 +1,5 @@
+{
+  "_petunjuk": "Isi manual dari situs RESMI kabupaten (telepon + sumber_url + diambil). Jangan diisi dari tebakan; bila kosong, lembar menulis 'belum diisi'.",
+  "garut":    {"nama": "BPBD Kabupaten Garut",    "telepon": null, "sumber_url": null, "diambil": null},
+  "lumajang": {"nama": "BPBD Kabupaten Lumajang", "telepon": null, "sumber_url": null, "diambil": null}
+}
