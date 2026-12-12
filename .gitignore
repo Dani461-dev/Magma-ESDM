@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+backend/.venv/
+__pycache__/
+*.pyc
+
+# secrets & env
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# build output
+dist/
+frontend/dist/
+web-build/
+
+# backend local data
+backend/data/
+backend/.cache/
+.pytest_cache/
+
+# tooling / editor
+.expo/
+.expo-shared/
+.idea/
+.vscode/
+.tmpmagma/
+*.log
+.DS_Store
+coverage/
