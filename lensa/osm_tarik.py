@@ -21,9 +21,18 @@ OVERPASS = ["https://overpass.openstreetmap.fr/api/interpreter",
 UA = "lensa-magma-hackathon/1.0 (data fasilitas sekali tarik)"
 
 
+# Di OSM, `name` relasi kabupaten sering tanpa kata "Kabupaten" (Garut = "Garut"; "Kabupaten Garut" ada di
+# official_name), sehingga pencarian berdasarkan nama menghasilkan 0 elemen. Id relasi dipakai bila diketahui.
+RELASI_KABUPATEN = {"Kabupaten Garut": 14925429}
+
+
 def query(nama_kab: str) -> str:
+    if nama_kab in RELASI_KABUPATEN:
+        pilih = f"rel({RELASI_KABUPATEN[nama_kab]});"
+    else:
+        pilih = f'rel["boundary"="administrative"]["name"="{nama_kab}"];'
     return f"""[out:json][timeout:120];
-rel["boundary"="administrative"]["name"="{nama_kab}"];
+{pilih}
 map_to_area->.a;
 (
   nwr["amenity"~"^(hospital|clinic|doctors|townhall)$"](area.a);
