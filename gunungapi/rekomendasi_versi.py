@@ -219,11 +219,12 @@ def simpan(versi: list[dict], con: sqlite3.Connection) -> None:
 
 if __name__ == "__main__":
     import sys
+    from gunungapi.jejak import KODE_JEJAK
     con = sqlite3.connect(DB_PATH)
     # tabel turunan: selalu dibangun ulang dari raw_response
     con.execute("DROP TABLE IF EXISTS rekomendasi_versi")
     con.execute("DROP TABLE IF EXISTS rekomendasi_versi_unik")
-    for code in sys.argv[1:] or ["SMR", "GUN", "PAP"]:
+    for code in sys.argv[1:] or KODE_JEJAK:
         vs = bangun_versi(code, con)
         simpan(vs, con)
         un = versi_unik(vs)
