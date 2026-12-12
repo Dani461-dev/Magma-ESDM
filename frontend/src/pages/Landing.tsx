@@ -1,13 +1,27 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Building2, Mountain, Search, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mountain, Search } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDate, formatWib, levelColor, levelName } from "../lib/format";
 import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { LevelPill } from "../components/ui";
 import { ContourDivider, FrozenBanner, SiteFooter, SiteHeader, TimeRail } from "../components/Layout";
+
+const NAV_BERANDA = [
+  { to: "/app/gunung", label: "Gunung api" },
+  { to: "/app/kajian", label: "Gerakan tanah" },
+  { to: "/app/metode", label: "Cara kerja" },
+  { to: "/app/feed", label: "Untuk pengembang" },
+];
+
+/** Tanggal perubahan teks rekomendasi terakhir dari jejak versi (terbaru lebih dulu). */
+function perubahanTerakhir(versions: any[] | undefined): { berubah?: string; samaSejak?: string } | null {
+  if (!versions?.length) return null;
+  const ubah = versions.slice(0, -1).find((v) => v?.diff?.changed);
+  return ubah ? { berubah: ubah.tanggal } : { samaSejak: versions[versions.length - 1]?.tanggal };
+}
 
 type Latest = { code: string; nama: string; level: number | null; tanggal: string; rekomendasi: string; url?: string; noticenumber?: string };
 
@@ -17,7 +31,7 @@ function HeroMap({ volcanoes, featuredCode, onOpen }: { volcanoes: any[]; featur
   const featured = points.find((v) => v.code === featuredCode);
   return (
     <MapContainer
-      center={[-2.6, 104.5]}
+      center={[-1.6, 109.5]}
       zoom={4.7}
       zoomSnap={0.1}
       minZoom={4}
@@ -58,6 +72,7 @@ const PEAKS = [
   "M0 150 L50 110 L110 50 L140 70 L170 40 L230 100 L300 150 Z", // puncak ganda
   "M0 150 L90 70 L150 46 L210 70 L300 150 Z", // perisai
 ];
+function formatTgl(t: string) { const d = new Date(`${t.slice(0, 10)}T00:00:00+07:00`); return Number.isNaN(d.getTime()) ? t : d.toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }); }
 function hashCode(s: string) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 
 /** Tile ilustrasi gunung (desain.md §5.5). Siluet berbeda per gunung. */
@@ -144,12 +159,29 @@ export function Landing() {
     const withRek = latest.filter((x) => x.rekomendasi);
     return [...withRek].sort((a, b) => lvl(b.code) - lvl(a.code))[0];
   }, [latest, volcanoes]);
+  const kandidat = useMemo(() => {
+    const lvl = (code: string) => volcanoes.find((v) => v.code === code)?.level ?? 0;
+    return [...latest].sort((a, b) => lvl(b.code) - lvl(a.code)).slice(0, 10);
+  }, [latest, volcanoes]);
+  const jejakQ = useQueries({
+    queries: kandidat.map((v) => ({ queryKey: ["jejak-beranda", v.code], queryFn: () => api.jejak(v.code, undefined, undefined, 3), staleTime: 600_000, retry: false })),
+  });
+  const ubahOf = (code: string) => {
+    const i = kandidat.findIndex((v) => v.code === code);
+    return i < 0 ? null : perubahanTerakhir((jejakQ[i]?.data?.data as any)?.versions);
+  };
+  const tiles = useMemo(() => {
+    const rows = kandidat.map((v, i) => ({ ...v, ubah: perubahanTerakhir((jejakQ[i]?.data?.data as any)?.versions), gagal: Boolean(jejakQ[i]?.isError) }));
+    return rows.sort((a, b) => (b.ubah?.berubah || "").localeCompare(a.ubah?.berubah || "") || (b.tanggal || "").localeCompare(a.tanggal || ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kandidat, jejakQ.map((q) => q.dataUpdatedAt).join()]);
+  const adaPerubahan = tiles.some((t) => t.ubah?.berubah);
   const provinceOf = (code: string) => volcanoes.find((v) => v.code === code)?.province || "";
   const statusOf = (code: string) => volcanoes.find((v) => v.code === code);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-embun text-hutan">
-      <SiteHeader dark />
+      <SiteHeader dark nav={NAV_BERANDA} />
       <FrozenBanner />
       <TimeRail dark />
 
@@ -158,9 +190,9 @@ export function Landing() {
         <HeroMap volcanoes={volcanoes} featuredCode={featured?.code} onOpen={(code) => navigate(`/app/gunung/${code}`)} />
         <div className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(90deg,#0E3B2E_0%,rgba(14,59,46,.9)_28%,rgba(14,59,46,.25)_46%,rgba(14,59,46,0)_60%)]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-[linear-gradient(180deg,#0E3B2E,rgba(14,59,46,0))]" />
-        <div className="pointer-events-none relative z-10 mx-auto grid grid-cols-1 min-h-[720px] max-w-[1200px] gap-10 px-5 pb-40 pt-16 md:px-8 lg:grid-cols-[minmax(0,560px)_1fr] lg:pt-20 xl:px-0">
+        <div className="pointer-events-none relative z-10 mx-auto grid grid-cols-1 max-w-[1200px] gap-10 px-5 pb-8 pt-16 lg:min-h-[720px] lg:pb-40 md:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:pt-20 xl:px-0">
           <div className="pointer-events-auto max-w-[620px]">
-            <h1 className="font-display text-[48px] font-extrabold leading-[1.04] tracking-[-0.03em] text-krem sm:text-[72px] lg:text-[88px] lg:leading-[92px]">
+            <h1 className="font-display text-[48px] font-extrabold leading-[1.04] tracking-[-0.03em] text-krem sm:text-[72px] lg:text-[80px] lg:leading-[84px]">
               Rekomendasi resmi, mudah diikuti.
             </h1>
             <p className="mt-6 max-w-[34rem] text-[19px] leading-[30px] text-krem/85">
@@ -174,8 +206,36 @@ export function Landing() {
             </Link>
           </div>
 
+          <div className="melayang-anim pointer-events-auto self-center lg:justify-self-end lg:w-[440px]">
+            {featured ? (
+              <figure className="rounded-[32px] bg-kertas p-7 text-hutan shadow-melayang" data-verbatim="true">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <LevelPill level={statusOf(featured.code)?.level ?? null} text={statusOf(featured.code)?.statusText} />
+                    <span className="font-display text-[22px] font-bold">{featured.nama}</span>
+                  </div>
+                </div>
+                <figcaption className="mt-4 text-[14px] font-medium text-lumut">Teks asli PVMBG · Laporan {formatWib(featured.tanggal)} WIB</figcaption>
+                <blockquote className="kutipan-teks mt-3 max-h-[220px] overflow-auto border-l-4 border-lumut pl-4 pr-2" tabIndex={0}>
+                  {featured.rekomendasi}
+                </blockquote>
+                <div className="mt-6 flex items-center justify-between gap-3">
+                  {ubahOf(featured.code)?.berubah ? <span className="rounded-full bg-pakis px-3 py-1 text-[13px] font-bold text-hutan">Berubah {formatTgl(ubahOf(featured.code)!.berubah!)}</span>
+                    : ubahOf(featured.code)?.samaSejak ? <span className="rounded-full bg-kutipan px-3 py-1 text-[13px] font-semibold text-hutan">Tidak berubah sejak {formatTgl(ubahOf(featured.code)!.samaSejak!)}</span>
+                    : <span className="rounded-full bg-kutipan px-3 py-1 text-[13px] font-semibold text-hutan">Laporan {formatDate(featured.tanggal)}</span>}
+                  <Link to={featured.noticenumber ? `/app/laporan/${featured.code}/${featured.noticenumber}` : `/app/gunung/${featured.code}`} className="text-[14px] font-semibold text-tautan underline underline-offset-4">
+                    Baca laporan lengkap
+                  </Link>
+                </div>
+              </figure>
+            ) : (
+              <div className="rounded-[32px] bg-kertas p-7 text-batu shadow-melayang">
+                {varLatest.isLoading ? "Memuat rekomendasi terbaru dari MAGMA…" : "Kami belum bisa menghubungi MAGMA. Kutipan disembunyikan supaya tidak ada informasi lama yang terlihat baru. Coba lagi dalam beberapa menit."}
+              </div>
+            )}
+          </div>
         </div>
-        <div className="pointer-events-auto absolute bottom-32 left-1/2 z-10 w-full max-w-[1200px] -translate-x-1/2 px-5 md:px-8 xl:px-0">
+        <div className="pointer-events-auto relative z-10 mx-auto w-full max-w-[1200px] px-5 pb-20 md:px-8 lg:absolute lg:bottom-32 lg:left-1/2 lg:-translate-x-1/2 lg:pb-0 xl:px-0">
           <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-full bg-hutan/85 px-4 py-2 text-[13px] text-krem/85 backdrop-blur">
             <span className="font-semibold text-krem">{volcanoes.length || "—"} gunung api terpantau</span>
             {[4, 3, 2, 1].map((l) => (
@@ -189,40 +249,6 @@ export function Landing() {
         </svg>
       </section>
 
-          {/* Kartu kutipan melayang */}
-          <div className="relative z-20 mx-auto -mt-24 grid grid-cols-1 max-w-[1200px] gap-8 px-5 md:px-8 lg:grid-cols-[1fr_760px] lg:items-end xl:px-0">
-            <div className="order-2 pb-2 lg:order-1 lg:pt-36">
-              <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Yang diminta PVMBG saat ini</h2>
-              <p className="mt-3 max-w-[40ch] text-batu">Rekomendasi terbaru dari gunung dengan status tertinggi, dikutip utuh dari laporan MAGMA.</p>
-              {featured ? <Link to={`/app/jejak?code=${featured.code}`} className="mt-5 inline-flex items-center gap-1 font-semibold text-tautan underline underline-offset-4">Apa yang berubah dari rekomendasi {featured.nama}? <ArrowRight className="h-4 w-4" /></Link> : null}
-            </div>
-            <div className="melayang-anim order-1 lg:order-2">
-            {featured ? (
-              <figure className="rounded-[32px] bg-kertas p-7 text-hutan shadow-melayang" data-verbatim="true">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <LevelPill level={statusOf(featured.code)?.level ?? null} text={statusOf(featured.code)?.statusText} />
-                    <span className="font-display text-[22px] font-bold">{featured.nama}</span>
-                  </div>
-                </div>
-                <figcaption className="mt-4 text-[14px] font-medium text-lumut">Teks asli PVMBG · Laporan {formatWib(featured.tanggal)} WIB</figcaption>
-                <blockquote className="kutipan-teks mt-3 max-h-[240px] overflow-auto border-l-4 border-lumut pl-4 pr-2" tabIndex={0}>
-                  {featured.rekomendasi}
-                </blockquote>
-                <div className="mt-6 flex items-center justify-between gap-3">
-                  <span className="rounded-full bg-[#E9F0E4] px-3 py-1 text-[13px] font-semibold text-hutan">Laporan {formatDate(featured.tanggal)}</span>
-                  <Link to={featured.noticenumber ? `/app/laporan/${featured.code}/${featured.noticenumber}` : `/app/gunung/${featured.code}`} className="inline-flex items-center gap-1 text-[14px] font-semibold text-tautan underline underline-offset-4">
-                    Baca laporan lengkap <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </figure>
-            ) : (
-              <div className="rounded-[32px] bg-kertas p-7 text-batu shadow-melayang">
-                {varLatest.isLoading ? "Memuat rekomendasi terbaru dari MAGMA…" : "Kami belum bisa menghubungi MAGMA. Kutipan disembunyikan supaya tidak ada informasi lama yang terlihat baru. Coba lagi dalam beberapa menit."}
-              </div>
-            )}
-          </div>
-            </div>
       <main className="mx-auto max-w-[1200px] px-5 md:px-8 xl:px-0">
         {/* Dua pertanyaan utama */}
         <section className="py-16">
@@ -251,11 +277,11 @@ export function Landing() {
         {/* Tile gunung */}
         <section className="pb-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Gunung api dengan laporan terbaru</h2>
-            <Link to="/app/gunung" className="inline-flex items-center gap-1 font-semibold text-tautan underline underline-offset-4">Semua gunung api <ArrowRight className="h-4 w-4" /></Link>
+            <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">{adaPerubahan ? "Gunung yang rekomendasinya berubah baru-baru ini" : "Gunung api dengan laporan terbaru"}</h2>
+            <Link to="/app/gunung" className="font-semibold text-tautan underline underline-offset-4">Semua gunung api</Link>
           </div>
           <div className="-mx-5 mt-8 flex snap-x gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
-            {(latest.length ? latest.slice(0, 8) : []).map((v) => (
+            {tiles.map((v) => (
               <Link key={v.code} to={`/app/gunung/${v.code}`} className="w-[260px] shrink-0 snap-start overflow-hidden rounded-[32px] border border-garis bg-kertas">
                 <div className="relative aspect-[4/3]">
                   <MountainArt seed={v.code} />
@@ -264,7 +290,8 @@ export function Landing() {
                 <div className="p-5">
                   <h3 className="text-[22px] font-bold leading-[30px]">{v.nama}</h3>
                   <div className="text-[14px] font-medium text-batu">{provinceOf(v.code) || "Indonesia"}</div>
-                  <div className="mt-3 text-[14px] text-batu">Laporan {formatWib(v.tanggal)} WIB</div>
+                  <div className="mt-3 text-[14px] font-semibold text-hutan">{v.ubah?.berubah ? `Rekomendasi berubah ${formatTgl(v.ubah.berubah)}` : v.ubah?.samaSejak ? `Tidak berubah sejak ${formatTgl(v.ubah.samaSejak)}` : v.gagal ? "Riwayat rekomendasi belum bisa dimuat" : "Memeriksa riwayat rekomendasi…"}</div>
+                  <div className="text-[13px] text-batu">Laporan {formatWib(v.tanggal)} WIB</div>
                 </div>
               </Link>
             ))}
@@ -278,20 +305,19 @@ export function Landing() {
         {/* Untuk siapa */}
         <section id="cara-kerja" className="py-16">
           <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Dibuat untuk orang yang mengambil keputusan</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <ul className="mt-8 border-t border-hutan/20">
             {[
-              { icon: Building2, t: "BPBD & pemda", d: "Lihat kajian PVMBG di sekitar lokasi relokasi dan bandingkan dengan zona resmi.", to: "/app/kajian", cta: "Buka peta kajian" },
-              { icon: Mountain, t: "Pengelola pendakian", d: "Lihat kalimat rekomendasi yang berubah, lalu cetak Lembar Perubahan untuk SOP.", to: "/app/jejak", cta: "Lihat perubahan" },
-              { icon: Users, t: "Perangkat desa", d: "Cetak Lembar Desa berisi zona resmi, kajian terdekat, dan kontak BPBD untuk musyawarah.", to: "/app/lembar-desa", cta: "Cetak Lembar Desa" },
+              { t: "BPBD & pemda", d: "Lihat kajian PVMBG di sekitar lokasi relokasi dan bandingkan dengan zona resmi.", to: "/app/kajian", cta: "Buka peta kajian" },
+              { t: "Pengelola pendakian", d: "Masukkan tanggal SOP Anda, lalu lihat apa saja yang sudah diubah PVMBG sejak itu dan cetak lembarnya.", to: "/app/cek-sop", cta: "Cek SOP Anda" },
+              { t: "Perangkat desa", d: "Cetak Lembar Desa berisi zona resmi, kajian terdekat, dan kontak BPBD untuk musyawarah.", to: "/app/lembar-desa", cta: "Cetak Lembar Desa" },
             ].map((x) => (
-              <div key={x.t} className="flex flex-col rounded-[20px] border border-garis bg-kertas p-7">
-                <x.icon className="h-6 w-6 text-lumut" strokeWidth={1.75} />
-                <h3 className="mt-4 text-[22px] font-bold leading-[30px]">{x.t}</h3>
-                <p className="mt-2 flex-1 text-batu">{x.d}</p>
-                <Link to={x.to} className="mt-5 inline-flex items-center gap-1 font-semibold text-tautan underline underline-offset-4">{x.cta} <ArrowRight className="h-4 w-4" /></Link>
-              </div>
+              <li key={x.t} className="grid gap-2 border-b border-hutan/20 py-6 md:grid-cols-[280px_1fr_auto] md:items-baseline md:gap-8">
+                <h3 className="font-display text-[26px] font-bold leading-[32px]">{x.t}</h3>
+                <p className="text-batu">{x.d}</p>
+                <Link to={x.to} className="font-semibold text-tautan underline underline-offset-4">{x.cta}</Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         {/* Pernyataan batas */}

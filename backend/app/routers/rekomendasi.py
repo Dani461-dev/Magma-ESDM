@@ -13,6 +13,7 @@ from ..services.rekomendasi import (
     summary,
     versions_from_rows,
 )
+from ..services.cek_sop import RiwayatTidakAda, cek_sop, daftar_arsip
 from ..services.var_history import fetch_var_items
 
 router = APIRouter(prefix="/api/rekomendasi", tags=["rekomendasi"])
@@ -42,6 +43,12 @@ async def _sync(code: str, start: str, end: str, max_pages: int) -> dict[str, An
             result["fetched_at"],
         )
     return result
+
+
+@router.get("/arsip")
+async def arsip_versi() -> dict[str, Any]:
+    """Gunung yang bisa dicek lewat Cek SOP. Didaftarkan sebelum /{kode} agar tidak tertangkap."""
+    return envelope(daftar_arsip(), derived=True)
 
 
 @router.get("/{kode}")
@@ -77,6 +84,39 @@ async def get_rekomendasi(
         is_stale=result["is_stale"],
         derived=True,
         extra_meta={"label_turunan": config.DERIVED_LABEL},
+    )
+
+
+@router.get("/{kode}/sejak")
+async def sejak_sop(
+    kode: str,
+    tanggal: dt.date = Query(..., description="Tanggal SOP disahkan, format YYYY-MM-DD"),
+) -> dict[str, Any]:
+    """Cek SOP: versi rekomendasi yang berlaku pada `tanggal` dan perubahan sejak itu.
+
+    Dihitung dari arsip versi Lensa; tidak memanggil API MAGMA.
+    """
+    if tanggal > dt.date.today():
+        raise HTTPException(status_code=422, detail="Tanggal SOP tidak boleh di masa depan")
+    try:
+        hasil = cek_sop(kode, tanggal)
+    except RiwayatTidakAda as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    fetched = hasil.pop("_fetched_at", None)
+    try:
+        fetched_ts = dt.datetime.fromisoformat(fetched).timestamp() if fetched else None
+    except ValueError:
+        fetched_ts = None
+    terkini = hasil["terkini"]
+    return envelope(
+        hasil,
+        fetched_at=fetched_ts,
+        published_at=terkini.get("terakhir_tanggal"),
+        derived=True,
+        extra_meta={
+            "label_turunan": config.DERIVED_LABEL,
+            "catatan": "Jumlah perubahan dan angka jarak adalah hitungan Lensa dari arsip versi; teks rekomendasi selalu asli.",
+        },
     )
 
 

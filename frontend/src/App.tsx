@@ -1,4 +1,5 @@
 import { Metode } from "./pages/Metode";
+import { CekSop } from "./pages/CekSop";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout } from "./components/Layout";
 import { Landing } from "./pages/Landing";
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="kajian" element={<Kajian />} />
         <Route path="lembar-desa" element={<LembarDesa />} />
         <Route path="metode" element={<Metode />} />
+        <Route path="cek-sop" element={<CekSop />} />
         <Route path="feed" element={<Cap />} />
         <Route path="feed/:kind/:ref" element={<CapDetail />} />
         <Route path="cap" element={<Cap />} />

@@ -297,6 +297,7 @@ export function Jejak() {
               <p className="mt-1 max-w-[60ch] text-[15px]">Cetak Lembar Perubahan untuk pemegang SOP, atau baca versi terkini lewat feed terbuka Lensa.</p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Link to={`/app/cek-sop?code=${code}`} className="pill-btn terang">Cek SOP Anda</Link>
               <Link to={`/app/lembar-desa?tab=perubahan&code=${code}`} className="pill-btn terang"><Printer className="h-4 w-4" />Cetak Lembar Perubahan</Link>
               <a href={`${API_BASE}/api/rekomendasi/${code}/terkini.json`} target="_blank" rel="noreferrer" className="pill-btn kedua"><FileText className="h-4 w-4" />Feed JSON</a>
               <a href={`${API_BASE}/feed/perubahan-rekomendasi.atom?kode=${code}`} target="_blank" rel="noreferrer" className="pill-btn kedua"><Rss className="h-4 w-4" />Feed Atom</a>

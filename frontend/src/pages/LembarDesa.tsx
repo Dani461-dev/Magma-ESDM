@@ -1,3 +1,4 @@
+import { QrKode } from "../components/QrKode";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -222,7 +223,7 @@ export function LembarDesa() {
                     <div className="font-semibold text-ink">Sumber: MAGMA PVMBG</div>
                     <div className="mt-1 text-muted">Dicetak: {formatWib(d.tanggal_cetak)}</div>
                     <div className="mt-1 font-mono text-[10px] text-muted">{Number(d.lat).toFixed(5)}, {Number(d.lon).toFixed(5)}</div>
-                    {d.tautan_versi_terkini ? <div className="mt-2 max-w-[34ch] break-all font-mono text-[10px] text-hutan">Versi terkini: {d.tautan_versi_terkini}</div> : null}
+                    {d.tautan_versi_terkini ? <div className="mt-3"><QrKode url={d.tautan_versi_terkini} /></div> : null}
                   </div>
                 </div>
 
@@ -385,7 +386,7 @@ export function LembarDesa() {
                     <div className="rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] px-4 py-3 text-right text-xs">
                       <div className="font-semibold text-ink">Sumber: MAGMA PVMBG</div>
                       <div className="mt-1 text-muted">Dicetak: {formatWib(p.tanggal_cetak)}</div>
-                      {p.tautan_versi_terkini ? <div className="mt-2 max-w-[34ch] break-all font-mono text-[10px] text-hutan">Versi terkini: {p.tautan_versi_terkini}</div> : null}
+                      {p.tautan_versi_terkini ? <div className="mt-3"><QrKode url={p.tautan_versi_terkini} /></div> : null}
                     </div>
                   </div>
 

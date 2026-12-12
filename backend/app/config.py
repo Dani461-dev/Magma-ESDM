@@ -49,6 +49,8 @@ ALLOW_ORIGINS = [s.strip() for s in _get("ALLOW_ORIGINS", "*").split(",") if s.s
 FREEZE_MAX_AGE_MIN = _int("FREEZE_MAX_AGE_MIN", 15)
 PUBLIC_BASE_URL = _get("PUBLIC_BASE_URL", "http://localhost:5173").rstrip("/")
 SNAPSHOT_PATH = Path(_get("MAGMA_SNAPSHOT_PATH", str(DATA_DIR / "snapshot.sqlite")))
+# Arsip versi rekomendasi milik modul data-science (tabel rekomendasi_versi), dipakai Cek SOP.
+VERSI_DB_PATH = Path(_get("LENSA_VERSI_DB_PATH", str(BACKEND_DIR.parent / "data" / "snapshot.sqlite")))
 OSM_DIR = Path(_get("MAGMA_OSM_DIR", str(DATA_DIR / "osm")))
 AREA_CACHE_TTL = _int("AREA_CACHE_TTL", 21600)
 KAJIAN_RADIUS_DEFAULT_KM = float(_get("KAJIAN_RADIUS_DEFAULT_KM", "10"))

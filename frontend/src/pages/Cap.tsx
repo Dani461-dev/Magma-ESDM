@@ -10,6 +10,7 @@ import type { CapEntry } from "../types";
 
 const ENDPOINTS = [
   { m: "GET", p: "/api/rekomendasi/{kode}/terkini.json", d: "Rekomendasi PVMBG yang berlaku untuk satu gunung (contoh kode: SMR), teks apa adanya beserta waktu terbit dan tautan sumber." },
+  { m: "GET", p: "/api/rekomendasi/{kode}/sejak?tanggal=YYYY-MM-DD", d: "Cek SOP: rekomendasi yang berlaku pada tanggal SOP, jumlah perubahan sejak itu, tanggal perubahan terakhir, dan perbandingan kata dengan teks terkini. Bisa dipanggil sistem booking untuk mengecek SOP otomatis." },
   { m: "GET", p: "/api/rekomendasi/{kode}", d: "Semua versi rekomendasi satu gunung, untuk membandingkan apa yang berubah." },
   { m: "GET", p: "/feed/perubahan-rekomendasi.atom?kode={kode}", d: "Feed Atom: satu entri setiap kali teks rekomendasi berubah. Bisa dipasang di pembaca RSS atau sistem BPBD." },
   { m: "POST", p: "/api/cek-titik", d: "Kirim {\"lat\": …, \"lon\": …}. Balasan: atribut zona rekomendasi dan KRB resmi di titik itu. Koordinat tidak disimpan." },

@@ -40,3 +40,5 @@ backend/.cache/
 *.log
 .DS_Store
 coverage/
+
+.agents/

@@ -23,8 +23,8 @@ export function formatDate(value?: string | null): string {
 export function levelColor(level?: number | null): string {
   switch (level) {
     case 4: return "#D7261E";
-    case 3: return "#EA580C";
-    case 2: return "#B45309";
+    case 3: return "#C2410C";
+    case 2: return "#A16207";
     case 1: return "#047857";
     default: return "#5E6B63";
   }

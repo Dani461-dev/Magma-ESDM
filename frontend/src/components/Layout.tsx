@@ -6,13 +6,16 @@ import { cn } from "../lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 
-const NAV = [
+type NavItem = { to: string; label: string; end?: boolean; menuSaja?: boolean };
+
+const NAV: NavItem[] = [
   { to: "/app", label: "Ringkasan", end: true },
   { to: "/app/gunung", label: "Gunung api" },
   { to: "/app/jejak", label: "Apa yang berubah" },
+  { to: "/app/cek-sop", label: "Cek SOP" },
   { to: "/app/peta", label: "Peta & cek titik" },
   { to: "/app/kajian", label: "Gerakan tanah" },
-  { to: "/app/laporan", label: "Laporan VAR" },
+  { to: "/app/laporan", label: "Laporan VAR", menuSaja: true },
   { to: "/app/feed", label: "Untuk pengembang" },
   { to: "/app/metode", label: "Metode", menuSaja: true },
 ];
@@ -33,7 +36,7 @@ function clock(d: Date | null) {
 }
 
 /** Header (desain.md §5.1). `dark` dipakai di Beranda, menyatu dengan hero. */
-export function SiteHeader({ dark = false }: { dark?: boolean }) {
+export function SiteHeader({ dark = false, nav = NAV }: { dark?: boolean; nav?: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const linkBase = dark ? "text-krem/80 hover:text-krem" : "text-batu hover:text-hutan";
   return (
@@ -44,7 +47,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
           <BrandWordmark light={dark} />
         </Link>
         <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Navigasi utama">
-          {NAV.filter((n) => !n.menuSaja).map((n) => (
+          {nav.filter((n) => !n.menuSaja).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(
               "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors",
               isActive ? (dark ? "bg-lumut text-krem" : "bg-kutipan text-hutan") : linkBase,
@@ -65,7 +68,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
       </div>
       {open ? (
         <nav className={cn("border-t px-5 pb-4 pt-2 xl:hidden", dark ? "border-lumut bg-hutan" : "border-garis bg-kertas")} onClick={() => setOpen(false)} aria-label="Navigasi utama">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(
               "block rounded-[12px] px-4 py-3 text-[15px] font-semibold",
               isActive ? (dark ? "bg-lumut text-krem" : "bg-kutipan text-hutan") : linkBase,
