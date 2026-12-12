@@ -1,11 +1,12 @@
 import { cn } from "../lib/format";
 
-export function BrandMark({ className }: { className?: string }) {
+/** Logo Lensa MAGMA (public/logo.jpeg). */
+export function BrandMark({ className }: { className?: string; light?: boolean }) {
   return (
     <img
       src="./logo.jpeg"
       alt="Lensa MAGMA"
-      className={cn("h-10 w-10 rounded-xl border border-[#EADFDB] bg-white object-cover shadow-[0_6px_16px_rgba(31,26,23,.10)]", className)}
+      className={cn("h-10 w-10 shrink-0 rounded-[12px] object-cover", className)}
       loading="eager"
       decoding="async"
     />
@@ -14,9 +15,8 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function BrandWordmark({ light = false }: { light?: boolean }) {
   return (
-    <div className="leading-none">
-      <div className={cn("text-[15px] font-extrabold tracking-[0.12em]", light ? "text-white" : "text-ink")}>LENSA MAGMA</div>
-      <div className={cn("mt-1 text-[10px] font-medium tracking-wide", light ? "text-white/75" : "text-muted")}>Membaca info resmi PVMBG</div>
-    </div>
+    <span className={cn("font-display text-[20px] font-extrabold leading-none tracking-[-0.02em]", light ? "text-krem" : "text-hutan")}>
+      Lensa MAGMA
+    </span>
   );
 }

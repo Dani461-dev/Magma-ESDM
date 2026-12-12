@@ -24,9 +24,9 @@ export function levelColor(level?: number | null): string {
   switch (level) {
     case 4: return "#D7261E";
     case 3: return "#EA580C";
-    case 2: return "#D97706";
-    case 1: return "#059669";
-    default: return "#78716C";
+    case 2: return "#B45309";
+    case 1: return "#047857";
+    default: return "#5E6B63";
   }
 }
 export function levelBg(level?: number | null): string {

@@ -216,7 +216,9 @@ class MagmaGateway:
         *,
         accept: str = "*/*",
         public: bool = False,
+        cache: bool = True,
     ) -> dict[str, Any]:
+        """cache=False: jangan baca/tulis tabel responses (dipakai untuk koordinat pengguna)."""
         if public:
             if not self._public_allowed(path):
                 raise GatewayError(403, "blocked_path", f"Endpoint tidak diizinkan: {path}")
@@ -225,7 +227,7 @@ class MagmaGateway:
 
         clean = {k: str(v) for k, v in (params or {}).items() if v not in (None, "")}
         key = ("public:" if public else "") + json.dumps(clean, sort_keys=True)
-        cached = db.latest_response(path, key)
+        cached = db.latest_response(path, key) if cache else None
         now = time.time()
         if cached and ttl >= 0 and now - cached["fetched_at"] <= ttl:
             return {
@@ -248,7 +250,8 @@ class MagmaGateway:
                 response = await self.client().get(path, params=clean, headers=headers)
             response.raise_for_status()
             text = response.text
-            db.save_response(path, key, json.dumps(text), response.status_code)
+            if cache:
+                db.save_response(path, key, json.dumps(text), response.status_code)
             return {"text": text, "fetched_at": time.time(), "is_stale": False}
         except GatewayError:
             raise

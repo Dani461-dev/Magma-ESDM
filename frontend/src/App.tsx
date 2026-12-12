@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Metode } from "./pages/Metode";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout } from "./components/Layout";
 import { Landing } from "./pages/Landing";
 import { Dashboard } from "./pages/Dashboard";
@@ -20,6 +21,12 @@ import { AdminOverview } from "./pages/admin/AdminOverview";
 import { AdminKesesuaian } from "./pages/admin/AdminKesesuaian";
 import { AdminKataTerlarang } from "./pages/admin/AdminKataTerlarang";
 import { AdminSnapshot } from "./pages/admin/AdminSnapshot";
+
+/** Tautan lama/cetak (mis. QR "/#/jejak?code=SMR") diarahkan ke /app/..., query tetap. */
+function ToApp({ path }: { path: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`/app/${path}${search}`} replace />;
+}
 
 function NotFound() {
   return <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">Halaman tidak ditemukan. <a className="font-semibold text-primary" href="#/app">Kembali ke dasbor</a>.</div>;
@@ -44,6 +51,7 @@ export default function App() {
         <Route path="peta" element={<RiskMapPage />} />
         <Route path="kajian" element={<Kajian />} />
         <Route path="lembar-desa" element={<LembarDesa />} />
+        <Route path="metode" element={<Metode />} />
         <Route path="feed" element={<Cap />} />
         <Route path="feed/:kind/:ref" element={<CapDetail />} />
         <Route path="cap" element={<Cap />} />
@@ -61,6 +69,8 @@ export default function App() {
       <Route path="/peta" element={<Navigate to="/app/peta" replace />} />
       <Route path="/cap" element={<Navigate to="/app/feed" replace />} />
       <Route path="/sumber" element={<Navigate to="/app" replace />} />
+      <Route path="/jejak" element={<ToApp path="jejak" />} />
+      <Route path="/lembar-desa" element={<ToApp path="lembar-desa" />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

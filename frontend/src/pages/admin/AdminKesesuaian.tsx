@@ -13,7 +13,7 @@ export function AdminKesesuaian() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin" title="Uji Kesesuaian Status" description="Membandingkan status yang ditampilkan dengan status sumber MAGMA. Target: N/N cocok. (Fitur inti kepercayaan md v3.3)." actions={<button className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:bg-[#FFF7F6]" onClick={()=>q.refetch()}><RefreshCw className="h-4 w-4" />Muat ulang</button>} />
+      <PageHeader eyebrow="Admin" title="Uji Kesesuaian Status" description="Membandingkan status yang ditampilkan dengan status sumber MAGMA. Target: N/N cocok. (Fitur inti kepercayaan md v3.3)." actions={<button className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:bg-[#F2F5EE]" onClick={()=>q.refetch()}><RefreshCw className="h-4 w-4" />Muat ulang</button>} />
       {q.isLoading ? <Loading /> : q.isError ? <ErrorBox error={q.error} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -31,11 +31,11 @@ export function AdminKesesuaian() {
             {rows.length > 0 ? (
               <div className="overflow-auto">
                 <table className="w-full text-sm">
-                  <thead><tr className="border-b border-line text-left text-[11px] font-bold uppercase tracking-[.08em] text-muted"><th className="py-3 pr-3">Kode</th><th className="py-3 pr-3">Nama</th><th className="py-3 pr-3">Status sumber</th><th className="py-3 pr-3">Status tampil</th><th className="py-3">Hasil</th></tr></thead>
+                  <thead><tr className="border-b border-line text-left text-[11px] font-bold tracking-normal text-muted"><th className="py-3 pr-3">Kode</th><th className="py-3 pr-3">Nama</th><th className="py-3 pr-3">Status sumber</th><th className="py-3 pr-3">Status tampil</th><th className="py-3">Hasil</th></tr></thead>
                   <tbody>
                     {rows.map((r:any,i:number)=> {
                       const ok = r.cocok ?? r.match ?? r.status_sumber === r.status_tampil;
-                      return <tr key={r.code||r.kode||i} className="border-b border-[#F2EFEE]">
+                      return <tr key={r.code||r.kode||i} className="border-b border-[#EEF2EA]">
                         <td className="py-3 pr-3 font-mono text-xs">{r.code || r.kode || "Belum ada"}</td>
                         <td className="py-3 pr-3 font-medium text-ink">{r.nama || r.name || "Belum ada"}</td>
                         <td className="py-3 pr-3 text-muted">{r.status_sumber ?? r.source_status ?? "Tidak tersedia"}</td>

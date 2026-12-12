@@ -36,7 +36,7 @@ export function AdminSnapshot() {
               <Row k="Batas harian" v={String(h?.dailyLimit ?? "Tidak tersedia")} />
               <Row k="Sumber" v={h?.source || "MAGMA Indonesia, PVMBG"} />
             </div>
-            <div className="mt-4 rounded-xl border border-[#F0DEDB] bg-[#FCF7F6] p-3 text-[11px] leading-5 text-muted">
+            <div className="mt-4 rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
               Snapshot diekspor tanpa kredensial/token. Aplikasi menampilkan mode beku saat data tak terverifikasi.
             </div>
           </CardBody></Card>
@@ -45,4 +45,4 @@ export function AdminSnapshot() {
     </div>
   );
 }
-function Row({k,v}:{k:string;v:string}){return <div className="flex items-center justify-between gap-4 border-b border-[#F2EFEE] py-2 last:border-0"><span className="text-muted">{k}</span><span className="font-medium text-ink text-right">{v}</span></div>;}
+function Row({k,v}:{k:string;v:string}){return <div className="flex items-center justify-between gap-4 border-b border-[#EEF2EA] py-2 last:border-0"><span className="text-muted">{k}</span><span className="font-medium text-ink text-right">{v}</span></div>;}

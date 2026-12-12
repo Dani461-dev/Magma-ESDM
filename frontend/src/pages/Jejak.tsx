@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
-import { GitCompareArrows, History, FileText, Activity } from "lucide-react";
-import { api } from "../lib/api";
-import { formatWib, isoDateDaysAgo, isoDateToday, levelName } from "../lib/format";
+import { Link, useSearchParams } from "react-router-dom";
+import { GitCompareArrows, History, FileText, Activity, ArrowUpRight, Printer, Rss } from "lucide-react";
+import { api, API_BASE } from "../lib/api";
+import { ZonaTitik } from "../components/ZonaTitik";
+import { formatDate, formatWib, isoDateDaysAgo, isoDateToday } from "../lib/format";
 import { DataMeta, DerivedNote, StaleBanner } from "../components/Compliance";
-import { Empty, ErrorBox, Loading, PageHeader, Card, CardBody, SectionTitle, LevelPill, Badge } from "../components/ui";
+import { Empty, ErrorBox, Loading, PageHeader, Card, CardBody, SectionTitle, LevelPill, Badge, Kutipan, LabelTurunan } from "../components/ui";
 
 type Tab = "ringkasan" | "linimasa" | "verbatim";
 
@@ -65,9 +66,15 @@ export function Jejak() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Informasi turunan Lensa"
-        title="Jejak Rekomendasi"
-        description="Lacak perubahan teks rekomendasi VAR antarwaktu. Versi, ekstraksi, dan diff adalah informasi turunan Lensa Tidak tersedia bukan informasi resmi PVMBG."
+        eyebrow={`Apa yang berubah${selected ? ` / ${selected.name}` : ""}`}
+        title={selected ? `Gunung ${selected.name}` : "Apa yang berubah?"}
+        description={selected
+          ? <>Status dari MAGMA{selected.statusDate ? `, berlaku sejak ${formatDate(selected.statusDate)}` : ""}. Di bawah ini: teks rekomendasi PVMBG yang berlaku, kalimat yang berubah dari versi sebelumnya, dan zona resmi di sekitar gunung.</>
+          : "Riwayat teks rekomendasi PVMBG untuk satu gunung api: versi, kalimat yang berubah, dan zona resmi."}
+        actions={selected ? <>
+          <span className="rounded-full bg-kertas p-1"><LevelPill level={selected.level} text={selected.statusText} /></span>
+          <a href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" className="pill-btn kedua text-krem">Lihat di MAGMA <ArrowUpRight className="h-4 w-4" /></a>
+        </> : null}
       />
 
       <Card>
@@ -78,7 +85,7 @@ export function Jejak() {
               <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={code} onChange={(e) => onPickCode(e.target.value)}>
                 <option value="">{status.isLoading ? "Memuat daftar gunung…" : "Pilih gunung api…"}</option>
                 {volcanoes.map((v: any) => (
-                  <option key={v.code} value={v.code}>{v.name || v.nama || v.code} Tidak tersedia {v.statusText || v.status || levelName(v.level ?? v.level_numerik)}</option>
+                  <option key={v.code} value={v.code}>{v.name || v.nama || v.code}{v.statusText ? ` · ${v.statusText}` : ""}</option>
                 ))}
               </select>
             </label>
@@ -98,7 +105,7 @@ export function Jejak() {
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            {selected ? <><LevelPill level={selected.level ?? selected.level_numerik} text={selected.statusText || selected.status} /><span className="text-muted">Status saat ini (verbatim): <span className="font-semibold text-ink">{selected.statusText || selected.status || "Tidak tersedia"}</span></span></> : <span className="text-muted">Pilih gunung untuk melihat jejak rekomendasi.</span>}
+            {selected ? null : <span className="text-muted">Pilih gunung untuk melihat jejak rekomendasi.</span>}
             {status.isError ? <span className="text-awas">Gagal memuat daftar gunung: {(status.error as Error)?.message}</span> : null}
           </div>
         </CardBody>
@@ -115,6 +122,30 @@ export function Jejak() {
           {(jejak.data as any).meta ? <StaleBanner meta={(jejak.data as any).meta} /> : null}
           {(jejak.data as any).meta ? <DataMeta meta={(jejak.data as any).meta} /> : null}
 
+          {versions[0] ? (
+            <section className="space-y-4 pt-4">
+              <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Yang diminta PVMBG saat ini</h2>
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <Kutipan besar atribut={`Teks asli PVMBG · Laporan ${formatWib(versions[0].tanggal)} WIB · ${versions[0].noticenumber}`}>
+                  {versions[0].rekomendasi || "Rekomendasi tidak tersedia."}
+                </Kutipan>
+                <div className="h-fit rounded-[20px] border border-garis bg-kertas p-5">
+                  <LabelTurunan />
+                  <h3 className="mt-4 text-[18px] font-bold text-hutan">Ringkasan isi</h3>
+                  <dl className="mt-3 space-y-2 text-[14px]">
+                    {versions[0]?.fields?.radiiKm?.length ? <div className="flex justify-between gap-3"><dt className="text-batu">Radius yang terbaca</dt><dd className="text-right font-semibold">{versions[0].fields.radiiKm.join(", ")} km</dd></div> : null}
+                    {Object.entries(versions[0]?.fields?.mentions || {}).filter(([, n]) => Number(n) > 0).map(([k, n]) => (
+                      <div key={k} className="flex justify-between gap-3"><dt className="capitalize text-batu">Menyebut “{k}”</dt><dd className="font-semibold">{String(n)}×</dd></div>
+                    ))}
+                  </dl>
+                  <p className="mt-4 text-[13px] leading-[20px] text-batu">Dibaca otomatis dari teks di sebelahnya, hanya untuk versi yang berlaku. Ini bukan daftar lengkap jarak dan arah. Selalu rujuk teks asli.</p>
+                  <Link to={`/app/laporan/${code}/${versions[0].noticenumber}`} className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-tautan underline underline-offset-4">Baca laporan lengkap <ArrowUpRight className="h-4 w-4" /></Link>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          <h2 className="pt-6 font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Apa yang berubah?</h2>
           <div className="flex flex-wrap items-center gap-2">
             <DerivedNote label={payload.label || "Informasi turunan Lensa"} />
             <Badge tone="neutral">{summary.total ?? versions.length} versi</Badge>
@@ -122,13 +153,13 @@ export function Jejak() {
             <Badge tone="neutral">{range.startDate || startDate} → {range.endDate || endDate}</Badge>
           </div>
 
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(31,26,23,.04)]">
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
             {([
               ["ringkasan", "Ringkasan", Activity],
               ["linimasa", "Linimasa Perubahan", History],
               ["verbatim", "Teks Verbatim", FileText],
             ] as const).map(([id, label, Icon]) => (
-              <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(216,58,47,.2)]" : "text-muted hover:bg-[#FFF7F6] hover:text-ink"}`}>
+              <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]" : "text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>
                 <Icon className="h-4 w-4" />{label}
               </button>
             ))}
@@ -147,7 +178,7 @@ export function Jejak() {
                     <Metric label="Noticenumber terbaru" value={summary.latestNoticenumber || versions[0]?.noticenumber || "Tidak tersedia"} mono />
                     <Metric label="Tanggal terbaru" value={formatWib(summary.latestTanggal || versions[0]?.tanggal)} />
                   </div>
-                  <div className="mt-5 rounded-xl border border-[#F0DEDB] bg-[#FFF9F8] p-4">
+                  <div className="mt-5 rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] p-4">
                     <div className="flex items-center gap-2 text-sm font-semibold text-primary"><GitCompareArrows className="h-4 w-4" />Intisari perubahan</div>
                     <p className="mt-2 text-sm leading-6 text-muted">
                       {Number(summary.changedVersions ?? changed.length) > 0
@@ -195,24 +226,24 @@ export function Jejak() {
                       <span>{version.fields?.sentences ?? 0} kalimat</span>
                       {version.fields?.radiiKm?.length ? <span>Radius: {version.fields.radiiKm.join(", ")} km</span> : null}
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-[#F0EAE8]">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[#D5DDD3]">
                       <div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.round((version.diff?.similarity ?? 1) * 100)}%` }} />
                     </div>
                     {version.diff?.changed ? (
                       <div className="space-y-2">
                         {(version.diff.addedSentences || []).map((s: string, i: number) => (
-                          <div key={`a-${i}`} className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><span className="mr-2 font-mono font-bold">+</span>{s}</div>
+                          <div key={`a-${i}`} className="rounded-lg border border-[#B7D0E6] bg-beda-tambah px-3 py-2 text-sm font-bold text-hutan resmi-teks"><span className="mr-2 font-mono font-bold">+</span>{s}</div>
                         ))}
                         {(version.diff.removedSentences || []).map((s: string, i: number) => (
-                          <div key={`r-${i}`} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"><span className="mr-2 font-mono font-bold">−</span>{s}</div>
+                          <div key={`r-${i}`} className="rounded-lg border border-[#EBC79A] bg-beda-hapus px-3 py-2 text-sm text-hutan line-through resmi-teks"><span className="mr-2 font-mono font-bold">−</span>{s}</div>
                         ))}
                       </div>
                     ) : (
                       <div className="text-sm text-muted">Tidak ada perubahan teks dibanding versi sebelumnya.</div>
                     )}
-                    <details className="rounded-xl border border-line bg-[#FCFCFA]">
+                    <details className="rounded-xl border border-line bg-[#F7F9F4]">
                       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink">Lihat teks rekomendasi (verbatim)</summary>
-                      <div className="border-t border-line px-4 py-4 text-sm leading-7 text-[#3F3A37] whitespace-pre-wrap">{version.rekomendasi || "Tidak tersedia"}</div>
+                      <div className="border-t border-line px-4 py-4 kutipan-teks whitespace-pre-wrap" data-verbatim="true">{version.rekomendasi || "Tidak tersedia"}</div>
                     </details>
                   </CardBody>
                 </Card>
@@ -228,7 +259,7 @@ export function Jejak() {
                       <span className="text-sm text-muted">{formatWib(version.tanggal)}</span>
                       {version.isCurrent ? <Badge tone="red">Terbaru</Badge> : null}
                     </div>
-                    <div className="rounded-xl border border-[#F0DEDB] bg-[#FFFCFB] px-4 py-4 text-[15px] leading-8 text-[#2A2523] whitespace-pre-wrap">
+                    <div className="kutipan-resmi kutipan-teks !max-w-none whitespace-pre-wrap" data-verbatim="true">
                       {version.rekomendasi || "Rekomendasi tidak tersedia."}
                     </div>
                     <div className="text-xs text-muted">Teks ditampilkan apa adanya (verbatim) dari laporan MAGMA/PVMBG.</div>
@@ -239,14 +270,48 @@ export function Jejak() {
           )}
         </div>
       ) : null}
+
+      {selected && Number.isFinite(Number(selected.lat)) ? (
+        <section className="space-y-4 pt-6">
+          <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Apakah titik kami masuk zona rekomendasi resmi?</h2>
+          <p className="max-w-[72ch] text-batu">Masukkan koordinat basecamp, pos jalur, atau lokasi kegiatan. Lensa mengutip atribut zona dari peta resmi PVMBG apa adanya.</p>
+          <ZonaTitik
+            key={code}
+            center={[Number(selected.lat), Number(selected.lon)]}
+            zoom={11}
+            layers={[{ id: "pmbgi:ga_rek", label: "Zona rekomendasi gunung api" }, { id: "pmbgi:KRB_GA_2023_KSP", label: "Kawasan rawan bencana gunung api" }]}
+            fetcher={(la, lo) => api.cekTitik(la, lo)}
+            resultHint="Bandingkan dengan teks rekomendasi di atas. Lensa tidak menyimpulkan aman atau tidak aman."
+            extra={(d) => d?.gunung_terdekat ? (
+              <div className="text-[14px] text-batu">Gunung api terdekat dari titik: <Link className="font-semibold text-tautan underline" to={`/app/jejak?code=${d.gunung_terdekat.kode}`}>{d.gunung_terdekat.nama}</Link>{d.gunung_terdekat.jarak_km != null ? `, ${Number(d.gunung_terdekat.jarak_km).toFixed(1)} km` : ""}.</div>
+            ) : null}
+          />
+        </section>
+      ) : null}
+
+      {code ? (
+        <section className="rounded-[32px] bg-pakis px-6 py-8 text-hutan sm:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div>
+              <h2 className="font-display text-[28px] font-bold leading-[34px]">Pakai di SOP atau sistem Anda</h2>
+              <p className="mt-1 max-w-[60ch] text-[15px]">Cetak Lembar Perubahan untuk pemegang SOP, atau baca versi terkini lewat feed terbuka Lensa.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/app/lembar-desa?tab=perubahan&code=${code}`} className="pill-btn terang"><Printer className="h-4 w-4" />Cetak Lembar Perubahan</Link>
+              <a href={`${API_BASE}/api/rekomendasi/${code}/terkini.json`} target="_blank" rel="noreferrer" className="pill-btn kedua"><FileText className="h-4 w-4" />Feed JSON</a>
+              <a href={`${API_BASE}/feed/perubahan-rekomendasi.atom?kode=${code}`} target="_blank" rel="noreferrer" className="pill-btn kedua"><Rss className="h-4 w-4" />Feed Atom</a>
+            </div>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
 
 function Metric({ label, value, tone, mono }: { label: string; value: any; tone?: string; mono?: boolean }) {
   return (
-    <div className="rounded-xl border border-line bg-[#FCFCFA] p-4">
-      <div className="text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</div>
+    <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+      <div className="text-[11px] font-semibold tracking-normal text-muted">{label}</div>
       <div className={`mt-2 text-lg font-bold text-ink ${tone || ""} ${mono ? "font-mono text-base" : ""}`}>{value ?? "Tidak tersedia"}</div>
     </div>
   );

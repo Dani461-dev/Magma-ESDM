@@ -4,7 +4,13 @@ import { Search, MapPin, Info } from "lucide-react";
 import { api } from "../lib/api";
 import { formatWib } from "../lib/format";
 import { DataMeta } from "../components/Compliance";
+import { ZonaTitik } from "../components/ZonaTitik";
 import { ErrorBox, Loading, PageHeader, Card, CardBody, SectionTitle, Empty, Badge } from "../components/ui";
+
+function prakiraanLayer(): string {
+  const [y, m] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "numeric" }).format(new Date()).split("-");
+  return `pmbgi:prakiraan_${y}_${Number(m)}`;
+}
 
 const PRESETS = [
   { label: "Garut (contoh data)", lat: -7.45, lon: 107.75, radius: 30 },
@@ -26,7 +32,21 @@ export function Kajian() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Kajian Sekitar" title="Peta Kajian & Kasus Mirip" description="Cari kajian gerakan tanah PVMBG di sekitar titik/lokasi. Jarak & kategori adalah informasi turunan Lensa; isi kajian dari sumber resmi." />
+      <PageHeader eyebrow="Gerakan tanah / Garut" title="Ada kajian apa di sekitar desa ini?" description="Klik satu titik di peta atau isi koordinat. Lensa mengutip kelas zona resmi PVMBG di titik itu dan menampilkan kajian PVMBG di sekitarnya. Jarak dan kategori adalah informasi turunan Lensa." />
+
+      <section className="space-y-4">
+        <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em]">Zona resmi di titik ini</h2>
+        <ZonaTitik
+          center={[-7.25, 107.85]}
+          zoom={10}
+          layers={[{ id: "pmbgi:zkgt_indonesia", label: "Zona kerentanan gerakan tanah (ZKGT)" }, { id: prakiraanLayer(), label: "Prakiraan gerakan tanah bulan ini" }]}
+          fetcher={(la, lo) => api.zonaResmi(la, lo)}
+          resultHint="Kelas ZKGT dan prakiraan adalah produk resmi PVMBG, dikutip apa adanya. Lensa tidak menyimpulkan aman atau tidak aman."
+          onPoint={(la, lo) => { setLat(String(la)); setLon(String(lo)); setQ({ lat: la, lon: lo, radius: parseFloat(radius) || 10 }); }}
+        />
+      </section>
+
+      <h2 className="pt-4 font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em]">Kajian PVMBG di sekitar titik</h2>
 
       <Card><CardBody className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -38,7 +58,7 @@ export function Kajian() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted">Preset:</span>
           {PRESETS.map(p => (
-            <button key={p.label} className="rounded-full border border-[#E6D6D3] bg-[#FFF7F6] px-3 py-1 text-[11px] font-semibold text-[#B92E25] hover:bg-primary-soft" onClick={()=>{ setLat(String(p.lat)); setLon(String(p.lon)); setRadius(String(p.radius)); setQ(p); }}>
+            <button key={p.label} className="rounded-full border border-[#C3CEC0] bg-[#F2F5EE] px-3 py-1 text-[11px] font-semibold text-[#1F5A44] hover:bg-primary-soft" onClick={()=>{ setLat(String(p.lat)); setLon(String(p.lon)); setRadius(String(p.radius)); setQ(p); }}>
               <MapPin className="mr-1 inline h-3 w-3" />{p.label}
             </button>
           ))}
@@ -50,12 +70,12 @@ export function Kajian() {
           <SectionTitle title="Hasil kajian sekitar" sub={`Titik ${q.lat}, ${q.lon} · radius ${q.radius} km`} right={total != null ? <Badge tone="neutral">{total} kajian tersimpan</Badge> : null} />
 
           {payload.pesan ? (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">
               <Info className="mt-0.5 h-4 w-4 shrink-0" /> <span>{payload.pesan}</span>
             </div>
           ) : null}
           {payload.pesan_impor ? (
-            <div className="mb-4 rounded-xl border border-[#F0DEDB] bg-[#FCF7F6] px-4 py-3 text-sm text-[#7A3A35]">{payload.pesan_impor}</div>
+            <div className="mb-4 rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] px-4 py-3 text-sm text-[#1F5A44]">{payload.pesan_impor}</div>
           ) : null}
 
           {cats.length > 0 && (
@@ -70,12 +90,12 @@ export function Kajian() {
           {items.length > 0 ? (
             <div className="overflow-auto">
               <table className="w-full text-sm">
-                <thead><tr className="border-b border-line text-left text-[11px] font-bold uppercase tracking-[.08em] text-muted">
+                <thead><tr className="border-b border-line text-left text-[11px] font-bold tracking-normal text-muted">
                   <th className="py-3 pr-3">Lokasi/Kajian</th><th className="py-3 pr-3">Jarak</th><th className="py-3 pr-3">Kategori</th><th className="py-3 pr-3">Tanggal</th><th className="py-3">Sumber</th>
                 </tr></thead>
                 <tbody>
                   {items.map((k: any, i: number) => (
-                    <tr key={k.id || i} className="border-b border-[#F2EFEE] hover:bg-[#FFFAF9] align-top">
+                    <tr key={k.id || i} className="border-b border-[#EEF2EA] hover:bg-[#F7F9F4] align-top">
                       <td className="py-3 pr-3">
                         <div className="font-semibold text-ink">{k.judul || k.lokasi || k.nama || `Kajian #${k.id || i+1}`}</div>
                         <div className="mt-0.5 text-xs text-muted">{[k.kecamatan, k.kabupaten, k.provinsi].filter(Boolean).join(", ")}</div>

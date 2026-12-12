@@ -34,7 +34,7 @@ function pinIcon(color: string, glyph: string, size = 34) {
     iconSize: [w, h],
     iconAnchor: [w / 2, h - 2],
     popupAnchor: [0, -h + 10],
-    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 6px 10px rgba(31,26,23,.24))">
+    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 6px 10px rgba(14,59,46,.24))">
       <svg viewBox="0 0 40 52" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M20 49C20 49 5 34.8 5 22.2C5 12.8 11.9 5.5 20 5.5C28.1 5.5 35 12.8 35 22.2C35 34.8 20 49 20 49Z" fill="${color}" stroke="#FFFFFF" stroke-width="2.2"/>
         <circle cx="20" cy="21" r="11.5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
@@ -57,7 +57,7 @@ function volcanoIcon(level?: number | null) {
     iconSize: [w, h],
     iconAnchor: [w / 2, h - 2],
     popupAnchor: [0, -h + 10],
-    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 8px 14px rgba(31,26,23,.28))">
+    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 8px 14px rgba(14,59,46,.28))">
       ${pulse}
       <svg viewBox="0 0 40 52" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M20 49C20 49 5 34.8 5 22.2C5 12.8 11.9 5.5 20 5.5C28.1 5.5 35 12.8 35 22.2C35 34.8 20 49 20 49Z" fill="${color}" stroke="#FFFFFF" stroke-width="2.2"/>
@@ -118,10 +118,10 @@ function MarkerFacility({ facility }: { facility: FacilityPoint }) {
     <Marker position={[facility.lat, facility.lon]} icon={facilityIcon(facility.kategori)}>
       <Popup>
         <div className="min-w-[200px]">
-          <div className="text-[10px] font-bold tracking-[.12em] text-[#8A8480]">{meta.label.toUpperCase()}</div>
-          <div className="mt-1 text-sm font-semibold text-[#1F1A17]">{facility.nama}</div>
-          {facility.alamat ? <div className="mt-1 text-[11px] text-[#6B6560]">{facility.alamat}</div> : null}
-          <div className="mt-1 font-mono text-[10px] text-[#8A8480]">{facility.lat.toFixed(5)}, {facility.lon.toFixed(5)}</div>
+          <div className="text-[10px] font-bold tracking-normal text-[#6B7770]">{meta.label.toUpperCase()}</div>
+          <div className="mt-1 text-sm font-semibold text-[#0E3B2E]">{facility.nama}</div>
+          {facility.alamat ? <div className="mt-1 text-[11px] text-[#5E6B63]">{facility.alamat}</div> : null}
+          <div className="mt-1 font-mono text-[10px] text-[#6B7770]">{facility.lat.toFixed(5)}, {facility.lon.toFixed(5)}</div>
           <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{ background: meta.color }} href={osmUrl} target="_blank" rel="noreferrer">Lihat di OpenStreetMap</a>
         </div>
       </Popup>
@@ -134,11 +134,11 @@ function MarkerMonitoringPost({ volcano: v }: { volcano: Volcano }) {
     <Marker position={[v.lat!, v.lon!]} icon={postIcon()}>
       <Popup>
         <div className="min-w-[210px]">
-          <div className="text-[10px] font-bold tracking-[.12em] text-[#8A8480]">POS PANTAU</div>
-          <div className="mt-1 text-sm font-bold text-[#1F1A17]">Pos Pantau {v.name}</div>
-          <div className="mt-1 text-[11px] text-[#6B6560]">{v.province || "Wilayah tidak tersedia"}{v.kabupaten ? ` · ${v.kabupaten}` : ""}</div>
-          <div className="mt-1 text-[11px] text-[#6B6560]">Status: {v.statusText || levelName(v.level)} · {v.statusDate || "Tanggal tidak tersedia"}</div>
-          <div className="mt-1 font-mono text-[10px] text-[#8A8480]">{v.lat?.toFixed(4)}, {v.lon?.toFixed(4)}</div>
+          <div className="text-[10px] font-bold tracking-normal text-[#6B7770]">POS PANTAU</div>
+          <div className="mt-1 text-sm font-bold text-[#0E3B2E]">Pos Pantau {v.name}</div>
+          <div className="mt-1 text-[11px] text-[#5E6B63]">{v.province || "Wilayah tidak tersedia"}{v.kabupaten ? ` · ${v.kabupaten}` : ""}</div>
+          <div className="mt-1 text-[11px] text-[#5E6B63]">Status: {v.statusText || levelName(v.level)} · {v.statusDate || "Tanggal tidak tersedia"}</div>
+          <div className="mt-1 font-mono text-[10px] text-[#6B7770]">{v.lat?.toFixed(4)}, {v.lon?.toFixed(4)}</div>
           <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#334155] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1E293B]" href={`#/app/gunung/${v.code}`}>Buka detail gunung</a>
         </div>
       </Popup>
@@ -153,11 +153,11 @@ function MarkerVolcano({ volcano: v, photo }: { volcano: Volcano; photo?: string
     <Marker position={[v.lat, v.lon]} icon={volcanoIcon(v.level)}>
       <Popup>
         <div className="min-w-[220px] overflow-hidden">
-          {photo ? <img src={photo} alt={`Gunung ${v.name}`} className="mb-2 h-24 w-full rounded-lg object-cover bg-[#F7F3F2]" loading="lazy" onError={(e)=>{ (e.currentTarget as HTMLImageElement).style.display='none'; }} /> : null}
+          {photo ? <img src={photo} alt={`Gunung ${v.name}`} className="mb-2 h-24 w-full rounded-lg object-cover bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ (e.currentTarget as HTMLImageElement).style.display='none'; }} /> : null}
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[10px] font-bold tracking-[.12em] text-[#8A8480]">{v.code}</div>
-              <div className="mt-0.5 text-base font-bold text-[#1F1A17]">{v.name}</div>
+              <div className="text-[10px] font-bold tracking-normal text-[#6B7770]">{v.code}</div>
+              <div className="mt-0.5 text-base font-bold text-[#0E3B2E]">{v.name}</div>
             </div>
             <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: `${color}18`, color }}>
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M12 3 3 20h18L12 3Zm-2.2 9.1L12 9.3l2.2 2.8-1.2-.2L12 13.2l-1-1.3-1.2.2Z"/></svg>
@@ -167,8 +167,8 @@ function MarkerVolcano({ volcano: v, photo }: { volcano: Volcano; photo?: string
             <span style={{ width: 6, height: 6, borderRadius: 99, background: color, display: "inline-block" }} />
             {v.statusText || levelName(v.level)}
           </div>
-          <div className="mt-2 text-[11px] text-[#6B6560]">Pembaruan: {v.statusDate || "Belum ada"}</div>
-          <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#D83A2F] px-3 py-2 text-xs font-semibold text-white hover:bg-[#B92E25]" href={`#/app/gunung/${v.code}`}>Buka detail gunung</a>
+          <div className="mt-2 text-[11px] text-[#5E6B63]">Pembaruan: {v.statusDate || "Belum ada"}</div>
+          <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#0E3B2E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1F5A44]" href={`#/app/gunung/${v.code}`}>Buka detail gunung</a>
         </div>
       </Popup>
     </Marker>
@@ -196,7 +196,7 @@ export function RiskMap({
 
   const active = BASEMAPS[basemap] || BASEMAPS[0];
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-[#F3F2EF] shadow-[0_1px_2px_rgba(31,26,23,.04)]">
+    <div className="overflow-hidden rounded-2xl border border-line bg-[#EEF2EA] shadow-[0_1px_2px_rgba(14,59,46,.04)]">
       {tileError ? (
         <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
           <span>Basemap gagal dimuat ({tileError}). Marker/data MAGMA tetap ditampilkan.</span>
@@ -247,9 +247,9 @@ export function RiskMap({
             <Marker key={`g-${item.id}`} position={[item.latitude, item.longitude]} icon={groundIcon()}>
               <Popup>
                 <div className="min-w-[200px]">
-                  <div className="text-[10px] font-bold tracking-[.12em] text-[#8A8480]">GERAKAN TANAH</div>
-                  <div className="mt-1 text-sm font-semibold text-[#1F1A17]">{item.judul}</div>
-                  <div className="mt-1 text-[11px] text-[#6B6560]">{[item.kecamatan, item.kabupaten_kota, item.provinsi].filter(Boolean).join(", ") || "Lokasi tidak tersedia"}</div>
+                  <div className="text-[10px] font-bold tracking-normal text-[#6B7770]">GERAKAN TANAH</div>
+                  <div className="mt-1 text-sm font-semibold text-[#0E3B2E]">{item.judul}</div>
+                  <div className="mt-1 text-[11px] text-[#5E6B63]">{[item.kecamatan, item.kabupaten_kota, item.provinsi].filter(Boolean).join(", ") || "Lokasi tidak tersedia"}</div>
                   <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#D97706] px-3 py-2 text-xs font-semibold text-white hover:bg-[#B45309]" href={`#/app/gerakan-tanah/${item.id}`}>Buka kajian</a>
                 </div>
               </Popup>
@@ -261,11 +261,11 @@ export function RiskMap({
             <Marker key={`q-${item.id}`} position={[item.latitude, item.longitude]} icon={quakeIcon()}>
               <Popup>
                 <div className="min-w-[200px]">
-                  <div className="text-[10px] font-bold tracking-[.12em] text-[#8A8480]">GEMPA BUMI</div>
-                  <div className="mt-1 text-sm font-semibold text-[#1F1A17]">M {item.magnitude ?? "Tidak diketahui"}</div>
-                  <div className="mt-1 text-[11px] text-[#6B6560]">{item.lokasi || item.judul || "Lokasi tidak tersedia"}</div>
-                  {item.kedalaman != null ? <div className="mt-1 text-[11px] text-[#6B6560]">Kedalaman: {item.kedalaman} km</div> : null}
-                  <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#D83A2F] px-3 py-2 text-xs font-semibold text-white hover:bg-[#B92E25]" href={`#/app/gempa-tsunami/${item.id}`}>Buka kajian</a>
+                  <div className="text-[10px] font-bold tracking-normal text-[#6B7770]">GEMPA BUMI</div>
+                  <div className="mt-1 text-sm font-semibold text-[#0E3B2E]">M {item.magnitude ?? "Tidak diketahui"}</div>
+                  <div className="mt-1 text-[11px] text-[#5E6B63]">{item.lokasi || item.judul || "Lokasi tidak tersedia"}</div>
+                  {item.kedalaman != null ? <div className="mt-1 text-[11px] text-[#5E6B63]">Kedalaman: {item.kedalaman} km</div> : null}
+                  <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#0E3B2E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1F5A44]" href={`#/app/gempa-tsunami/${item.id}`}>Buka kajian</a>
                 </div>
               </Popup>
             </Marker>
@@ -275,7 +275,7 @@ export function RiskMap({
           <>
             <Circle center={[point.lat, point.lng]} radius={1200} pathOptions={{ color: "#2563EB", weight: 1.5, fillColor: "#2563EB", fillOpacity: 0.08, dashArray: "4 6" }} />
             <CircleMarker center={[point.lat, point.lng]} radius={9} pathOptions={{ color: "#fff", weight: 3, fillColor: "#2563EB", fillOpacity: 1 }}>
-              <Popup><div className="text-sm"><div className="font-semibold">Titik diperiksa</div><div className="font-mono text-xs text-[#6B6560]">{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</div></div></Popup>
+              <Popup><div className="text-sm"><div className="font-semibold">Titik diperiksa</div><div className="font-mono text-xs text-[#5E6B63]">{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</div></div></Popup>
             </CircleMarker>
           </>
         ) : null}

@@ -45,9 +45,9 @@ export function Reports() {
       <Card>
         <CardBody className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-bold tracking-[.1em] text-muted">FILTER LEVEL</span>
+            <span className="mr-1 text-xs font-bold tracking-normal text-muted">Filter level</span>
             {(["all", 4, 3, 2, 1] as const).map((lvl) => (
-              <button key={String(lvl)} onClick={() => setLevel(lvl)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${level === lvl ? "border-primary bg-primary text-white" : "border-line bg-white text-muted hover:border-[#E6D6D3]"}`}>
+              <button key={String(lvl)} onClick={() => setLevel(lvl)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${level === lvl ? "border-primary bg-primary text-white" : "border-line bg-white text-muted hover:border-[#C3CEC0]"}`}>
                 {lvl === "all" ? "Semua" : levelName(lvl)}
               </button>
             ))}
@@ -72,8 +72,8 @@ export function Reports() {
             const foto = report.visual?.foto;
             const status = Number(volcano.status ?? volcano.level ?? 0) || null;
             return (
-              <Link key={`${code}-${notice}`} to={`/app/laporan/${code}/${notice}`} className="group flex gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(31,26,23,.04)] transition hover:border-[#E6D6D3] hover:bg-[#FFFCFB]">
-                <div className="hidden h-24 w-32 shrink-0 overflow-hidden rounded-xl border border-line bg-[#F7F3F2] sm:block">
+              <Link key={`${code}-${notice}`} to={`/app/laporan/${code}/${notice}`} className="group flex gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(14,59,46,.04)] transition hover:border-[#C3CEC0] hover:bg-[#F7F9F4]">
+                <div className="hidden h-24 w-32 shrink-0 overflow-hidden rounded-xl border border-line bg-[#EEF2EA] sm:block">
                   <img src={foto || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Gunung ${volcano.nama || volcano.name || code}`} className="h-full w-full object-cover" loading="lazy" onError={(e) => { const img = e.currentTarget as HTMLImageElement; const fb = `${import.meta.env.BASE_URL}volcano-fallback.svg`; if (img.src !== fb) img.src = fb; }} />
                 </div>
                 <div className="min-w-0 flex-1">

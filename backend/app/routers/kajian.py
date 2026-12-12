@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from .. import config, db
 from ..normalize import envelope
@@ -15,12 +16,28 @@ from ..services.kajian import (
 router = APIRouter(prefix="/api", tags=["kajian"])
 
 
+class KajianSekitarIn(BaseModel):
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    radius_km: float = Field(config.KAJIAN_RADIUS_DEFAULT_KM, gt=0, le=50)
+
+
+@router.post("/kajian-sekitar")
+async def kajian_sekitar_post(body: KajianSekitarIn) -> dict[str, Any]:
+    """Dipakai frontend: koordinat di body, bukan di URL/log akses."""
+    return _kajian_sekitar(body.lat, body.lon, body.radius_km)
+
+
 @router.get("/kajian-sekitar")
 async def kajian_sekitar_endpoint(
     lat: float = Query(..., ge=-90, le=90),
     lon: float = Query(..., ge=-180, le=180),
     radius_km: float = Query(config.KAJIAN_RADIUS_DEFAULT_KM, gt=0, le=50),
 ) -> dict[str, Any]:
+    return _kajian_sekitar(lat, lon, radius_km)
+
+
+def _kajian_sekitar(lat: float, lon: float, radius_km: float) -> dict[str, Any]:
     rows = kajian_sekitar(lat, lon, radius_km)
     total = db.count_kajian()
     data: dict[str, Any] = {

@@ -156,7 +156,7 @@ export function RiskMapPage() {
     <div className="space-y-5">
       <PageHeader eyebrow="Peta & Cek Titik" title="Peta Risiko & Zona Resmi" description="Klik peta atau gunakan lokasi Anda untuk cek atribut zona resmi. Marker gunung memakai warna level resmi (MAGMA PVMBG). Basemap OSM publik (tanpa API key)." actions={<button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={locate}><Crosshair className="h-4 w-4" />Gunakan lokasi saya</button>} />
 
-      {geoNote ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{geoNote}</div> : null}
+      {geoNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{geoNote}</div> : null}
       {loadErrors.length > 0 ? (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           <div className="font-semibold">Sebagian data gagal dimuat (peta tetap bisa dipakai untuk cek titik):</div>
@@ -166,9 +166,9 @@ export function RiskMapPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(31,26,23,.04)]">
-            <span className="mr-1 inline-flex items-center gap-2 text-xs font-bold tracking-[.1em] text-muted"><Layers className="h-3.5 w-3.5" />LAYER</span>
-            <ToggleChip active={showVolcanoes} color="#D83A2F" label={`Gunung api (${volcanoes.length})`} onClick={()=>setShowVolcanoes(v=>!v)} />
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
+            <span className="mr-1 inline-flex items-center gap-2 text-xs font-bold tracking-normal text-muted"><Layers className="h-3.5 w-3.5" />LAYER</span>
+            <ToggleChip active={showVolcanoes} color="#1F5A44" label={`Gunung api (${volcanoes.length})`} onClick={()=>setShowVolcanoes(v=>!v)} />
             <ToggleChip active={showGround} color="#D97706" label={`Gerakan tanah (${groundItems.length})`} onClick={()=>setShowGround(v=>!v)} />
             <ToggleChip active={showQuakes} color="#2563EB" label={`Gempa (${quakeItems.length})`} onClick={()=>setShowQuakes(v=>!v)} />
             {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
@@ -228,7 +228,7 @@ export function RiskMapPage() {
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">{locObj.provinsi || "Provinsi tidak terdeteksi"}</span>
                     <span className="rounded-full bg-surface-dim px-3 py-1 text-xs font-semibold text-muted">{locObj.kab_kota || "Kab/Kota tidak terdeteksi"}</span>
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Titik diperiksa</span>
+                    <span className="rounded-full bg-pakis px-3 py-1 text-xs font-semibold text-hutan">Titik diperiksa</span>
                   </div>
                   <ResultCard label="Gerakan tanah" value={locObj.ground_movement ? <><div className="flex items-center justify-between gap-2"><div className="font-semibold text-ink">{locObj.ground_movement.unsur || "Ada data"}</div><Badge tone="amber">Zona {locObj.ground_movement.zona || "Tidak tersedia"}</Badge></div><div className="mt-1 text-xs leading-5 text-muted">{locObj.ground_movement.keterangan || "Keterangan tidak tersedia."}</div><div className="mt-1 text-[11px] text-muted">Wilayah: {locObj.ground_movement.wilayah || "Tidak tersedia"}</div></> : <span className="text-muted">Tidak ada data gerakan tanah pada titik ini.</span>} />
                   <ResultCard label="Gempa bumi" value={locObj.earthquake ? <><div className="font-semibold text-ink">{locObj.earthquake.kelas || "Ada data"}</div><div className="mt-1 text-xs leading-5 text-muted">{locObj.earthquake.namobj || "Keterangan tidak tersedia."}</div></> : <span className="text-muted">Tidak ada data gempa bumi pada titik ini.</span>} />
@@ -241,18 +241,18 @@ export function RiskMapPage() {
 
           <Card>
             <CardBody className="space-y-3">
-              <SectionTitle title="Fasilitas Kesehatan Terdekat" sub="Perkiraan jarak lurus dari titik (OpenStreetMap)" />
+              <SectionTitle title="Fasilitas Kesehatan Terdekat" sub="Perkiraan jarak lurus dari titik. Data dari OpenStreetMap, mungkin tidak lengkap." />
               {!point ? <div className="text-sm text-muted">Pilih titik dulu untuk melihat fasilitas kesehatan terdekat.</div>
                 : hospitals.isLoading ? <Loading label="Mencari rumah sakit/klinik terdekat…" />
-                : hospitals.isError ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Data fasilitas kesehatan tidak bisa dimuat saat ini. {errText(hospitals.error)}</div>
+                : hospitals.isError ? <div className="rounded-xl border border-garis bg-krem px-3 py-2 text-xs text-hutan">Data fasilitas kesehatan tidak bisa dimuat saat ini. {errText(hospitals.error)}</div>
                 : (hospitals.data?.length ? (
                   <div className="space-y-2">
                     {hospitals.data.map((h) => (
-                      <div key={h.id} className="rounded-xl border border-line bg-[#FCFCFA] p-3">
+                      <div key={h.id} className="rounded-xl border border-line bg-[#F7F9F4] p-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-primary">{h.kind}</span>
+                              <span className="inline-flex rounded-md bg-kutipan px-1.5 py-0.5 text-[10px] font-bold text-primary">{h.kind}</span>
                               <div className="truncate text-sm font-semibold text-ink">{h.name}</div>
                             </div>
                             <div className="mt-1 text-[11px] text-muted">Jarak lurus: <span className="font-semibold text-ink">{h.distanceKm.toFixed(2)} km</span></div>
@@ -277,10 +277,10 @@ export function RiskMapPage() {
                 : !nearestVolcano ? <div className="text-sm text-muted">Data gunung belum tersedia.</div>
                 : (
                   <div className="space-y-3">
-                    <div className="rounded-xl border border-line bg-[#FCFCFA] p-3">
+                    <div className="rounded-xl border border-line bg-[#F7F9F4] p-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <div className="text-[10px] font-bold tracking-[.12em] text-muted">GUNUNG TERDEKAT</div>
+                          <div className="text-[10px] font-bold tracking-normal text-muted">Gunung terdekat</div>
                           <div className="mt-1 text-base font-bold text-ink">{nearestVolcano.name}</div>
                           <div className="mt-1 text-[11px] text-muted">Jarak lurus dari titik: <span className="font-semibold text-ink">{nearestVolcano.distanceKm.toFixed(1)} km</span></div>
                         </div>
@@ -296,14 +296,14 @@ export function RiskMapPage() {
                       const waktu = d.waktu_laporan || d.waktuLaporan || d.statusDate || "Tidak tersedia";
                       return (
                         <div className="space-y-2">
-                          <div className="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] leading-5 text-amber-900">
+                          <div className="flex items-start gap-2 rounded-xl bg-krem border border-garis p-3 text-[11px] leading-5 text-hutan">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                             <span>Ikuti rekomendasi resmi PVMBG/BPBD. Informasi ini ditampilkan apa adanya (verbatim) dari sumber MAGMA.</span>
                           </div>
                           {recs.length ? (
                             <ul className="space-y-2">
                               {recs.map((r: string, i: number) => (
-                                <li key={i} className="flex gap-2 rounded-xl border border-[#F0DEDB] bg-[#FFF8F7] px-3 py-2 text-xs leading-5 text-[#5C3B38]">
+                                <li key={i} className="flex gap-2 rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] px-3 py-2 text-xs leading-5 text-[#1F3D33]">
                                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{i + 1}</span>
                                   <span>{r}</span>
                                 </li>
@@ -326,10 +326,10 @@ export function RiskMapPage() {
               <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={layer} onChange={(e)=>setLayer(e.target.value)}>
                 {WMS_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
-              <div className="overflow-auto rounded-xl border border-line bg-[#FCFCFA] p-2">
+              <div className="overflow-auto rounded-xl border border-line bg-[#F7F9F4] p-2">
                 <img alt={`Legenda ${layer}`} className="max-w-full" src={wmsUrl({ service:"WMS", version:"1.1.1", request:"GetLegendGraphic", layer, format:"image/png" })} onError={(e)=>{ (e.currentTarget as HTMLImageElement).style.display='none'; }} />
               </div>
-              <div className="flex items-start gap-2 rounded-xl bg-[#FFF7F6] p-3 text-[11px] leading-5 text-muted">
+              <div className="flex items-start gap-2 rounded-xl bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 <span>GetMap raster WMS bisa ditolak WAF upstream MAGMA; legend/cek-titik tetap berfungsi. Lensa tidak menarik tile massal. Basemap peta publik (OSM/CARTO) — tanpa API key.</span>
               </div>
@@ -345,8 +345,8 @@ export function RiskMapPage() {
 
 function ResultCard({ label, value }: { label: string; value: any }) {
   return (
-    <div className="rounded-xl border border-line bg-[#FCFCFA] p-4">
-      <div className="mb-1 text-[10px] font-bold tracking-[.14em] text-muted">{label.toUpperCase()}</div>
+    <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+      <div className="mb-1 text-[10px] font-bold tracking-normal text-muted">{label.toUpperCase()}</div>
       <div className="text-sm">{value}</div>
     </div>
   );
@@ -354,7 +354,7 @@ function ResultCard({ label, value }: { label: string; value: any }) {
 
 function ToggleChip({ active, color, label, onClick }: { active: boolean; color: string; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`} style={{ borderColor: active ? color : "#EAE7E5" }}>
+    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`} style={{ borderColor: active ? color : "#D5DDD3" }}>
       <span className="h-2 w-2 rounded-full" style={{ background: color, opacity: active ? 1 : 0.35 }} />
       {label}
     </button>

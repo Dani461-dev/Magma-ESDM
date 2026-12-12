@@ -1,108 +1,164 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard, Mountain, GitCompareArrows, MapPinned, BookOpenText,
-  FileText, Radio, Landmark, Menu, X
-} from "lucide-react";
+import { Link, NavLink, Outlet } from "react-router-dom";
+import { Clock, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { BrandMark, BrandWordmark } from "./Brand";
 import { cn } from "../lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 
-const MAIN = [
-  { to: "/app", label: "Dasbor", icon: LayoutDashboard, end: true },
-  { to: "/app/gunung", label: "Gunung Api", icon: Mountain },
-  { to: "/app/jejak", label: "Jejak Rekomendasi", icon: GitCompareArrows },
-  { to: "/app/peta", label: "Peta & Cek Titik", icon: MapPinned },
-  { to: "/app/kajian", label: "Kajian Sekitar", icon: BookOpenText },
-  { to: "/app/lembar-desa", label: "Lembar Desa", icon: FileText },
-  { to: "/app/feed", label: "Feed / CAP", icon: Radio },
-  { to: "/app/laporan", label: "Laporan VAR", icon: Landmark },
+const NAV = [
+  { to: "/app", label: "Ringkasan", end: true },
+  { to: "/app/gunung", label: "Gunung api" },
+  { to: "/app/jejak", label: "Apa yang berubah" },
+  { to: "/app/peta", label: "Peta & cek titik" },
+  { to: "/app/kajian", label: "Gerakan tanah" },
+  { to: "/app/laporan", label: "Laporan VAR" },
+  { to: "/app/feed", label: "Untuk pengembang" },
+  { to: "/app/metode", label: "Metode", menuSaja: true },
 ];
 
-function NavItem({ to, label, icon: Icon, end }: { to: string; label: string; icon: any; end?: boolean }) {
+function useDataMode() {
+  // Mode data dari /api/status (satu sumber kebenaran status), bukan /api/health.
+  const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus, staleTime: 60_000 });
+  const d: any = status.data?.data ?? {};
+  const mode: string = d.mode || (status.isError ? "error" : "");
+  const raw = d.ambilTerakhir as string | undefined;
+  const fetchedAt = raw ? new Date(raw) : null;
+  return { mode: mode === "live" ? "" : mode, fetchedAt, snapshotLabel: d.snapshotLabel as string | null, pesan: d.pesan as string | null };
+}
+
+function clock(d: Date | null) {
+  if (!d) return "—";
+  return new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).format(d).replace(":", ".");
+}
+
+/** Header (desain.md §5.1). `dark` dipakai di Beranda, menyatu dengan hero. */
+export function SiteHeader({ dark = false }: { dark?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const linkBase = dark ? "text-krem/80 hover:text-krem" : "text-batu hover:text-hutan";
   return (
-    <NavLink to={to} end={end} className={({ isActive }) => cn(
-      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition",
-      isActive ? "bg-primary-soft text-primary" : "text-[#5C5551] hover:bg-[#FAF7F6] hover:text-ink"
-    )}>
-      {({ isActive }) => (<><Icon className={cn("h-4.5 w-4.5", isActive ? "text-primary" : "text-[#8A8480] group-hover:text-primary")} />{label}</>)}
-    </NavLink>
+    <header className={cn("sticky top-0 z-40 print:hidden", dark ? "bg-hutan" : "border-b border-garis bg-kertas/95 backdrop-blur")}>
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-5 py-4 sm:gap-6 md:px-8 xl:px-0">
+        <Link to="/" className="flex shrink-0 items-center gap-3 whitespace-nowrap rounded-full" aria-label="Lensa MAGMA, ke beranda">
+          <BrandMark light={dark} />
+          <BrandWordmark light={dark} />
+        </Link>
+        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Navigasi utama">
+          {NAV.filter((n) => !n.menuSaja).map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(
+              "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors",
+              isActive ? (dark ? "bg-lumut text-krem" : "bg-kutipan text-hutan") : linkBase,
+            )}>{n.label}</NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <Link to="/app/lembar-desa" className="pill-btn gelap !hidden sm:!inline-flex !min-h-[44px] whitespace-nowrap !px-5 !text-[14px]">Cek desa</Link>
+          <button
+            className={cn("grid h-11 w-11 place-items-center rounded-full border xl:hidden", dark ? "border-krem/30 text-krem" : "border-garis text-hutan")}
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Tutup menu" : "Buka menu"}
+            aria-expanded={open}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+      {open ? (
+        <nav className={cn("border-t px-5 pb-4 pt-2 xl:hidden", dark ? "border-lumut bg-hutan" : "border-garis bg-kertas")} onClick={() => setOpen(false)} aria-label="Navigasi utama">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(
+              "block rounded-[12px] px-4 py-3 text-[15px] font-semibold",
+              isActive ? (dark ? "bg-lumut text-krem" : "bg-kutipan text-hutan") : linkBase,
+            )}>{n.label}</NavLink>
+          ))}
+        </nav>
+      ) : null}
+    </header>
+  );
+}
+
+/** Rel waktu (gaya Reboot Earth): garis tipis vertikal di sisi kanan layar. */
+export function TimeRail({ dark = false }: { dark?: boolean }) {
+  const { fetchedAt } = useDataMode();
+  return (
+    <div className="pointer-events-none fixed inset-y-0 right-0 z-30 hidden w-10 items-center justify-center 2xl:flex" aria-hidden="true">
+      <div className={cn("absolute inset-y-24 left-1/2 w-px", dark ? "bg-krem/20" : "bg-garis")} />
+      <div className={cn("relative px-1 py-3 text-[12px] font-medium [writing-mode:vertical-rl]", dark ? "bg-hutan text-krem/70" : "bg-embun text-batu")}>
+        Data diambil {clock(fetchedAt)} WIB
+      </div>
+    </div>
+  );
+}
+
+/** Banner Data Beku (desain.md §5.11). */
+export function FrozenBanner() {
+  const { mode, fetchedAt, snapshotLabel } = useDataMode();
+  if (!mode) return null;
+  const tanggal = fetchedAt ? fetchedAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) : "—";
+  const text = mode === "beku"
+    ? (snapshotLabel || `Data per ${tanggal}, ${clock(fetchedAt)} WIB. Akses API kompetisi telah berakhir, jadi data ini tidak diperbarui lagi. Cek MAGMA untuk informasi terkini.`)
+    : "Status terkini tidak dapat diverifikasi, jadi status gunung api disembunyikan supaya tidak ada informasi lama yang terlihat baru. Lihat MAGMA untuk status terkini.";
+  return (
+    <div className="border-b border-garis bg-krem print:hidden" role="status">
+      <div className="mx-auto flex max-w-[1200px] items-start gap-3 px-5 py-3 text-[14px] text-hutan md:px-8 xl:px-0">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>{text} <a className="font-semibold text-tautan underline underline-offset-4" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer">magma.esdm.go.id</a></span>
+      </div>
+    </div>
+  );
+}
+
+/** Pembatas garis kontur bergelombang (desain.md §3.4). */
+export function ContourDivider({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 1200 40" preserveAspectRatio="none" className={cn("h-10 w-full", className)} aria-hidden="true">
+      <g fill="none" stroke="#1F5A44" strokeOpacity=".35" strokeWidth="1.5" strokeLinecap="round">
+        <path d="M0 14 C150 2 300 26 450 14 S750 2 900 14 S1100 26 1200 14" />
+        <path d="M0 26 C150 14 300 38 450 26 S750 14 900 26 S1100 38 1200 26" />
+      </g>
+    </svg>
+  );
+}
+
+/** Footer (desain.md §5.12). */
+export function SiteFooter() {
+  return (
+    <footer className="kontur-bg bg-hutan text-krem print:hidden">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-5 py-14 md:flex-row md:items-end md:justify-between md:px-8 xl:px-0">
+        <div className="max-w-xl space-y-3">
+          <div className="flex items-center gap-3"><BrandMark light className="h-9 w-9" /><BrandWordmark light /></div>
+          <p className="pt-2 text-[16px] font-bold">Sumber: MAGMA Indonesia, PVMBG.</p>
+          <p className="text-[14px] leading-[22px] text-krem/80">
+            Lensa MAGMA bukan kanal peringatan resmi PVMBG. Untuk status dan rekomendasi terkini, selalu cek{" "}
+            <a className="font-semibold text-pakis underline underline-offset-4" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer">magma.esdm.go.id</a>.
+          </p>
+        </div>
+        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] font-semibold" aria-label="Tautan kaki">
+          <Link className="text-krem/80 hover:text-krem" to="/app/metode">Cara kerja</Link>
+          <Link className="text-krem/80 hover:text-krem" to="/app/feed">Feed &amp; API</Link>
+          <a className="text-krem/80 hover:text-krem" href="https://github.com/Dani461-dev/Magma-ESDM" target="_blank" rel="noreferrer">Kode sumber</a>
+        </nav>
+      </div>
+    </footer>
   );
 }
 
 export function AppLayout() {
-  const [open, setOpen] = useState(false);
-  const loc = useLocation();
-  const health = useQuery({ queryKey: ["health"], queryFn: api.health, staleTime: 30_000 });
-  const modeRaw = (health.data?.status?.mode || health.data?.mode || "") as string;
-  const mode = modeRaw === "live" ? "" : modeRaw;
-  const modeStyle = mode === "beku" ? "bg-red-50 text-red-700 border-red-200" : mode === "cache" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
-  const title = MAIN.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)))?.label || "Lensa MAGMA";
-
   return (
-    <div className="min-h-screen bg-bg text-ink">
-      <div className="flex min-h-screen">
-        <aside className={cn("fixed inset-y-0 left-0 z-40 w-[270px] border-r border-line bg-white px-4 py-5 transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-          <div className="flex items-center justify-between">
-            <a href="#/" className="flex items-center gap-3">
-              <BrandMark />
-              <BrandWordmark />
-            </a>
-            <button className="rounded-lg p-2 text-muted hover:bg-surface-dim lg:hidden" onClick={() => setOpen(false)} aria-label="Tutup menu"><X className="h-5 w-5" /></button>
+    <div className="flex min-h-screen flex-col bg-embun text-hutan">
+      <SiteHeader />
+      <FrozenBanner />
+      <TimeRail />
+      <main className="flex-1 px-5 py-8 md:px-8 xl:px-0">
+        <div className="mx-auto max-w-[1200px]">
+          <Outlet />
+          {/* Atribusi wajib saat dicetak (header/footer disembunyikan di cetakan) */}
+          <div className="mt-6 hidden border-t-2 border-black pt-3 text-[11pt] leading-snug text-black print:block">
+            <strong>Sumber: MAGMA Indonesia, PVMBG.</strong> Lembar ini bukan peringatan resmi PVMBG. Cek MAGMA (magma.esdm.go.id) untuk status dan rekomendasi terkini.
           </div>
-
-          <div className="mt-8 space-y-6">
-            <div>
-              <div className="mb-2 px-3 text-[10px] font-bold tracking-[0.18em] text-[#9A948F]">UTAMA</div>
-              <nav className="space-y-1" onClick={() => setOpen(false)}>
-                {MAIN.map((item) => <NavItem key={item.to} {...item} />)}
-              </nav>
-            </div>
-          </div>
-
-        </aside>
-        {open ? <div className="fixed inset-0 z-30 bg-black/20 lg:hidden" onClick={() => setOpen(false)} /> : null}
-
-        <div className="flex min-w-0 flex-1 flex-col lg:pl-[270px]">
-          <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
-            <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-              <div className="flex items-center gap-3">
-                <button className="rounded-lg border border-line p-2 text-muted hover:bg-surface-dim lg:hidden" onClick={() => setOpen(true)} aria-label="Buka menu"><Menu className="h-5 w-5" /></button>
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Lensa MAGMA</div>
-                  <div className="text-sm font-bold text-ink">{title}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="hidden text-right md:block">
-                  <div className="text-[11px] text-muted">Sumber: MAGMA Indonesia, PVMBG</div>
-                  <div className="text-[11px] font-medium text-[#9A4A44]">Bukan kanal peringatan resmi PVMBG</div>
-                </div>
-                {mode ? (
-                  <span className={cn("inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase", modeStyle)}>
-                    <span className={cn("h-2 w-2 rounded-full", mode === "beku" ? "bg-red-500" : mode === "cache" ? "bg-amber-500" : "bg-emerald-500")} />
-                    {mode}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </header>
-
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-[1520px]">
-              <Outlet />
-            </div>
-          </main>
-
-          <footer className="border-t border-line bg-white px-4 py-4 text-xs text-muted sm:px-6">
-            <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-3">
-              <span><span className="font-semibold text-primary">Sumber: MAGMA Indonesia, PVMBG</span> · Aplikasi ini bukan kanal peringatan resmi PVMBG.</span>
-              <span className="inline-flex items-center gap-2"><span className="rounded-md bg-amber-50 px-2 py-1 font-medium text-amber-800">Informasi turunan Lensa, bukan informasi resmi PVMBG</span></span>
-            </div>
-          </footer>
         </div>
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -27,6 +27,50 @@ function qs(params: Record<string, string | number | undefined | null>): string 
   return text ? `?${text}` : "";
 }
 
+/**
+ * Satu sumber kebenaran status (Panduan §6.1–6.3): selalu lewat /api/status yang
+ * gagal-tertutup. Status yang tidak terverifikasi (lebih tua dari 15 menit / API
+ * tidak terjangkau, bukan mode beku) disembunyikan: level dan teks status dikosongkan.
+ */
+async function volcanoStatusFailClosed(): Promise<Envelope<StatusPayload & { mode?: string; terverifikasi?: boolean; pesan?: string | null; snapshotLabel?: string | null; ambilTerakhir?: string | null }>> {
+  const res = await get<Envelope<any>>("/api/status");
+  const d: any = res.data ?? {};
+  const mode: string = d.mode || "";
+  const shown = d.terverifikasi === true || mode === "beku";
+  const volcanoes = (d.gunung ?? []).map((g: any) => {
+    const closed = !shown || g.status_ditutup;
+    return {
+      code: g.code ?? g.kode,
+      smithsonianId: g.smithsonian_id,
+      name: g.name ?? g.nama,
+      province: g.provinsi,
+      kabupaten: g.kabupaten,
+      elevation: g.elevasi,
+      lat: g.lat,
+      lon: g.lon,
+      level: closed ? null : g.level,
+      levelNumeric: closed ? null : g.level_numerik,
+      statusText: closed ? null : (g.statusText ?? g.status_teks),
+      statusDate: g.statusDate ?? g.status_tanggal,
+      hasVona: g.has_vona,
+      url: g.url,
+      statusClosed: closed,
+    };
+  });
+  return {
+    ...res,
+    data: {
+      summary: shown ? (d.ringkasan ?? []) : [],
+      volcanoes,
+      mode,
+      terverifikasi: d.terverifikasi,
+      pesan: d.pesan,
+      snapshotLabel: d.snapshot_label,
+      ambilTerakhir: d.ambil_terakhir,
+    },
+  };
+}
+
 export const api = {
   health: () => get<any>("/api/health"),
   meta: () => get<Meta>("/api/meta"),
@@ -42,13 +86,13 @@ export const api = {
     get<Envelope<any>>(`/api/lembar-perubahan/${code}${qs({ start_date: start, end_date: end, max_pages: maxPages })}`),
   fasilitasPeta: (params: { jenis?: string; min_lat?: number; max_lat?: number; min_lon?: number; max_lon?: number; limit?: number } = {}) =>
     get<Envelope<any>>(`/api/fasilitas/peta${qs(params)}`),
-  kajianSekitar: (lat: number, lon: number, radiusKm = 10) => get<Envelope<any>>(`/api/kajian-sekitar${qs({ lat, lon, radius_km: radiusKm })}`),
+  kajianSekitar: (lat: number, lon: number, radiusKm = 10) => post<Envelope<any>>("/api/kajian-sekitar", { lat, lon, radius_km: radiusKm }),
   kasusMirip: (id: string) => get<Envelope<any>>(`/api/kasus-mirip/${id}`),
   desa: (q: string) => get<Envelope<any[]>>(`/api/desa${qs({ q })}`),
   kesesuaian: () => get<Envelope<any>>("/api/kesesuaian"),
   kataTerlarang: () => get<Envelope<any>>("/api/kata-terlarang"),
   // existing
-  volcanoStatus: () => get<Envelope<StatusPayload>>("/api/volcanoes/status"),
+  volcanoStatus: volcanoStatusFailClosed,
   volcanoList: () => get<Envelope<VarItem[]>>("/api/volcanoes"),
   varLatest: () => get<Envelope<VarItem[]>>("/api/volcanoes/var/latest"),
   varByVolcano: (code: string, page = 1) => get<Envelope<Paginated<VarItem>>>(`/api/volcanoes/${code}/var${qs({ page })}`),
@@ -71,7 +115,7 @@ export const api = {
   capVen: (uuid: string) => get<Envelope<CapDetail>>(`/api/cap/ven/${uuid}`),
   capVona: (notice: string) => get<Envelope<CapDetail>>(`/api/cap/vona/${notice}`),
   capVonaLatest: (smithsonianId: number | string) => get<Envelope<CapDetail>>(`/api/cap/vona/latest/${smithsonianId}`),
-  myLocation: (lat: number, lng: number) => get<Envelope<{ success: boolean; data: MyLocation }>>(`/api/geo/my-location${qs({ lat, lng })}`),
+  myLocation: (lat: number, lng: number) => post<Envelope<{ success: boolean; data: MyLocation }>>("/api/geo/my-location", { lat, lng }),
   layers: () => get<Envelope<unknown>>("/api/geo/layers"),
 };
 

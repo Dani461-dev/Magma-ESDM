@@ -55,11 +55,11 @@ export function VolcanoDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="h-20 w-28 shrink-0 overflow-hidden rounded-2xl border border-line bg-[#F7F3F2]">
-            <img src={latestPhoto || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Gunung ${v.name || v.nama || v.code}`} className="h-full w-full object-cover bg-[#F7F3F2]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
+          <div className="h-20 w-28 shrink-0 overflow-hidden rounded-2xl border border-line bg-[#EEF2EA]">
+            <img src={latestPhoto || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Gunung ${v.name || v.nama || v.code}`} className="h-full w-full object-cover bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
           </div>
           <div>
-            <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[.16em] text-primary">GUNUNG API · {v.code}</span>
+            <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-normal text-primary">GUNUNG API · {v.code}</span>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">{v.name || v.nama || v.code}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <LevelBadge volcano={v} />
@@ -70,20 +70,20 @@ export function VolcanoDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" to={`/app/jejak?code=${encodeURIComponent(code)}`}><History className="h-4 w-4" />Jejak Rekomendasi</Link>
-          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#FFF7F6]" to="/app/peta"><MapPinned className="h-4 w-4 text-primary" />Lihat di peta</Link>
+          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" to="/app/peta"><MapPinned className="h-4 w-4 text-primary" />Lihat di peta</Link>
         </div>
       </div>
 
       {status.data?.meta ? <StaleBanner meta={status.data.meta as any} /> : null}
       {status.data?.meta ? <DataMeta meta={status.data.meta as any} /> : null}
 
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(31,26,23,.04)]">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
         {([
           ["ringkasan", "Ringkasan", FileText],
           ["var", "Laporan VAR", ActivityIcon],
           ["tindakan", "Tindakan", History],
         ] as const).map(([id, label, Icon]) => (
-          <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(216,58,47,.2)]" : "text-muted hover:bg-[#FFF7F6] hover:text-ink"}`}>
+          <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]" : "text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
@@ -114,7 +114,7 @@ export function VolcanoDetail() {
                     <span className="font-mono text-xs text-muted">{latestNotice || "Tidak tersedia"}</span>
                     <span className="text-xs text-muted">{formatWib(latestReport.tanggal || latestReport.issued_at)}</span>
                   </div>
-                  <div className="rounded-xl border border-[#F0DEDB] bg-[#FFFCFB] px-4 py-4 text-sm leading-7 text-[#3F3A37] whitespace-pre-wrap">
+                  <div className="kutipan-resmi kutipan-teks !max-w-none whitespace-pre-wrap" data-verbatim="true">
                     {latestReport.rekomendasi || "Rekomendasi tidak tersedia."}
                   </div>
                   <p className="text-xs text-muted">Rekomendasi ditampilkan verbatim dari laporan MAGMA/PVMBG.</p>
@@ -135,7 +135,7 @@ export function VolcanoDetail() {
                   <span className="text-xs text-muted">{formatWib(latestReport.tanggal || latestReport.issued_at)}</span>
                   {latestNotice ? <Link className="ml-auto text-sm font-semibold text-primary hover:underline" to={`/app/laporan/${code}/${latestNotice}`}>Buka detail laporan →</Link> : null}
                 </div>
-                <div className="rounded-xl border border-[#F0DEDB] bg-[#FFFCFB] px-5 py-5 text-[15px] leading-8 text-[#2A2523] whitespace-pre-wrap">
+                <div className="kutipan-resmi kutipan-teks !max-w-none whitespace-pre-wrap" data-verbatim="true">
                   {latestReport.rekomendasi || "Rekomendasi tidak tersedia."}
                 </div>
                 <div className="text-xs text-muted">Teks rekomendasi verbatim (tidak diubah). Untuk histori perubahan, buka Jejak Rekomendasi.</div>

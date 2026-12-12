@@ -66,7 +66,7 @@ export function Volcanoes() {
           <div className="flex flex-wrap gap-2">
             {TABS.map((t) => (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-primary text-white shadow-[0_6px_16px_rgba(216,58,47,.18)]" : "bg-surface-dim text-muted hover:bg-[#FFF7F6] hover:text-ink border border-transparent"}`}>
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.18)]" : "bg-surface-dim text-muted hover:bg-[#F2F5EE] hover:text-ink border border-transparent"}`}>
                 {t.level != null ? <span className="h-2 w-2 rounded-full" style={{ background: tab === t.id ? "#fff" : levelColor(t.level) }} /> : null}
                 {t.label}
                 <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${tab === t.id ? "bg-white/20 text-white" : "bg-white text-muted"}`}>{counts(t.level)}</span>
@@ -88,8 +88,8 @@ export function Volcanoes() {
             const lvl = v.level ?? v.level_numerik;
             const foto = photoByCode.get(v.code);
             return (
-              <Link key={v.code} to={`/app/gunung/${v.code}`} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(31,26,23,.04)] transition hover:border-[#E6D6D3] hover:bg-[#FFFCFB]">
-                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-[#F7F3F2]">
+              <Link key={v.code} to={`/app/gunung/${v.code}`} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(14,59,46,.04)] transition hover:border-[#C3CEC0] hover:bg-[#F7F9F4]">
+                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-[#EEF2EA]">
                   <img
                     src={foto || `${import.meta.env.BASE_URL}volcano-fallback.svg`}
                     alt={`Gunung ${v.name || v.nama || v.code}`}

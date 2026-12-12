@@ -36,7 +36,7 @@ export function VarReport() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[.16em] text-primary">LAPORAN AKTIVITAS GUNUNG API (VAR)</span>
+          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-normal text-primary">Laporan aktivitas gunung api (VAR)</span>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">{name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Badge tone="amber">{report.noticenumber || noticenumber}</Badge>
@@ -45,17 +45,17 @@ export function VarReport() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#FFF7F6]" to={`/app/jejak?code=${encodeURIComponent(code)}`}><History className="h-4 w-4 text-primary" />Jejak rekomendasi</Link>
-          {url ? <a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#FFF7F6]" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber MAGMA</a> : null}
+          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" to={`/app/jejak?code=${encodeURIComponent(code)}`}><History className="h-4 w-4 text-primary" />Jejak rekomendasi</Link>
+          {url ? <a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber MAGMA</a> : null}
         </div>
       </div>
 
       {(data as any).meta ? <StaleBanner meta={(data as any).meta} /> : null}
       {(data as any).meta ? <DataMeta meta={(data as any).meta} /> : null}
 
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(31,26,23,.04)]">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
         {([["ringkasan","Ringkasan"],["visual","Visual & Iklim"],["gempa","Kegempaan"]] as const).map(([id,label]) => (
-          <button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab===id?"bg-primary text-white shadow-[0_6px_16px_rgba(216,58,47,.2)]":"text-muted hover:bg-[#FFF7F6] hover:text-ink"}`}>{label}</button>
+          <button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab===id?"bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]":"text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>{label}</button>
         ))}
       </div>
 
@@ -64,7 +64,7 @@ export function VarReport() {
           <Card>
             <CardBody className="space-y-3">
               <SectionTitle title="Rekomendasi (verbatim)" sub="Teks apa adanya dari laporan MAGMA/PVMBG" />
-              <div className="rounded-xl border border-[#F0DEDB] bg-[#FFFCFB] px-5 py-5 text-[15px] leading-8 text-[#2A2523] whitespace-pre-wrap">
+              <div className="kutipan-resmi kutipan-teks !max-w-none whitespace-pre-wrap" data-verbatim="true">
                 {report.rekomendasi || "Rekomendasi tidak tersedia pada laporan ini."}
               </div>
             </CardBody>
@@ -77,7 +77,7 @@ export function VarReport() {
                   <div key={String(k)} className="contents"><dt className="text-muted">{k}</dt><dd className="font-medium text-ink">{String(v || "Tidak tersedia")}</dd></div>
                 ))}
               </dl>
-              <div className="mt-4 overflow-hidden rounded-xl border border-line bg-[#F7F3F2]">
+              <div className="mt-4 overflow-hidden rounded-xl border border-line bg-[#EEF2EA]">
                 <img src={report.visual?.foto || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Foto pengamatan ${name}`} className="h-48 w-full object-cover" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
               </div>
               <div className="mt-1 text-[11px] text-muted">Foto pengamatan terbaru (jika tersedia dari sumber MAGMA).</div>
@@ -89,15 +89,15 @@ export function VarReport() {
           <Card>
             <CardBody className="space-y-3">
               <SectionTitle title="Pengamatan visual" sub="Deskripsi dari laporan sumber" />
-              <p className="text-sm leading-7 text-[#3F3A37] whitespace-pre-wrap">{report.visual?.deskripsi || "Tidak tersedia"}</p>
+              <p className="kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{report.visual?.deskripsi || "Tidak tersedia"}</p>
               <div className="text-sm text-muted"><span className="font-semibold text-ink">Lainnya: </span>{report.visual?.lainnya || "Tidak tersedia"}</div>
-              {report.visual?.foto ? <img src={report.visual.foto} alt={`Foto pengamatan ${name}`} className="rounded-xl border border-line bg-[#F7F3F2]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} /> : <div className="rounded-xl border border-line bg-[#F7F3F2] p-6 text-sm text-muted">Foto pengamatan tidak tersedia.</div>}
+              {report.visual?.foto ? <img src={report.visual.foto} alt={`Foto pengamatan ${name}`} className="rounded-xl border border-line bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} /> : <div className="rounded-xl border border-line bg-[#EEF2EA] p-6 text-sm text-muted">Foto pengamatan tidak tersedia.</div>}
             </CardBody>
           </Card>
           <Card>
             <CardBody className="space-y-3">
               <SectionTitle title="Klimatologi" sub="Deskripsi dari laporan sumber" />
-              <p className="text-sm leading-7 text-[#3F3A37] whitespace-pre-wrap">{report.klimatologi?.deskripsi || "Tidak tersedia"}</p>
+              <p className="kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{report.klimatologi?.deskripsi || "Tidak tersedia"}</p>
             </CardBody>
           </Card>
         </div>
@@ -108,7 +108,7 @@ export function VarReport() {
               <SectionTitle title="Kegempaan (teks asli)" sub="Verbatim dari laporan" />
               <div className="space-y-2">
                 {gempaLines.length === 0 ? <span className="text-sm text-muted">Tidak ada catatan gempa.</span> : gempaLines.map((line: string, index: number) => (
-                  <p key={index} className="text-sm leading-7 text-[#3F3A37]">• {line}</p>
+                  <p key={index} className="text-sm leading-7 text-[#1F3D33]">• {line}</p>
                 ))}
               </div>
             </CardBody>
@@ -124,7 +124,7 @@ export function VarReport() {
               ) : (
                 <div className="space-y-3">
                   {(derived.gempaParsed || []).map((gempa: any, index: number) => (
-                    <div key={index} className="rounded-xl border border-line bg-[#FCFCFA] p-4">
+                    <div key={index} className="rounded-xl border border-line bg-[#F7F9F4] p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-semibold text-ink">{gempa.type}</div>
                         <Badge tone="neutral">{gempa.count}×</Badge>

@@ -1,180 +1,312 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { ArrowRight, ShieldCheck, MapPinned, GitCompareArrows, FileText, Radio, AlertTriangle, Mountain } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, Building2, Mountain, Search, Users } from "lucide-react";
 import { api } from "../lib/api";
-import { BrandMark, BrandWordmark } from "../components/Brand";
-import { levelColor, levelName } from "../lib/format";
+import { formatDate, formatWib, levelColor, levelName } from "../lib/format";
+import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { LevelPill } from "../components/ui";
+import { ContourDivider, FrozenBanner, SiteFooter, SiteHeader, TimeRail } from "../components/Layout";
+
+type Latest = { code: string; nama: string; level: number | null; tanggal: string; rekomendasi: string; url?: string; noticenumber?: string };
+
+/** Peta Indonesia untuk hero: titik gunung api dari status MAGMA (desain.md §6.1, versi peta). */
+function HeroMap({ volcanoes, featuredCode, onOpen }: { volcanoes: any[]; featuredCode?: string; onOpen: (code: string) => void }) {
+  const points = volcanoes.filter((v) => Number.isFinite(Number(v.lat)) && Number.isFinite(Number(v.lon)));
+  const featured = points.find((v) => v.code === featuredCode);
+  return (
+    <MapContainer
+      center={[-2.6, 104.5]}
+      zoom={4.7}
+      zoomSnap={0.1}
+      minZoom={4}
+      maxZoom={9}
+      zoomControl={false}
+      scrollWheelZoom={false}
+      className="hero-peta absolute inset-0 z-0 h-full w-full"
+      attributionControl
+    >
+      <TileLayer
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+        attribution="Peta dasar &copy; Esri, HERE, Garmin, &copy; OpenStreetMap"
+        maxNativeZoom={16}
+      />
+      {points.map((v) => (
+        <CircleMarker
+          key={v.code}
+          center={[Number(v.lat), Number(v.lon)]}
+          radius={v.code === featuredCode ? 9 : 5.5}
+          pathOptions={{ color: v.code === featuredCode ? "#FF7A1A" : "#F4EFDC", weight: v.code === featuredCode ? 3 : 1.5, fillColor: levelColor(v.level), fillOpacity: 1 }}
+          eventHandlers={{ click: () => onOpen(v.code) }}
+        >
+          <Tooltip direction="top" offset={[0, -6]}>{v.name} · {v.statusText || "status tidak dapat diverifikasi"}</Tooltip>
+        </CircleMarker>
+      ))}
+      {featured ? (
+        <CircleMarker center={[Number(featured.lat), Number(featured.lon)]} radius={18} pathOptions={{ color: "#FF7A1A", weight: 1.5, fill: false, opacity: 0.7 }} interactive={false}>
+          <Tooltip permanent direction="right" offset={[14, 0]} className="hero-label">{featured.name}</Tooltip>
+        </CircleMarker>
+      ) : null}
+    </MapContainer>
+  );
+}
+
+const PEAKS = [
+  "M0 150 L60 90 L95 110 L150 22 L205 110 L240 90 L300 150 Z", // kerucut tinggi
+  "M0 150 L70 80 L110 60 L190 58 L230 80 L300 150 Z", // melebar
+  "M0 150 L50 110 L110 50 L140 70 L170 40 L230 100 L300 150 Z", // puncak ganda
+  "M0 150 L90 70 L150 46 L210 70 L300 150 Z", // perisai
+];
+function hashCode(s: string) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+
+/** Tile ilustrasi gunung (desain.md §5.5). Siluet berbeda per gunung. */
+function MountainArt({ seed }: { seed: string }) {
+  const h = hashCode(seed);
+  const peak = PEAKS[h % PEAKS.length];
+  const sky = ["#D9E7D2", "#E9F0E4", "#E8E8D4", "#E4ECDA"][h % 4];
+  return (
+    <svg viewBox="0 0 300 225" className="h-full w-full" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+      <rect width="300" height="225" fill={sky} />
+      <circle cx={60 + (h % 180)} cy="46" r="16" fill="#F4EFDC" />
+      <g transform="translate(0 40)"><path d={peak} fill="#1F5A44" /></g>
+      <g fill="none" stroke="#FF7A1A" strokeOpacity=".45" strokeWidth="1.2"><path d="M40 170 C100 150 200 150 260 170" /><path d="M70 150 C120 135 180 135 230 150" /></g>
+      <path d="M0 200 C60 180 120 195 180 185 S270 180 300 190 L300 225 L0 225 Z" fill="#0E3B2E" />
+      <path d="M0 215 C80 205 160 212 300 205 L300 225 L0 225 Z" fill="#4F8FB8" opacity=".5" />
+    </svg>
+  );
+}
+
+function DesaSearch() {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [submitted, setSubmitted] = useState("");
+  const res = useQuery({ queryKey: ["desa", submitted], queryFn: () => api.desa(submitted), enabled: submitted.length >= 2, retry: false });
+  const data: any = res.data?.data ?? {};
+  const rows: any[] = data.hasil ?? [];
+  return (
+    <div>
+      <form className="mt-5 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setSubmitted(q.trim()); }}>
+        <label className="sr-only" htmlFor="cari-desa">Nama desa</label>
+        <input id="cari-desa" type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ketik nama desa, misalnya Cibodas" className="min-h-[48px] min-w-0 flex-1 !rounded-[12px] !border-garis !px-4 !text-[16px]" />
+        <button className="pill-btn terang" type="submit"><Search className="h-4 w-4" />Cari</button>
+      </form>
+      {submitted.length >= 2 ? (
+        <div className="mt-3 text-[14px]">
+          {res.isLoading ? <span className="text-batu">Mencari…</span>
+            : res.isError ? <span className="text-batu">Kami belum bisa mencari desa saat ini. <Link className="font-semibold text-tautan underline" to="/app/lembar-desa">Isi koordinat langsung</Link>.</span>
+            : rows.length === 0 ? <span className="text-batu">{data.pesan || "Tidak ada desa yang cocok."} <Link className="font-semibold text-tautan underline" to="/app/lembar-desa">Isi koordinat langsung</Link>.</span>
+            : (
+              <ul className="divide-y divide-garis overflow-hidden rounded-[12px] border border-garis">
+                {rows.slice(0, 5).map((r) => (
+                  <li key={r.kode}>
+                    <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-embun" onClick={() => navigate(`/app/lembar-desa?${new URLSearchParams({ lat: String(r.lat), lon: String(r.lon), nama: r.nama, kabupaten: r.kabupaten || "" })}`)}>
+                      <span><span className="font-semibold text-hutan">{r.nama}</span><span className="text-batu"> · Kec. {r.kecamatan}, {r.kabupaten}</span></span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-lumut" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function Landing() {
+  const navigate = useNavigate();
   const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus, staleTime: 60_000 });
-  const payload: any = (status.data as any)?.data ?? {};
-  const summary: any[] = payload.summary ?? payload.ringkasan ?? [];
-  const volcanoes: any[] = payload.volcanoes ?? payload.gunung ?? [];
-  const counts = [4, 3, 2, 1].map((lvl) => ({ level: lvl, count: summary.find((s: any) => Number(s.level) === lvl)?.jumlah ?? volcanoes.filter((v: any) => Number(v.level ?? v.level_numerik) === lvl).length }));
+  const varLatest = useQuery({ queryKey: ["var-latest"], queryFn: api.varLatest, staleTime: 300_000 });
+  const volcanoes: any[] = (status.data?.data as any)?.volcanoes ?? (status.data?.data as any)?.gunung ?? [];
+  const [pick, setPick] = useState("");
+
+  const latest: Latest[] = useMemo(() => {
+    const raw: any = varLatest.data?.data;
+    const list: any[] = Array.isArray(raw) ? raw : (raw?.data ?? []);
+    return list
+      .map((it) => ({
+        code: it?.gunung_api?.code,
+        nama: it?.gunung_api?.nama,
+        level: typeof it?.gunung_api?.status === "number" ? it.gunung_api.status : null,
+        tanggal: it?.laporan_terakhir?.tanggal || "",
+        rekomendasi: (it?.laporan_terakhir?.rekomendasi || "").trim(),
+        url: it?.url,
+        noticenumber: it?.laporan_terakhir?.noticenumber,
+      }))
+      .filter((x) => x.code && x.nama)
+      .sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
+  }, [varLatest.data]);
+
+  // Level selalu dari status resmi gagal-tertutup (/api/status), bukan dari laporan VAR.
+  const featured = useMemo(() => {
+    const lvl = (code: string) => volcanoes.find((v) => v.code === code)?.level ?? 0;
+    const withRek = latest.filter((x) => x.rekomendasi);
+    return [...withRek].sort((a, b) => lvl(b.code) - lvl(a.code))[0];
+  }, [latest, volcanoes]);
+  const provinceOf = (code: string) => volcanoes.find((v) => v.code === code)?.province || "";
+  const statusOf = (code: string) => volcanoes.find((v) => v.code === code);
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-[#1F1A17]">
-      <header className="sticky top-0 z-30 border-b border-[#EAE7E5]/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-5 py-3 sm:px-8">
-          <a href="#/" className="flex items-center gap-3"><BrandMark /><BrandWordmark /></a>
-          <nav className="hidden items-center gap-7 text-sm font-semibold text-[#5C5551] md:flex">
-            <a className="hover:text-[#D83A2F]" href="#fitur">Fitur</a>
-            <a className="hover:text-[#D83A2F]" href="#alur">Cara Kerja</a>
-            <a className="hover:text-[#D83A2F]" href="#bukti">Bukti Kasus</a>
-            <a className="hover:text-[#D83A2F]" href="#status">Status</a>
-          </nav>
-          <Link to="/app" className="inline-flex items-center gap-2 rounded-xl bg-[#D83A2F] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(216,58,47,.22)] hover:bg-[#B92E25]">
-            Buka Dashboard <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen overflow-x-clip bg-embun text-hutan">
+      <SiteHeader dark />
+      <FrozenBanner />
+      <TimeRail dark />
 
-      <section className="relative overflow-hidden border-b border-[#F0DEDB] bg-[radial-gradient(900px_420px_at_75%_10%,rgba(216,58,47,.12),transparent_60%),linear-gradient(180deg,#FFFFFF_0%,#FFF9F8_100%)]">
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:items-center lg:py-24">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#F2D7D4] bg-[#FDEBE9] px-3 py-1 text-[11px] font-bold tracking-[.14em] text-[#D83A2F]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D83A2F]" /> LENSA MAGMA · HACKATHON 2026
-            </span>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-[-.035em] text-[#1F1A17] sm:text-6xl">
-              Rekomendasi<br />sebagai <span className="text-[#D83A2F]">data.</span>
+      {/* Hero (desain.md §6.1, dengan peta) */}
+      <section className="relative overflow-hidden bg-hutan text-krem">
+        <HeroMap volcanoes={volcanoes} featuredCode={featured?.code} onOpen={(code) => navigate(`/app/gunung/${code}`)} />
+        <div className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(90deg,#0E3B2E_0%,rgba(14,59,46,.9)_28%,rgba(14,59,46,.25)_46%,rgba(14,59,46,0)_60%)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-[linear-gradient(180deg,#0E3B2E,rgba(14,59,46,0))]" />
+        <div className="pointer-events-none relative z-10 mx-auto grid grid-cols-1 min-h-[720px] max-w-[1200px] gap-10 px-5 pb-40 pt-16 md:px-8 lg:grid-cols-[minmax(0,560px)_1fr] lg:pt-20 xl:px-0">
+          <div className="pointer-events-auto max-w-[620px]">
+            <h1 className="font-display text-[48px] font-extrabold leading-[1.04] tracking-[-0.03em] text-krem sm:text-[72px] lg:text-[88px] lg:leading-[92px]">
+              Rekomendasi resmi, mudah diikuti.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-[#5C5551]">
-              Lensa MAGMA mengubah rekomendasi resmi PVMBG dari teks panjang menjadi data yang
-              <span className="font-semibold text-[#1F1A17]"> dilacak perubahannya</span>, <span className="font-semibold text-[#1F1A17]">dicari berdasarkan lokasi</span>, dan <span className="font-semibold text-[#1F1A17]">dibaca sistem lain</span> — tanpa mengubah isi resminya.
+            <p className="mt-6 max-w-[34rem] text-[19px] leading-[30px] text-krem/85">
+              Lensa merangkum rekomendasi gunung api dan kajian gerakan tanah dari MAGMA, tanpa mengubah isinya.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/app" className="inline-flex items-center gap-2 rounded-xl bg-[#D83A2F] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(216,58,47,.22)] hover:bg-[#B92E25]">
-                Buka Dashboard <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/app/peta" className="inline-flex items-center gap-2 rounded-xl border border-[#E2CDCA] bg-white px-5 py-3 text-sm font-semibold text-[#1F1A17] hover:bg-[#FFF7F6]">
-                <MapPinned className="h-4 w-4 text-[#D83A2F]" /> Cek Lokasi Saya
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#6B6560]">
-              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#D83A2F]" />Sumber: MAGMA Indonesia, PVMBG</span>
-              <span>Verbatim, bukan kanal peringatan resmi</span>
-            </div>
+            <Link to={featured ? `/app/jejak?code=${featured.code}` : "/app/jejak"} className="group mt-10 inline-flex items-center gap-5 rounded-full text-[17px] font-semibold text-krem">
+              <span className="grid h-16 w-16 place-items-center rounded-full border-[1.5px] border-krem transition-colors group-hover:bg-krem group-hover:text-hutan">
+                <ArrowRight className="h-6 w-6" />
+              </span>
+              Lihat apa yang berubah
+            </Link>
           </div>
 
-          <div className="relative">
-            <div className="rounded-3xl border border-[#ECDDD9] bg-white p-5 shadow-[0_20px_60px_rgba(31,26,23,.08)]">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] font-bold tracking-[.14em] text-[#D83A2F]">STATUS LIVE</div>
-                  <div className="mt-1 text-lg font-bold text-[#1F1A17]">Gunung Api Indonesia</div>
-                </div>
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">● DATA RESMI</span>
-              </div>
-              <div className="mt-5 grid grid-cols-4 gap-3">
-                {counts.map((c) => (
-                  <div key={c.level} className="rounded-2xl border border-[#EFECEA] bg-[#FCFCFA] p-4 text-center">
-                    <div className="mx-auto mb-2 h-2.5 w-2.5 rounded-full" style={{ background: levelColor(c.level) }} />
-                    <div className="text-2xl font-extrabold text-[#1F1A17]">{status.isLoading ? "…" : c.count}</div>
-                    <div className="mt-1 text-[11px] font-semibold text-[#6B6560]">{levelName(c.level)}</div>
+        </div>
+        <div className="pointer-events-auto absolute bottom-32 left-1/2 z-10 w-full max-w-[1200px] -translate-x-1/2 px-5 md:px-8 xl:px-0">
+          <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-full bg-hutan/85 px-4 py-2 text-[13px] text-krem/85 backdrop-blur">
+            <span className="font-semibold text-krem">{volcanoes.length || "—"} gunung api terpantau</span>
+            {[4, 3, 2, 1].map((l) => (
+              <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-krem/70" style={{ background: levelColor(l) }} />{levelName(l)}</span>
+            ))}
+            <span className="text-krem/60">Warna titik = status resmi MAGMA{status.data?.meta ? `, diambil ${formatWib((status.data.meta as any).diambil || status.data.meta.fetchedAt)} WIB` : ""}. Klik titik untuk detail.</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 1440 48" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12 w-full" aria-hidden="true">
+          <path d="M0 48 L0 30 C240 6 480 40 720 22 S1200 8 1440 26 L1440 48 Z" fill="#F2F5EE" />
+        </svg>
+      </section>
+
+          {/* Kartu kutipan melayang */}
+          <div className="relative z-20 mx-auto -mt-24 grid grid-cols-1 max-w-[1200px] gap-8 px-5 md:px-8 lg:grid-cols-[1fr_760px] lg:items-end xl:px-0">
+            <div className="order-2 pb-2 lg:order-1 lg:pt-36">
+              <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Yang diminta PVMBG saat ini</h2>
+              <p className="mt-3 max-w-[40ch] text-batu">Rekomendasi terbaru dari gunung dengan status tertinggi, dikutip utuh dari laporan MAGMA.</p>
+              {featured ? <Link to={`/app/jejak?code=${featured.code}`} className="mt-5 inline-flex items-center gap-1 font-semibold text-tautan underline underline-offset-4">Apa yang berubah dari rekomendasi {featured.nama}? <ArrowRight className="h-4 w-4" /></Link> : null}
+            </div>
+            <div className="melayang-anim order-1 lg:order-2">
+            {featured ? (
+              <figure className="rounded-[32px] bg-kertas p-7 text-hutan shadow-melayang" data-verbatim="true">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <LevelPill level={statusOf(featured.code)?.level ?? null} text={statusOf(featured.code)?.statusText} />
+                    <span className="font-display text-[22px] font-bold">{featured.nama}</span>
                   </div>
-                ))}
-              </div>
-              <div className="mt-4 rounded-2xl border border-[#F0DEDB] bg-[#FFF9F8] p-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#D83A2F]"><GitCompareArrows className="h-4 w-4" /> Contoh: Jejak Perubahan Rekomendasi</div>
-                <div className="mt-3 space-y-2 text-xs">
-                  <div className="rounded-lg bg-white px-3 py-2 text-[#6B6560]"><span className="mr-2 font-mono text-red-600">−</span>Radius bahaya 3 km dari puncak.</div>
-                  <div className="rounded-lg bg-[#F0FAF5] px-3 py-2 text-[#166534]"><span className="mr-2 font-mono">+</span>Radius bahaya 5 km ke sektor tenggara-barat daya.</div>
                 </div>
-                <div className="mt-2 text-[10px] text-[#8A8480]">*Ilustrasi tampilan diff. Data asli verbatim dari MAGMA PVMBG.</div>
+                <figcaption className="mt-4 text-[14px] font-medium text-lumut">Teks asli PVMBG · Laporan {formatWib(featured.tanggal)} WIB</figcaption>
+                <blockquote className="kutipan-teks mt-3 max-h-[240px] overflow-auto border-l-4 border-lumut pl-4 pr-2" tabIndex={0}>
+                  {featured.rekomendasi}
+                </blockquote>
+                <div className="mt-6 flex items-center justify-between gap-3">
+                  <span className="rounded-full bg-[#E9F0E4] px-3 py-1 text-[13px] font-semibold text-hutan">Laporan {formatDate(featured.tanggal)}</span>
+                  <Link to={featured.noticenumber ? `/app/laporan/${featured.code}/${featured.noticenumber}` : `/app/gunung/${featured.code}`} className="inline-flex items-center gap-1 text-[14px] font-semibold text-tautan underline underline-offset-4">
+                    Baca laporan lengkap <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </figure>
+            ) : (
+              <div className="rounded-[32px] bg-kertas p-7 text-batu shadow-melayang">
+                {varLatest.isLoading ? "Memuat rekomendasi terbaru dari MAGMA…" : "Kami belum bisa menghubungi MAGMA. Kutipan disembunyikan supaya tidak ada informasi lama yang terlihat baru. Coba lagi dalam beberapa menit."}
               </div>
+            )}
+          </div>
+            </div>
+      <main className="mx-auto max-w-[1200px] px-5 md:px-8 xl:px-0">
+        {/* Dua pertanyaan utama */}
+        <section className="py-16">
+          <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Mau cek apa hari ini?</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            <div className="rounded-[20px] border border-garis bg-kertas p-7">
+              <div className="flex items-center gap-3"><Mountain className="h-6 w-6 text-lumut" strokeWidth={1.75} /><h3 className="text-[22px] font-bold leading-[30px]">Rekomendasi gunung api</h3></div>
+              <p className="mt-2 text-batu">Baca rekomendasi terbaru dan lihat apa yang berubah dari versi sebelumnya.</p>
+              <form className="mt-5 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (pick) navigate(`/app/jejak?code=${pick}`); }}>
+                <label className="sr-only" htmlFor="pilih-gunung">Pilih gunung</label>
+                <select id="pilih-gunung" value={pick} onChange={(e) => setPick(e.target.value)} className="min-h-[48px] min-w-0 flex-1 !rounded-[12px] !border-garis !px-4 !text-[16px]">
+                  <option value="">Pilih gunung…</option>
+                  {[...volcanoes].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((v) => <option key={v.code} value={v.code}>{v.name}</option>)}
+                </select>
+                <button className="pill-btn terang" type="submit" disabled={!pick}>Lihat</button>
+              </form>
+            </div>
+            <div className="rounded-[20px] border border-garis bg-kertas p-7">
+              <div className="flex items-center gap-3"><Search className="h-6 w-6 text-lumut" strokeWidth={1.75} /><h3 className="text-[22px] font-bold leading-[30px]">Kajian di sekitar desa</h3></div>
+              <p className="mt-2 text-batu">Cari desa untuk melihat zona resmi, kajian PVMBG terdekat, dan Lembar Desa siap cetak.</p>
+              <DesaSearch />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="status" className="border-b border-[#EAE7E5] bg-white">
-        <div className="mx-auto grid max-w-[1280px] grid-cols-2 gap-6 px-5 py-8 sm:px-8 md:grid-cols-4">
-          {[{v: volcanoes.length || "69+", l:"Gunung api terpantau"}, {v:"Verbatim", l:"Rekomendasi apa adanya"}, {v:"Diff", l:"Jejak perubahan terlacak"}, {v:"Lokal", l:"Cek titik & lembar desa"}].map((s)=> (
-            <div key={s.l}><div className="text-2xl font-extrabold text-[#D83A2F]">{s.v}</div><div className="mt-1 text-sm text-[#6B6560]">{s.l}</div></div>
-          ))}
-        </div>
-      </section>
+        {/* Tile gunung */}
+        <section className="pb-12">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Gunung api dengan laporan terbaru</h2>
+            <Link to="/app/gunung" className="inline-flex items-center gap-1 font-semibold text-tautan underline underline-offset-4">Semua gunung api <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+          <div className="-mx-5 mt-8 flex snap-x gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
+            {(latest.length ? latest.slice(0, 8) : []).map((v) => (
+              <Link key={v.code} to={`/app/gunung/${v.code}`} className="w-[260px] shrink-0 snap-start overflow-hidden rounded-[32px] border border-garis bg-kertas">
+                <div className="relative aspect-[4/3]">
+                  <MountainArt seed={v.code} />
+                  <div className="absolute bottom-3 left-3"><LevelPill level={statusOf(v.code)?.level ?? null} text={statusOf(v.code)?.statusText} /></div>
+                </div>
+                <div className="p-5">
+                  <h3 className="text-[22px] font-bold leading-[30px]">{v.nama}</h3>
+                  <div className="text-[14px] font-medium text-batu">{provinceOf(v.code) || "Indonesia"}</div>
+                  <div className="mt-3 text-[14px] text-batu">Laporan {formatWib(v.tanggal)} WIB</div>
+                </div>
+              </Link>
+            ))}
+            {varLatest.isLoading ? <div className="text-batu">Memuat laporan terbaru…</div> : null}
+            {!varLatest.isLoading && latest.length === 0 ? <div className="rounded-[20px] border border-dashed border-garis bg-kertas p-6 text-batu">Kami belum bisa memuat laporan dari MAGMA saat ini. Coba lagi dalam beberapa menit.</div> : null}
+          </div>
+        </section>
 
-      <section id="fitur" className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8">
-        <div className="max-w-2xl">
-          <span className="text-[11px] font-bold tracking-[.16em] text-[#D83A2F]">FITUR INTI</span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1F1A17]">Dari teks panjang jadi keputusan yang jelas.</h2>
-          <p className="mt-3 leading-7 text-[#6B6560]">Semua status dan rekomendasi tetap verbatim dari PVMBG. Lensa menambah cara baca, lacak, dan cari.</p>
-        </div>
-        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {[
-            { icon: GitCompareArrows, t: "Jejak Rekomendasi", d: "Bandingkan versi rekomendasi dari waktu ke waktu. Lihat apa yang ditambah/dihapus." },
-            { icon: MapPinned, t: "Peta & Cek Titik", d: "Cek posisi terhadap zona resmi/KRB. Hasil menampilkan rujukan sumber resmi." },
-            { icon: FileText, t: "Kajian Sekitar", d: "Temukan kajian dan kasus mirip di sekitar lokasi/desa yang dipilih." },
-            { icon: FileText, t: "Lembar Desa", d: "Ringkasan siap cetak untuk perangkat desa: status, rekomendasi verbatim, sumber, waktu." },
-          ].map((f) => (
-            <div key={f.t} className="rounded-2xl border border-[#EAE7E5] bg-white p-6 shadow-[0_1px_2px_rgba(31,26,23,.04)] hover:border-[#E6D6D3] hover:shadow-[0_8px_24px_rgba(31,26,23,.06)] transition">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#FDEBE9] text-[#D83A2F]"><f.icon className="h-5 w-5" /></div>
-              <h3 className="mt-4 text-base font-bold text-[#1F1A17]">{f.t}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#6B6560]">{f.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+        <ContourDivider />
 
-      <section id="alur" className="border-y border-[#EAE7E5] bg-white">
-        <div className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8">
-          <span className="text-[11px] font-bold tracking-[.16em] text-[#D83A2F]">CARA KERJA</span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1F1A17]">Rantai dampak ke ketangguhan masyarakat</h2>
-          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+        {/* Untuk siapa */}
+        <section id="cara-kerja" className="py-16">
+          <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Dibuat untuk orang yang mengambil keputusan</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
             {[
-              { a:"BPBD / Pemda", b:"Keputusan relokasi ke lahan yang sudah dikaji", icon: ShieldCheck },
-              { a:"Pengelola wisata", b:"SOP memuat larangan PVMBG terbaru", icon: Mountain },
-              { a:"Perangkat desa / Destana", b:"Lembar Desa dibacakan & ditempel", icon: Radio },
+              { icon: Building2, t: "BPBD & pemda", d: "Lihat kajian PVMBG di sekitar lokasi relokasi dan bandingkan dengan zona resmi.", to: "/app/kajian", cta: "Buka peta kajian" },
+              { icon: Mountain, t: "Pengelola pendakian", d: "Lihat kalimat rekomendasi yang berubah, lalu cetak Lembar Perubahan untuk SOP.", to: "/app/jejak", cta: "Lihat perubahan" },
+              { icon: Users, t: "Perangkat desa", d: "Cetak Lembar Desa berisi zona resmi, kajian terdekat, dan kontak BPBD untuk musyawarah.", to: "/app/lembar-desa", cta: "Cetak Lembar Desa" },
             ].map((x) => (
-              <div key={x.a} className="rounded-2xl border border-[#EAE7E5] bg-[#FCFCFA] p-6">
-                <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-[#D83A2F] text-white"><x.icon className="h-5 w-5" /></div><div className="font-bold text-[#1F1A17]">{x.a}</div></div>
-                <div className="mt-4 flex items-center gap-2 text-sm text-[#6B6560]"><ArrowRight className="h-4 w-4 text-[#D83A2F]" />{x.b}</div>
+              <div key={x.t} className="flex flex-col rounded-[20px] border border-garis bg-kertas p-7">
+                <x.icon className="h-6 w-6 text-lumut" strokeWidth={1.75} />
+                <h3 className="mt-4 text-[22px] font-bold leading-[30px]">{x.t}</h3>
+                <p className="mt-2 flex-1 text-batu">{x.d}</p>
+                <Link to={x.to} className="mt-5 inline-flex items-center gap-1 font-semibold text-tautan underline underline-offset-4">{x.cta} <ArrowRight className="h-4 w-4" /></Link>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="bukti" className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8">
-        <span className="text-[11px] font-bold tracking-[.16em] text-[#D83A2F]">BUKTI KASUS</span>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1F1A17]">Kenapa jejak rekomendasi penting</h2>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {[
-            { t:"Marapi 2023", p:"Larangan 3 km tidak masuk SOP pendakian.", s:"Jejak Rekomendasi + Lembar Perubahan + feed.", bad:true },
-            { t:"Raung 2015", p:"Rekomendasi 3 km vs rencana daerah 20 km.", s:"Angka resmi terkini + riwayat perubahan terbaca.", bad:true },
-            { t:"Garut / Cianjur / Bandung Barat", p:"Pemda kehilangan jejak kajian gerakan tanah.", s:"Peta Kajian Sekitar + kasus mirip + Lembar Desa.", bad:false },
-          ].map((c) => (
-            <div key={c.t} className="rounded-2xl border border-[#EAE7E5] bg-white p-6">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#1F1A17]">{c.bad ? <AlertTriangle className="h-4 w-4 text-amber-600" /> : <MapPinned className="h-4 w-4 text-[#D83A2F]" />}{c.t}</div>
-              <p className="mt-3 text-sm leading-6 text-[#6B6560]"><span className="font-semibold text-[#1F1A17]">Masalah:</span> {c.p}</p>
-              <p className="mt-2 text-sm leading-6 text-[#6B6560]"><span className="font-semibold text-[#059669]">Lensa:</span> {c.s}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t border-[#F0DEDB] bg-[linear-gradient(180deg,#FFF7F6_0%,#FFFFFF_100%)]">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-5 py-14 sm:px-8 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#1F1A17]">Baca data resmi. Lacak perubahannya.</h2>
-            <p className="mt-2 text-sm text-[#6B6560]">Bukan kanal peringatan resmi PVMBG. Selalu rujuk magma.esdm.go.id.</p>
+        {/* Pernyataan batas */}
+        <section className="pb-20">
+          <div className="kontur-bg rounded-[32px] bg-hutan px-8 py-14 text-krem sm:px-14">
+            <h2 className="font-display text-[40px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[56px] sm:leading-[60px]">Lensa bukan kanal peringatan.</h2>
+            <p className="mt-5 max-w-[60ch] text-[19px] leading-[30px] text-krem/85">
+              Kami tidak menilai sebuah tempat. Kami mengutip PVMBG apa adanya, menunjukkan kapan teks itu terbit, dan selalu menautkan ke MAGMA sebagai sumbernya.
+            </p>
+            <a href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" className="pill-btn gelap mt-8">Buka MAGMA <ArrowUpRight className="h-4 w-4" /></a>
           </div>
-          <Link to="/app" className="inline-flex items-center gap-2 rounded-xl bg-[#D83A2F] px-5 py-3 text-sm font-semibold text-white hover:bg-[#B92E25]">
-            Masuk ke Dashboard <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <footer className="border-t border-[#EAE7E5] bg-white">
-        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-4 px-5 py-8 text-sm text-[#6B6560] sm:px-8 md:flex-row">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3"><BrandMark className="h-9 w-9" /><span className="font-bold text-[#1F1A17]">LENSA MAGMA</span></div>
-            <p className="max-w-xl text-xs leading-6"><span className="font-semibold text-[#D83A2F]">Sumber: MAGMA Indonesia, PVMBG.</span> Aplikasi ini bukan kanal peringatan resmi PVMBG. Selalu rujuk <a className="underline" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer">magma.esdm.go.id</a>.</p>
-          </div>
-          <div className="text-xs leading-6">Informasi turunan Lensa (ekstraksi, diff, kategori) <br />bukan informasi resmi PVMBG.</div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
