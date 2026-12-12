@@ -255,9 +255,21 @@ Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; tot
   dan diacak jadi 74 pasang, metode disembunyikan dari penilai. Dua penilai mengisi `nilai_1` dan `nilai_2`
   sendiri-sendiri. Presisi@3 menghitung kandidat relevan hanya bila **kedua** penilai setuju. Selang kepercayaan
   bootstrap atas kueri; kesepakatan dilaporkan sebagai kappa Cohen.
-- **Status: BELUM ADA ANGKA PRESISI.** Lembar nilai sudah dibuat (`data/labels/kasus_mirip_lembar.csv`, kunci metode di
-  `kasus_mirip_kunci.json`), tetapi penilaian manusia belum dilakukan dan Lensa tidak menilai dirinya sendiri.
-  Setelah lembar terisi: `python -m gerakantanah.kasus_mirip_eval hitung`.
+- **Hasil (12 Des 2026, dua penilai manusia, masing-masing menilai 74 pasang sendiri-sendiri):**
+
+  | Metode | Presisi@3 | Selang kepercayaan 95% (bootstrap atas 15 kueri) |
+  |---|---|---|
+  | BM25 | 0,689 | 0,556–0,822 |
+  | multilingual-e5-small | 0,756 | 0,600–0,889 |
+
+  - **Kesepakatan dua penilai:** 90,5% pasangan sama; kappa Cohen **0,757** (baik).
+  - **Kedua selang saling tumpang tindih**, jadi kesimpulan yang jujur adalah **kedua metode setara pada 15 kueri**. Selisih
+    0,07 tidak cukup untuk menyebut e5 lebih baik. Jangan menulis "e5 lebih akurat".
+  - Presisi dihitung ketat: kandidat dianggap relevan hanya bila **kedua** penilai memberi 1.
+  - Pada beberapa kueri hasilnya rendah (0,33 berarti satu dari tiga kandidat relevan), baik untuk BM25 maupun e5.
+  - Presisi@3 di sini artinya tiga kajian pertama yang diusulkan; bukan ukuran bahwa rekomendasi kajian lain berlaku
+    di lokasi kueri.
+  - Identitas dua penilai dicatat tim di lembar serah-terima (nama tidak ditulis di repo).
 - **Yang sudah teramati:** kedua metode menghasilkan daftar berbeda (irisan top-3 hanya 16 dari 45), jadi
   perbandingannya bermakna. Pada satu kueri Garut, kandidat teratas kedua metode berasal dari Cianjur dan Brebes dan
   mencampur jenis rayapan dengan longsoran, sehingga penilaian manusia memang perlu.
@@ -307,8 +319,18 @@ Seluruh 214 kajian ditarik pada 11 Des 2026 (15 halaman daftar + 214 detail; tot
   aturan dijalankan), jadi uji ini tidak "buta" terhadap penulisnya; yang terjaga adalah urutan (label lebih dulu,
   aturan kemudian), penyetelan hanya di set pengembangan, dan hash set uji. Beberapa label subjektif (misalnya apakah
   "penutupan retakan" masuk perkuatan lereng atau drainase).
-- **Kappa belum ada.** Lembar label ganda 45 butir sudah dibuat (`data/labels/butir_lembar_ganda.csv`, tanpa label Claude).
-  Setelah penilai kedua (D2) mengisi kolom `kategori`: `python -m gerakantanah.evaluate_butir kappa`.
+- **Kappa (12 Des 2026):** penilai kedua manusia menandai 45 butir tanpa melihat label AI. Atas 450 keputusan biner
+  (45 butir × 10 kategori): kesepakatan **98,4%**, kappa Cohen **0,921** (sangat baik). Selisih hanya 7 keputusan.
+  - **Selisih menumpuk di kategori yang memang lemah:** `drainase_air` 3 (AI menandai, manusia tidak), `kelayakan_lahan`
+    2 (AI menandai, manusia tidak), `larangan_membangun` 1 dan `sosialisasi_rambu` 1 (manusia menandai, AI tidak). Ini
+    searah dengan temuan uji beku di atas: aturan cenderung melebih-lebihkan drainase_air dan kelayakan_lahan.
+  - **Cara membaca kappa ini dengan hati-hati:** sebagian besar keputusan adalah "tidak termasuk kategori" (hanya 51 dari
+    450 keputusan bernilai ya menurut AI, 48 menurut manusia; sekitar satu kategori per butir), sehingga kesepakatan dan
+    kappa atas keputusan biner cenderung terdongkrak. Ukuran yang lebih keras: dari 53 keputusan "ya" yang ditandai
+    salah satu pihak, 46 ditandai keduanya. Angka ini **bukan** kesepakatan atas "kategori utama" per butir. Hanya 45
+    butir yang dinilai ulang (dari 110 butir uji).
+  - **Penilai kedua satu orang.** Lembarnya tidak memuat label AI, tetapi penilai mengikuti definisi kategori yang ditulis dari
+    kebiasaan pelabelan AI. Kategori tetap diperlakukan sebagai perkiraan otomatis berlabel.
 
 ## 9d. Data OpenStreetMap nyata untuk fasilitas (P10, P11)
 

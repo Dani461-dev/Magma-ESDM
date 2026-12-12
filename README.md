@@ -29,9 +29,9 @@ Pengguna utama Lensa adalah staf BPBD kabupaten. Pengguna kedua adalah perangkat
 | **Jejak Rekomendasi tujuh gunung** | Riwayat versi rekomendasi dan perubahan jarak/arah/sungai untuk Semeru, Merapi, Marapi, Awu, Ili Lewotolok, Guntur, dan Papandayan, dengan batas arsip yang selalu terlihat | Data dan ringkasan selesai · halaman oleh D |
 | **Cek titik** | Satu koordinat dicek terhadap peta resmi PVMBG (Zona Kerentanan Gerakan Tanah, KRB Gunung Api, Zona Rekomendasi), dengan atribut ditampilkan apa adanya | Selesai (modul); sudah menyertakan rekomendasi gunung dalam 50 km, menunggu disambungkan oleh A |
 | **Kajian gerakan tanah** | 214 kajian PVMBG: wilayah dinormalisasi, tanda lahan relokasi, kajian terdekat dari satu titik, zona resmi (ZKGT + prakiraan bulan berjalan), dan sebaran per kabupaten | Data dan fungsi selesai (B) · endpoint oleh A |
-| **Kasus mirip** | Tiga kajian dari kabupaten lain dengan kejadian serupa, rekomendasi PVMBG apa adanya (BM25 vs e5) | Kode selesai · presisi@3 menunggu penilai manusia (B) |
+| **Kasus mirip** | Tiga kajian dari kabupaten lain dengan kejadian serupa, rekomendasi PVMBG apa adanya (BM25 vs e5) | Kode selesai · presisi@3 diukur dua penilai: BM25 0,69 dan e5 0,76 pada 15 kueri, selang tumpang tindih sehingga setara |
 | **Gazetir desa** | Pencarian desa dengan kode wilayah Kemendagri (83.762 desa) | Nama dan kode selesai · titik acuan 255 dari 442 desa Garut dari OpenStreetMap (B) |
-| **Kategori tindakan** | Jenis tindakan yang paling sering diminta PVMBG per kabupaten, dihitung per butir rekomendasi (x dari N), berlabel kategori bantu | Kode dan uji selesai · label ganda (kappa) menunggu penilai kedua (B, D2) |
+| **Kategori tindakan** | Jenis tindakan yang paling sering diminta PVMBG per kabupaten, dihitung per butir rekomendasi (x dari N), berlabel kategori bantu | Kode dan uji selesai · label ganda 45 butir: kappa 0,92 atas keputusan biner (lihat batasan di docs/EVALUATION.md §9c) |
 | **Status resmi + uji kesesuaian** | Satu fungsi status yang selalu sama dengan MAGMA, gagal-tertutup | Dikerjakan A |
 | **Halaman web, lembar cetak** | FastAPI + Jinja2 | Dikerjakan D |
 
