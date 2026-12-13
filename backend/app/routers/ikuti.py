@@ -44,7 +44,7 @@ def _desa_keluar(desa: dict[str, Any], cara: str, jarak: float | None = None) ->
 @router.post("/ikuti/cocokkan")
 async def cocokkan_desa(body: CocokkanIn) -> dict[str, Any]:
     """Cari kode desa untuk titik Lembar Desa: nama+kabupaten dulu, lalu desa terdekat ≤ 3 km."""
-    nama = (body.nama or "").strip()
+    nama = re.sub(r"\s*\([^)]*\)\s*$", "", (body.nama or "").strip())  # buang "(titik perkiraan)"
     for awalan in ("Desa ", "Kelurahan "):
         nama = nama.removeprefix(awalan)
     if nama and body.kabupaten:

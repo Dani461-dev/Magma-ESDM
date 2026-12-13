@@ -1,17 +1,30 @@
 import { QrKode } from "../components/QrKode";
 import { BagikanWhatsApp, PENUTUP_PESAN } from "../components/BagikanWhatsApp";
 import { IkutiTempat } from "../components/IkutiTempat";
+import { IsiTempatSaya } from "./TempatSaya";
+import { bacaTempat } from "../lib/ikuti";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Printer, MapPinned, Crosshair, FileText, History, AlertTriangle, Phone, ExternalLink, Download, Search } from "lucide-react";
+import { Bell, Printer, MapPinned, Crosshair, FileText, History, AlertTriangle, Phone, ExternalLink, Download, Search } from "lucide-react";
 import { api } from "../lib/api";
 import { PilihWilayah, type TitikWilayah } from "../components/PilihWilayah";
 import { formatDate, formatWib } from "../lib/format";
 import { DataMeta } from "../components/Compliance";
 import { PageHeader, Card, CardBody, Badge, Empty, Loading, ErrorBox } from "../components/ui";
 
-type Tab = "titik" | "perubahan";
+type Tab = "titik" | "perubahan" | "diikuti";
+
+/** Titik terakhir disimpan per tab browser, supaya muat ulang halaman tidak menghapus lembar. Titik dari GPS tidak disimpan. */
+const KUNCI_SESI = "lensa-lembar-terakhir";
+type SesiLembar = { lat: string; lon: string; nama: string; kabupaten: string };
+function bacaSesi(): SesiLembar | null {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(KUNCI_SESI) || "null");
+    if (x && Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lon))) return x;
+  } catch { /* abaikan */ }
+  return null;
+}
 
 /** Alamat halaman ini sendiri, untuk QR: selalu benar di domain mana pun aplikasi dibuka. */
 const alamatApp = typeof window !== "undefined" ? window.location.origin + window.location.pathname : "";
@@ -30,15 +43,23 @@ export function LembarDesa() {
   const volcanoes: any[] = (statusList.data?.data as any)?.volcanoes ?? (statusList.data?.data as any)?.gunung ?? [];
 
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(params.get("tab") === "perubahan" ? "perubahan" : "titik");
+  const [sesi] = useState<SesiLembar | null>(() => (params.get("lat") || params.get("code") ? null : bacaSesi()));
+  const [tab, setTab] = useState<Tab>(params.get("tab") === "perubahan" ? "perubahan" : params.get("tab") === "diikuti" ? "diikuti" : "titik");
+  const [jumlahIkut, setJumlahIkut] = useState(() => bacaTempat().length);
+  useEffect(() => {
+    const segarkan = () => setJumlahIkut(bacaTempat().length);
+    window.addEventListener("lensa-tempat-berubah", segarkan);
+    return () => window.removeEventListener("lensa-tempat-berubah", segarkan);
+  }, []);
   const [code, setCode] = useState(params.get("code") || "");
-  const [nama, setNama] = useState(params.get("nama") || "");
-  const [kabupaten, setKabupaten] = useState(params.get("kabupaten") || "");
-  const [lat, setLat] = useState(params.get("lat") || "");
-  const [lon, setLon] = useState(params.get("lon") || "");
+  const [nama, setNama] = useState(params.get("nama") || sesi?.nama || "");
+  const [kabupaten, setKabupaten] = useState(params.get("kabupaten") || sesi?.kabupaten || "");
+  const [lat, setLat] = useState(params.get("lat") || sesi?.lat || "");
+  const [lon, setLon] = useState(params.get("lon") || sesi?.lon || "");
   const [radiusKajian, setRadiusKajian] = useState(10);
   const [radiusFasilitas, setRadiusFasilitas] = useState(5);
   const [point, setPoint] = useState<PointInput | null>(() => {
+    if (sesi) return { lat: Number(sesi.lat), lon: Number(sesi.lon), nama: sesi.nama || "Titik dipilih", kabupaten: sesi.kabupaten, radiusKajian: 10, radiusFasilitas: 5 };
     const pLat = Number(params.get("lat")); const pLon = Number(params.get("lon"));
     if (!params.get("lat") || !params.get("lon") || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return null;
     return { lat: pLat, lon: pLon, nama: params.get("nama") || "Titik dipilih", kabupaten: params.get("kabupaten") || "", radiusKajian: 10, radiusFasilitas: 5 };
@@ -48,9 +69,14 @@ export function LembarDesa() {
   const [cariQ, setCariQ] = useState("");
   const hasilDesa = useQuery({ queryKey: ["desa", cariQ], queryFn: () => api.desa(cariQ), enabled: cariQ.length >= 3, retry: false });
   const barisDesa: any[] = (hasilDesa.data?.data as any)?.hasil ?? [];
-  const [kabTouched, setKabTouched] = useState(Boolean(params.get("kabupaten")));
+  const [kabTouched, setKabTouched] = useState(Boolean(params.get("kabupaten") || sesi?.kabupaten));
   // Titik dari GPS: tautan yang dibagikan memuat lokasi pengguna, jadi diberi tahu sebelum dibagikan.
   const [dariGps, setDariGps] = useState(false);
+
+  useEffect(() => {
+    if (!point || dariGps) return;
+    try { sessionStorage.setItem(KUNCI_SESI, JSON.stringify({ lat: String(point.lat), lon: String(point.lon), nama: point.nama, kabupaten: point.kabupaten })); } catch { /* penyimpanan penuh atau dimatikan */ }
+  }, [point, dariGps]);
 
   const selected = useMemo(() => volcanoes.find((v) => v.code === code), [volcanoes, code]);
   const nLat = Number(lat);
@@ -215,9 +241,11 @@ export function LembarDesa() {
         {([
           ["titik", "Lembar Titik", MapPinned],
           ["perubahan", "Lembar Perubahan", History],
+          ["diikuti", "Desa yang Saya Ikuti", Bell],
         ] as const).map(([id, label, Icon]) => (
           <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(15,23,42,.2)]" : "text-muted hover:bg-[#EFF6FF] hover:text-ink"}`}>
             <Icon className="h-4 w-4" />{label}
+            {id === "diikuti" && jumlahIkut > 0 ? <span className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${tab === id ? "bg-white text-primary" : "bg-[#FF7A1A] text-tinta"}`}>{jumlahIkut}</span> : null}
           </button>
         ))}
       </div>
@@ -314,15 +342,18 @@ export function LembarDesa() {
           ) : lembar.isLoading ? <Loading label="Menyusun lembar…" /> : lembar.isError ? <ErrorBox error={lembar.error} /> : d ? (
             <div className="space-y-4">
               {lembar.data?.meta ? <DataMeta meta={lembar.data.meta as any} /> : null}
-              <IkutiTempat lat={Number(d.lat)} lon={Number(d.lon)} nama={d.nama || point.nama} kabupaten={kabupaten} />
-              <BagikanWhatsApp
-                pesan={[
-                  `Lembar Desa ${d.nama || "titik terpilih"}${kabupaten ? ` (${kabupaten})` : ""} dari Lensa MAGMA: zona resmi PVMBG di titik desa, rekomendasi gunung api terdekat, kajian gerakan tanah, dan fasilitas penting. Bisa dicetak untuk balai desa.`,
-                  `${alamatApp}#/app/lembar-desa?${new URLSearchParams({ lat: String(d.lat), lon: String(d.lon), nama: d.nama || "", kabupaten: kabupaten || "" })}`,
-                  PENUTUP_PESAN,
-                ].join("\n\n")}
-                catatan={dariGps ? "Tautan ini memuat titik lokasi Anda saat ini. Bagikan hanya kalau Anda setuju lokasi itu diketahui penerima." : undefined}
-              />
+              <div className="grid gap-3 md:grid-cols-2">
+                <IkutiTempat sorot lat={Number(d.lat)} lon={Number(d.lon)} nama={d.nama || point.nama} kabupaten={kabupaten} />
+                <BagikanWhatsApp
+                  sorot
+                  pesan={[
+                    `Lembar Desa ${d.nama || "titik terpilih"}${kabupaten ? ` (${kabupaten})` : ""} dari Lensa MAGMA: zona resmi PVMBG di titik desa, rekomendasi gunung api terdekat, kajian gerakan tanah, dan fasilitas penting. Bisa dicetak untuk balai desa.`,
+                    `${alamatApp}#/app/lembar-desa?${new URLSearchParams({ lat: String(d.lat), lon: String(d.lon), nama: d.nama || "", kabupaten: kabupaten || "" })}`,
+                    PENUTUP_PESAN,
+                  ].join("\n\n")}
+                  catatan={dariGps ? "Tautan ini memuat titik lokasi Anda saat ini. Bagikan hanya kalau Anda setuju lokasi itu diketahui penerima." : undefined}
+                />
+              </div>
 
               <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,.04)] print:border-[#999] print:shadow-none">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-4">
@@ -467,6 +498,8 @@ export function LembarDesa() {
             </div>
           ) : null}
         </>
+      ) : tab === "diikuti" ? (
+        <IsiTempatSaya />
       ) : (
         <>
           <Card className="print:hidden">

@@ -13,8 +13,8 @@ const NAV: NavItem[] = [
   { to: "/app/lembar-desa", label: "Lembar Cetak" },
   { to: "/app/jejak", label: "Apa yang Berubah" },
   { to: "/app/cek-sop", label: "Cek SOP" },
+  { to: "/app/ikuti", label: "Tempat Saya" },
   { to: "/app", label: "Ringkasan", end: true },
-  { to: "/app/ikuti", label: "Tempat yang Saya Ikuti", menuSaja: true },
   { to: "/app/peta", label: "Peta & Cek Titik", menuSaja: true },
   { to: "/app/laporan", label: "Laporan Harian", menuSaja: true },
   { to: "/app/gerakan-tanah", label: "Laporan Gerakan Tanah", menuSaja: true },
@@ -135,7 +135,7 @@ export function SiteHeader({ nav = NAV }: { nav?: NavItem[]; dark?: boolean }) {
     <header className="sticky top-4 z-40 mt-4 px-4 print:hidden md:px-8">
       <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-3">
         <LogoPill />
-        <nav className="kaca hidden h-[52px] items-center gap-1 rounded-full p-1.5 xl:flex" aria-label="Navigasi utama">
+        <nav className="kaca hidden h-[52px] items-center gap-1 rounded-full p-1.5 min-[1400px]:flex" aria-label="Navigasi utama">
           {nav.filter((n) => !n.menuSaja).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(
               "inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors",
@@ -150,13 +150,13 @@ export function SiteHeader({ nav = NAV }: { nav?: NavItem[]; dark?: boolean }) {
           <Link to="/app/lembar-desa" className="btn-utama !hidden whitespace-nowrap !pr-2 sm:!inline-flex">
             Cek Desa Saya <span className="panah-cta"><ArrowRight className="h-4 w-4" /></span>
           </Link>
-          <button type="button" className="kaca grid h-[52px] w-[52px] place-items-center rounded-full text-tinta xl:hidden" onClick={() => setOpen((v) => !v)} aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open}>
+          <button type="button" className="kaca grid h-[52px] w-[52px] place-items-center rounded-full text-tinta min-[1400px]:hidden" onClick={() => setOpen((v) => !v)} aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
       {open ? (
-        <nav className="kaca mx-auto mt-2 max-w-[1240px] rounded-[24px] p-2 xl:hidden" onClick={() => setOpen(false)} aria-label="Navigasi utama">
+        <nav className="kaca mx-auto mt-2 max-w-[1240px] rounded-[24px] p-2 min-[1400px]:hidden" onClick={() => setOpen(false)} aria-label="Navigasi utama">
           {[...nav, ...(nav === NAV ? [] : NAV.filter((n) => !nav.some((m) => m.to === n.to)))].map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn("block rounded-[16px] px-4 py-3 text-[15px] font-semibold", isActive ? "bg-kartu text-hijau-tua" : "text-tinta")}>{n.label}</NavLink>
           ))}

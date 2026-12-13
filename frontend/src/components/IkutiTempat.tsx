@@ -9,7 +9,7 @@ import { formatDate } from "../lib/format";
  * Tombol "Ikuti tempat ini" dan tanda "Ditinjau BPBD" di Lembar Desa.
  * Titik dicocokkan ke kode desa; koordinat tidak disimpan di server.
  */
-export function IkutiTempat({ lat, lon, nama, kabupaten }: { lat: number; lon: number; nama?: string; kabupaten?: string }) {
+export function IkutiTempat({ lat, lon, nama, kabupaten, sorot }: { lat: number; lon: number; nama?: string; kabupaten?: string; sorot?: boolean }) {
   const cocok = useQuery({
     queryKey: ["ikuti-cocokkan", lat, lon, nama, kabupaten],
     queryFn: () => cocokkanDesa({ lat, lon, nama, kabupaten }),
@@ -37,7 +37,14 @@ export function IkutiTempat({ lat, lon, nama, kabupaten }: { lat: number; lon: n
     return () => window.removeEventListener("lensa-tempat-berubah", cek);
   }, [desa]);
 
-  if (cocok.isLoading || cocok.isError || !desa) return null;
+  if (cocok.isLoading) return null;
+  if (cocok.isError || !desa) {
+    return (
+      <p className="rounded-xl bg-embun px-4 py-3 text-[13px] leading-5 text-tinta-2 print:hidden">
+        Tempat ini belum bisa diikuti karena titiknya belum cocok dengan satu desa di data Lensa. Pilih desa lewat menu provinsi, kabupaten, kecamatan, desa, lalu coba lagi.
+      </p>
+    );
+  }
 
   const simpan = async () => {
     setGalat(null);
@@ -58,7 +65,8 @@ export function IkutiTempat({ lat, lon, nama, kabupaten }: { lat: number; lon: n
   };
 
   return (
-    <div className="space-y-2 print:hidden">
+    <div className={sorot ? "h-full space-y-2 rounded-2xl border border-[#FDBA74] bg-[#FFF7ED] p-4 print:hidden" : "space-y-2 print:hidden"}>
+      {sorot ? <div className="text-[15px] font-extrabold text-tinta">Dapatkan kabar untuk desa ini</div> : null}
       {status ? (
         <div className="inline-flex items-center gap-2 rounded-xl border border-[#BFD3E8] bg-[#EEF4FB] px-3 py-2 text-[14px] text-tinta">
           <BadgeCheck className="h-4 w-4 text-primary" />
@@ -79,8 +87,10 @@ export function IkutiTempat({ lat, lon, nama, kabupaten }: { lat: number; lon: n
             <button type="button" className="btn-kedua" onClick={() => setBuka(false)}>Batal</button>
           </form>
         ) : (
-          <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF3F8]" onClick={() => setBuka(true)}>
-            <BellPlus className="h-4 w-4 text-primary" />Ikuti tempat ini
+          <button type="button" className={sorot
+            ? "inline-flex items-center gap-2 rounded-xl bg-[#FF7A1A] px-5 py-3 text-sm font-bold text-tinta shadow-[0_10px_20px_-10px_rgba(255,122,26,.8)] hover:bg-[#F06A0A]"
+            : "inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF3F8]"} onClick={() => setBuka(true)}>
+            <BellPlus className={sorot ? "h-4 w-4" : "h-4 w-4 text-primary"} />Ikuti tempat ini
           </button>
         )}
         {!diikuti ? (

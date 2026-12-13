@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { Crosshair } from "lucide-react";
 import { wmsUrl } from "../lib/api";
 import { formatWib } from "../lib/format";
+import { IkutiTempat } from "./IkutiTempat";
 import { PilihWilayah, type TitikWilayah } from "./PilihWilayah";
 
 export type ZonaLayer = { id: string; label: string };
@@ -56,6 +57,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
   const [point, setPoint] = useState<[number, number] | null>(null);
   const [zoomTitik, setZoomTitik] = useState(0);
   const [catatanWilayah, setCatatanWilayah] = useState<string | null>(null);
+  const [ikut, setIkut] = useState<{ lat: number; lon: number; nama?: string; kabupaten?: string } | null>(null);
   const mut = useMutation({ mutationFn: ({ la, lo }: { la: number; lo: number }) => fetcher(la, lo) });
 
   const run = (la: number, lo: number) => {
@@ -71,6 +73,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
     setLat(String(t.lat)); setLon(String(t.lon));
     setZoomTitik(t.tingkat === "desa" ? 14 : t.tingkat === "kecamatan" ? 12 : 10);
     run(t.lat, t.lon);
+    setIkut(t.tingkat === "desa" ? { lat: t.lat, lon: t.lon, nama: t.desa, kabupaten: t.kabupaten } : null);
     setCatatanWilayah(`${[t.desa, t.kecamatan && t.kecamatan !== t.desa ? t.kecamatan : "", t.kabupaten].filter(Boolean).join(", ")}. ${t.catatan}`);
   };
 
@@ -93,7 +96,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
         <div className="relative overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)]">
           <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className="h-[420px] w-full">
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
-            <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); setZoomTitik(0); setCatatanWilayah(null); run(a, b); }} />
+            <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); setZoomTitik(0); setCatatanWilayah(null); setIkut({ lat: a, lon: b }); run(a, b); }} />
             <TerbangKe point={point} zoom={zoomTitik} />
             {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#0F172A", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}
           </MapContainer>
@@ -124,6 +127,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
         </div>
         <p className="mt-3 text-[13px] text-batu">Atau klik langsung di peta untuk memilih titik rumah Anda.</p>
         {catatanWilayah ? <div className="mt-3 rounded-[12px] bg-embun p-3 text-[13px] leading-5 text-tinta-2">{catatanWilayah}</div> : null}
+        {ikut ? <div className="mt-3"><IkutiTempat sorot lat={ikut.lat} lon={ikut.lon} nama={ikut.nama} kabupaten={ikut.kabupaten} /></div> : null}
         <details className="mt-3 text-[13px]">
           <summary className="cursor-pointer py-2.5 text-batu">Punya koordinat? Masukkan manual</summary>
           <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); setZoomTitik(0); setCatatanWilayah(null); run(Number(lat), Number(lon)); }}>

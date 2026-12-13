@@ -84,3 +84,14 @@ def test_batas_per_menit_hanya_untuk_pencarian_luar(client, monkeypatch):
     assert client.get("/api/wilayah/titik", params={"kode": LUMAJANG}).status_code == 200
     assert client.get("/api/wilayah/titik", params={"kode": LUMAJANG}).status_code == 200
     assert client.get("/api/wilayah/titik", params={"kode": LUMAJANG}).status_code == 429
+
+
+def test_cocokkan_abaikan_keterangan_titik_perkiraan(client):
+    """Nama "Desa X (titik perkiraan)" dari pencarian OSM tetap cocok ke desa X."""
+    from app.routers import ikuti
+
+    app = FastAPI()
+    app.include_router(ikuti.router)
+    with TestClient(app) as c:
+        r = c.post("/api/ikuti/cocokkan", json={"nama": "Desa Candipuro (titik perkiraan)", "kabupaten": "Kabupaten Lumajang"})
+    assert r.json()["data"]["desa"]["kode"] == LUMAJANG

@@ -23,7 +23,7 @@ function tautanLembar(t: TempatDiikuti) {
   return `/app/lembar-desa?${p}`;
 }
 
-export function TempatSaya() {
+export function IsiTempatSaya() {
   const qc = useQueryClient();
   const [tempat, setTempat] = useState<TempatDiikuti[]>(bacaTempat);
   const [push, setPush] = useState<StatusPush | null>(null);
@@ -69,12 +69,6 @@ export function TempatSaya() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        eyebrow="Ikuti tempat"
-        title="Tempat yang Saya Ikuti"
-        description={`Ikuti hingga ${MAKS_TEMPAT} tempat yang Anda pedulikan: rumah, tempat kerja, kampung halaman, sekolah anak. Anda diberi tahu hanya setelah petugas BPBD meninjau Lembar Desa tempat itu, tidak otomatis dari data PVMBG.`}
-      />
-
       <Card><CardBody className="space-y-3">
         <SectionTitle title="Notifikasi" sub="Hanya untuk tempat di daftar ini" />
         <p className="text-[15px] text-tinta-2">{push ? PESAN_PUSH[push] : "Memeriksa dukungan notifikasi…"}</p>
@@ -150,6 +144,19 @@ export function TempatSaya() {
             </ul>
           )}
       </CardBody></Card>
+    </div>
+  );
+}
+
+export function TempatSaya() {
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Ikuti tempat"
+        title="Tempat yang Saya Ikuti"
+        description={`Ikuti hingga ${MAKS_TEMPAT} tempat yang Anda pedulikan: rumah, tempat kerja, kampung halaman, sekolah anak. Anda diberi tahu hanya setelah petugas BPBD meninjau Lembar Desa tempat itu, tidak otomatis dari data PVMBG.`}
+      />
+      <IsiTempatSaya />
     </div>
   );
 }
