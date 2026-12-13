@@ -1,7 +1,8 @@
-httpx==0.28.1
-python-dotenv==1.2.3
+httpx==0.29.0
+python-dotenv==1.2.4
 defusedxml==0.7.1
-fastapi==0.115.6
-uvicorn==0.34.0
-pydantic==2.10.6
+fastapi==0.168.0
+starlette==1.10.0
+uvicorn==0.56.0
+pydantic==2.14.4
 numpy==2.0.2

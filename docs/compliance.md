@@ -39,6 +39,6 @@ Diperiksa terhadap aturan MAGMA API Hackathon 2026.
 
 ## Repositori
 - [x] Git digunakan; commit sah mulai 6 Desember.
-- [ ] Jalankan `npm audit` / `pip audit` final sebelum submit.
+- [x] `npm audit` / `pip-audit` final dijalankan 13 Des 2026: hasil di `docs/AUDIT_DEPENDENSI.md`.
 - [ ] Pastikan tidak ada secret di riwayat commit (`gitleaks` / cek manual).
 - [ ] Sertakan video demonstrasi singkat.
