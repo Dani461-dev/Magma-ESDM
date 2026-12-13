@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config
 from .gateway import GatewayError, gateway
 from .scheduler import scheduler
-from .services import impor_snapshot
+from .services import arsip_respons, impor_snapshot
 from .routers import (
     admin,
     areas,
@@ -44,6 +44,8 @@ from .routers import (
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # Isi tabel kajian/desa/fasilitas yang masih kosong dari arsip tim data.
+    await asyncio.to_thread(arsip_respons.muat)
+    await asyncio.to_thread(arsip_respons.bongkar_data_arsip)
     await asyncio.to_thread(impor_snapshot.impor)
     scheduler.start()
     yield

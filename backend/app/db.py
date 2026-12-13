@@ -261,6 +261,26 @@ def save_response(endpoint: str, params: str, raw: str, status: int = 200) -> No
         conn.commit()
 
 
+def seed_responses(rows: list[list[Any]]) -> int:
+    """Masukkan respons arsip (endpoint, params, fetched_at, raw) yang belum ada. Mengembalikan jumlah baru."""
+    baru = 0
+    with _lock:
+        conn = _connection()
+        for endpoint, params, fetched_at, raw in rows:
+            ada = conn.execute(
+                "SELECT 1 FROM responses WHERE endpoint = ? AND params = ? LIMIT 1", (endpoint, params)
+            ).fetchone()
+            if ada:
+                continue
+            conn.execute(
+                "INSERT INTO responses(endpoint, params, fetched_at, status, raw) VALUES (?,?,?,?,?)",
+                (endpoint, params, fetched_at, 200, raw),
+            )
+            baru += 1
+        conn.commit()
+    return baru
+
+
 def latest_response(endpoint: str, params: str) -> dict[str, Any] | None:
     with _lock:
         row = _connection().execute(

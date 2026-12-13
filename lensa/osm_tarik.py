@@ -23,7 +23,7 @@ UA = "lensa-magma-hackathon/1.0 (data fasilitas sekali tarik)"
 
 # Di OSM, `name` relasi kabupaten sering tanpa kata "Kabupaten" (Garut = "Garut"; "Kabupaten Garut" ada di
 # official_name), sehingga pencarian berdasarkan nama menghasilkan 0 elemen. Id relasi dipakai bila diketahui.
-RELASI_KABUPATEN = {"Kabupaten Garut": 14925429}
+RELASI_KABUPATEN = {"Kabupaten Garut": 14925429, "Kabupaten Sidoarjo": 9677345, "Kabupaten Lumajang": 9674157}
 
 
 def query(nama_kab: str) -> str:
