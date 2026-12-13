@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ArrowRight, Clock, Code2, Menu, Rss, Search, X } from "lucide-react";
+import { ArrowRight, Clock, Code2, Menu, Pause, Play, Rss, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../lib/format";
 import { useQuery } from "@tanstack/react-query";
@@ -167,9 +167,10 @@ export function SiteHeader({ nav = NAV }: { nav?: NavItem[]; dark?: boolean }) {
   );
 }
 
-/** Banner data beku (desain.md v2 §5.11): pill lebar di bawah menu bar. */
+/** Banner data beku/usang: strip tipis selebar layar di paling atas, teks bergeser pelan (dapat dijeda). */
 export function FrozenBanner() {
   const { mode, fetchedAt } = useDataMode();
+  const [jeda, setJeda] = useState(false);
   if (!mode) return null;
   const tanggal = fetchedAt ? fetchedAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) : "";
   const text = mode === "beku"
@@ -177,11 +178,27 @@ export function FrozenBanner() {
     : mode === "cache" && fetchedAt
       ? `Peringatan: data berhenti diperbarui pada ${tanggal}, pukul ${clock(fetchedAt)} WIB. Status di bawah bisa sudah berubah; jangan dipakai untuk keputusan darurat. Cek MAGMA untuk informasi terkini.`
       : "Kami belum bisa memuat status terbaru dan belum ada data tersimpan. Lihat MAGMA.";
+  // Beku (arsip yang memang diharapkan) oranye tua; data usang atau tidak ada data merah. Kontras teks putih >= 6:1.
+  const warna = mode === "beku" ? "bg-[#9A3412]" : "bg-[#B91C1C]";
+  const butir = (sembunyi: boolean) => (
+    <span className="inline-block px-10" aria-hidden={sembunyi || undefined}>
+      {text}{" "}
+      <a className="font-semibold underline underline-offset-4" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" tabIndex={sembunyi ? -1 : undefined}>magma.esdm.go.id</a>
+    </span>
+  );
   return (
-    <div className="mx-auto mt-4 max-w-[1240px] px-4 print:hidden md:px-8 xl:px-0" role="status">
-      <div className="flex items-start gap-3 rounded-[24px] border border-[#FED7AA] bg-beku px-5 py-3 text-[14px] text-tinta sm:rounded-full">
-        <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>{text} <a className="font-semibold text-hijau-tua underline underline-offset-4" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer">magma.esdm.go.id</a></span>
+    <div className={cn("w-full text-white print:hidden", warna)} role="status">
+      <div className="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-2 text-[14px] leading-[22px] md:px-8">
+        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="marquee min-w-0 flex-1">
+          <div className="marquee-isi" data-jeda={jeda} style={{ ["--durasi" as string]: `${Math.max(24, Math.round(text.length * 0.2))}s` }}>
+            {butir(false)}
+            <span className="marquee-salinan">{butir(true)}</span>
+          </div>
+        </div>
+        <button type="button" onClick={() => setJeda((v) => !v)} className="marquee-tombol grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/50 hover:bg-white/15" aria-label={jeda ? "Jalankan teks berjalan" : "Jeda teks berjalan"}>
+          {jeda ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+        </button>
       </div>
     </div>
   );
@@ -248,8 +265,8 @@ export function AppLayout() {
       >
         Langsung ke isi halaman
       </a>
-      <SiteHeader />
       <FrozenBanner />
+      <SiteHeader />
       <main id="konten" tabIndex={-1} className="flex-1 px-4 py-8 outline-none md:px-8">
         <div className="mx-auto max-w-[1240px]">
           <Outlet />
