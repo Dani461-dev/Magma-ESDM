@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MapPinned, Crosshair, Info, RefreshCw, Layers, Hospital, AlertTriangle, ExternalLink } from "lucide-react";
+import { Crosshair, Info, RefreshCw, Layers, Hospital, AlertTriangle, ExternalLink, MapPinned, Navigation, X } from "lucide-react";
 import { api, WMS_LAYERS, wmsUrl, fotoProxy } from "../lib/api";
 import { DataMeta, StaleBanner } from "../components/Compliance";
-import { RiskMap, type FacilityVisibility, type MapPoint } from "../components/RiskMap";
-import { ErrorBox, Loading, PageHeader, Card, CardBody, SectionTitle, Badge } from "../components/ui";
+import { RiskMap, type FacilityVisibility, type MapPoint, type TargetTerbang } from "../components/RiskMap";
+import { ErrorBox, Loading, PageHeader, Card, CardBody , SectionTitle } from "../components/ui";
 import { levelColor, levelName } from "../lib/format";
 import { FACILITY_META, toFacilityPoints, type FacilityCategory } from "../lib/facilities";
 
@@ -26,17 +26,53 @@ function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number) {
 
 type HospitalItem = { id: string; name: string; lat: number; lon: number; distanceKm: number; kind: string };
 
+const ATTR_LABEL: Record<string, string> = {
+  namobj: "Nama objek",
+  rekom: "Rekomendasi pada peta",
+  radum: "Radius (m)",
+  thnrek: "Tahun rekomendasi",
+  remark: "Keterangan",
+  thterbit: "Tahun terbit",
+  clapi: "Kelas",
+  stsapi: "Status",
+  kelas: "Kelas",
+};
+const ATTR_HIDE = /^(objectid|fid|gid|shape_|srs|koord|path|metadata|fcode|lcode|layer|tim|vic|dur|vei|veea|tek|mon|matga|lav|eru|depmag|indga)/i;
+
+function readableAttrs(attrs: any[]): Array<{ label: string; value: string }> {
+  const picked: Array<{ label: string; value: string }> = [];
+  for (const attr of attrs || []) {
+    for (const [key, raw] of Object.entries(attr || {})) {
+      const k = key.toLowerCase();
+      if (ATTR_HIDE.test(k)) continue;
+      if (raw === null || raw === "" || raw === undefined) continue;
+      const label = ATTR_LABEL[k];
+      if (!label) continue;
+      let value = String(raw);
+      if (k === "radum" && Number.isFinite(Number(raw))) value = `${(Number(raw) / 1000).toLocaleString("id-ID")} km`;
+      if (!picked.some((p) => p.label === label && p.value === value)) picked.push({ label, value });
+    }
+  }
+  return picked.slice(0, 8);
+}
+
+function splitRekomendasi(text?: string | null): string[] {
+  if (!text) return [];
+  return String(text)
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*\d+[.)]\s*/, "").trim())
+    .filter(Boolean);
+}
+
 export function RiskMapPage() {
   const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus });
   const ground = useQuery({ queryKey: ["ground-map"], queryFn: () => api.ground(1) });
-  // Gempa di luar cakupan Lensa (panduan); lapisan tidak dimuat.
-  const quakes = useQuery({ queryKey: ["quake-map"], queryFn: () => api.earthquakes(1), enabled: false });
   const varLatest = useQuery({ queryKey: ["var-latest"], queryFn: api.varLatest, staleTime: 300_000 });
   const facilitiesQ = useQuery({ queryKey: ["fasilitas-peta"], queryFn: () => api.fasilitasPeta({ limit: 3000 }), staleTime: 600_000 });
   const [point, setPoint] = useState<MapPoint | null>(null);
+  const [terbang, setTerbang] = useState<TargetTerbang | null>(null);
   const [showVolcanoes, setShowVolcanoes] = useState(true);
   const [showGround, setShowGround] = useState(false);
-  const showQuakes = false;
   const [layer, setLayer] = useState(WMS_LAYERS[2].id);
   const [geoNote, setGeoNote] = useState<string | null>(null);
   const [facilityVisibility, setFacilityVisibility] = useState<FacilityVisibility>({
@@ -47,22 +83,38 @@ export function RiskMapPage() {
     titik_kumpul: false,
   });
 
-  const risk = useQuery({ queryKey: ["my-location", point?.lat, point?.lng], queryFn: () => api.myLocation(point!.lat, point!.lng), enabled: Boolean(point) });
+  const risk = useQuery({
+    queryKey: ["my-location", point?.lat, point?.lng],
+    queryFn: () => api.myLocation(point!.lat, point!.lng),
+    enabled: Boolean(point),
+  });
+  const zonaQ = useQuery({
+    queryKey: ["cek-titik", point?.lat, point?.lng],
+    queryFn: () => api.cekTitik(point!.lat, point!.lng),
+    enabled: Boolean(point),
+    retry: false,
+  });
+
+  const pick = (p: MapPoint, fromGps = false) => {
+    setPoint(p);
+    setTerbang({ ...p, zoom: fromGps ? 12 : Math.max(11, 12), nonce: Date.now() });
+  };
 
   const locate = () => {
     setGeoNote(null);
     if (!navigator.geolocation) { setGeoNote("Perangkat/browser tidak mendukung geolokasi."); return; }
     navigator.geolocation.getCurrentPosition(
-      (pos) => setPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (pos) => pick({ lat: pos.coords.latitude, lng: pos.coords.longitude }, true),
       () => setGeoNote("Izin lokasi ditolak atau lokasi tidak tersedia."),
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
+  const clearPoint = () => { setPoint(null); setTerbang(null); setGeoNote(null); };
+
   const volcanoes = (status.data?.data as any)?.volcanoes ?? (status.data?.data as any)?.gunung ?? [];
   const groundItems = (ground.data?.data as any)?.data ?? [];
-  const quakeItems = (quakes.data?.data as any)?.data ?? [];
-  const nearestVolcano = useMemo(() => {
+  const nearestComputed = useMemo(() => {
     if (!point) return null;
     let best: any = null;
     for (const v of volcanoes) {
@@ -73,9 +125,9 @@ export function RiskMapPage() {
     return best;
   }, [point, volcanoes]);
   const rekom = useQuery({
-    queryKey: ["rekomendasi-nearest", nearestVolcano?.code],
-    queryFn: () => api.rekomendasi(nearestVolcano.code),
-    enabled: Boolean(nearestVolcano?.code),
+    queryKey: ["rekomendasi-nearest", nearestComputed?.code],
+    queryFn: () => api.rekomendasi(nearestComputed.code),
+    enabled: Boolean(nearestComputed?.code) && !zonaQ.data,
     staleTime: 120_000,
   });
   const photoByCode = useMemo(() => {
@@ -91,8 +143,6 @@ export function RiskMapPage() {
     return map;
   }, [varLatest.data]);
   const facilityPoints = useMemo(() => toFacilityPoints(((facilitiesQ.data?.data as any)?.fasilitas as any[]) ?? []), [facilitiesQ.data]);
-  // Fasilitas kesehatan terdekat dihitung di peramban dari data fasilitas milik Lensa.
-  // Koordinat pengguna tidak dikirim ke layanan mana pun untuk keperluan ini.
   const hospitals = useMemo(() => {
     const data: HospitalItem[] = point
       ? facilityPoints
@@ -109,18 +159,30 @@ export function RiskMapPage() {
     for (const item of facilityPoints) out[item.kategori] += 1;
     return out;
   }, [facilityPoints]);
+
   const locPayload: any = (risk.data as any)?.data ?? {};
-  const location = locPayload.data ?? locPayload; // supports {data:{success,data:{...}}} and {data:{...}}
+  const location = locPayload.data ?? locPayload;
   const locObj = location?.provinsi !== undefined || location?.ground_movement !== undefined ? location : (locPayload.data ?? null);
+  const cekData: any = (zonaQ.data as any)?.data ?? null;
+  const zonaLayers: any[] = cekData?.zona_resmi ?? [];
+  const nearest: any = cekData?.gunung_terdekat ?? nearestComputed;
+  const nearestLevel = nearest?.level ?? volcanoes.find((v: any) => (v.code || v.kode) === (nearest?.kode || nearest?.code))?.level;
+  const nearestStatus = nearest?.status_teks || nearest?.statusText || levelName(nearestLevel);
+  const rekomLines = useMemo(() => {
+    const direct = splitRekomendasi(nearest?.rekomendasi);
+    if (direct.length) return direct;
+    const fallback = splitRekomendasi((rekom.data as any)?.data?.terkini?.teks);
+    return fallback;
+  }, [nearest?.rekomendasi, rekom.data]);
   const loadErrors = [
     status.isError ? `Gunung: ${errText(status.error)}` : null,
     ground.isError ? `Gerakan tanah: ${errText(ground.error)}` : null,
-    quakes.isError ? `Gempa: ${errText(quakes.error)}` : null,
+    zonaQ.isError ? `Zona resmi: ${errText(zonaQ.error)}` : null,
   ].filter(Boolean) as string[];
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Peta & Cek Titik" title="Peta & Zona Resmi" description="Klik peta atau pakai lokasi Anda untuk melihat zona resmi PVMBG di titik itu. Warna gunung mengikuti level status resmi dari MAGMA. Lokasi Anda hanya dipakai sekali dan tidak disimpan." actions={<button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={locate}><Crosshair className="h-4 w-4" />Gunakan lokasi saya</button>} />
+      <PageHeader eyebrow="Peta & Cek Titik" title="Peta & Zona Resmi" />
 
       {geoNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{geoNote}</div> : null}
       {loadErrors.length > 0 ? (
@@ -130,176 +192,163 @@ export function RiskMapPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
-            <span className="mr-1 inline-flex items-center gap-2 text-xs font-bold tracking-normal text-muted"><Layers className="h-3.5 w-3.5" />LAYER</span>
-            <ToggleChip active={showVolcanoes} color="#1F5A44" label={`Gunung api (${volcanoes.length})`} onClick={()=>setShowVolcanoes(v=>!v)} />
-            <ToggleChip active={showGround} color="#D97706" label={`Gerakan tanah (${groundItems.length})`} onClick={()=>setShowGround(v=>!v)} />
-            {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((category) => facilityCounts[category] > 0).map((category) => (
-              <ToggleChip
-                key={category}
-                active={Boolean(facilityVisibility[category])}
-                color={FACILITY_META[category].color}
-                label={`${FACILITY_META[category].label} (${facilityCounts[category]})`}
-                onClick={() => setFacilityVisibility((prev) => ({ ...prev, [category]: !prev[category] }))}
-              />
-            ))}
-            <button className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-primary hover:bg-primary-soft" onClick={()=>{status.refetch(); ground.refetch(); quakes.refetch(); facilitiesQ.refetch();}}><RefreshCw className="h-3.5 w-3.5" />Muat ulang</button>
-          </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
+          <span className="mr-1 inline-flex items-center gap-2 text-xs font-bold tracking-normal text-muted"><Layers className="h-3.5 w-3.5" />LAYER</span>
+          <ToggleChip active={showVolcanoes} color="#1E40AF" label={`Gunung api (${volcanoes.length})`} onClick={() => setShowVolcanoes((v) => !v)} />
+          <ToggleChip active={showGround} color="#D97706" label={`Gerakan tanah (${groundItems.length})`} onClick={() => setShowGround((v) => !v)} />
+          {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((category) => facilityCounts[category] > 0).map((category) => (
+            <ToggleChip key={category} active={Boolean(facilityVisibility[category])} color={FACILITY_META[category].color} label={`${FACILITY_META[category].label} (${facilityCounts[category]})`} onClick={() => setFacilityVisibility((prev) => ({ ...prev, [category]: !prev[category] }))} />
+          ))}
+          <button className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-primary hover:bg-primary-soft" onClick={() => { status.refetch(); ground.refetch(); facilitiesQ.refetch(); zonaQ.refetch(); }}><RefreshCw className="h-3.5 w-3.5" />Muat ulang</button>
+        </div>
 
-          <RiskMap volcanoes={volcanoes} ground={groundItems} quakes={quakeItems} point={point} onPick={setPoint} showVolcanoes={showVolcanoes} showGround={showGround} showQuakes={showQuakes} photoByCode={photoByCode} facilities={facilityPoints} facilityVisibility={facilityVisibility} />
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-white px-4 py-3 text-xs text-muted">
-            <span className="font-semibold text-ink">Legenda:</span>
-            {[{l:"Awas",v:4},{l:"Siaga",v:3},{l:"Waspada",v:2},{l:"Normal",v:1}].map(x => (
-              <span key={x.l} className="inline-flex items-center gap-1.5">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" style={{ color: levelColor(x.v) }} fill="currentColor" aria-hidden="true"><path d="M12 2.5 3.2 20.5h17.6L12 2.5Z" opacity=".18"/><path d="M12 2.5 3.2 20.5h17.6L12 2.5Zm-2.2 9.4L12 9.1l2.2 2.8-1.2-.2L12 13l-1-1.3-1.2.2Z"/></svg>
-                {x.l}
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-1.5">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 text-amber-600" fill="currentColor" aria-hidden="true"><path d="M12 2.5 3.2 20.5h17.6L12 2.5Z" opacity=".18"/><path d="M12 2.5 3.2 20.5h17.6L12 2.5Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><path d="M8 15.5l2.2-4.5 1.8 2.2 1.2-1.2 2.8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-              Gerakan tanah
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 text-red-600" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8" opacity=".18" fill="currentColor" stroke="none"/><path d="M5.5 12h2l1.5-4 2.2 8 2.2-9 1.6 5H18" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Gempa
-            </span>
-            {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
-              <span key={category} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: FACILITY_META[category].color }} />{FACILITY_META[category].label}</span>
-            ))}
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-info" />Titik cek</span>
-            <span className="ml-auto text-[11px]">Peta dasar © OpenStreetMap · Data MAGMA Indonesia, PVMBG · Fasilitas © OpenStreetMap (ODbL), mungkin tidak lengkap</span>
+        <div className="relative overflow-hidden rounded-2xl border border-line bg-white">
+          <RiskMap
+            volcanoes={volcanoes}
+            ground={groundItems}
+            quakes={[]}
+            point={point}
+            onPick={(p) => pick(p)}
+            showVolcanoes={showVolcanoes}
+            showGround={showGround}
+            showQuakes={false}
+            photoByCode={photoByCode}
+            facilities={facilityPoints}
+            facilityVisibility={facilityVisibility}
+            terbangKe={terbang}
+            labelTitik="Titik diperiksa"
+            zoomSnap={0.1}
+          />
+          <div className="pointer-events-none absolute right-3 top-3 z-[1100] flex flex-wrap justify-end gap-2">
+            <button onClick={locate} className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-cta)] hover:bg-primary-dark"><Crosshair className="h-4 w-4" />Gunakan lokasi saya</button>
+            {point ? <button onClick={clearPoint} className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink shadow-[var(--shadow-lembut)] hover:bg-[#EFF6FF]"><X className="h-4 w-4" />Hapus</button> : null}
           </div>
         </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardBody className="space-y-4">
-              <SectionTitle title="Hasil Cek Titik" sub={point ? `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}` : "Belum ada titik dipilih"} />
-              {!point ? (
-                <div className="rounded-xl border border-dashed border-line bg-surface-dim p-5 text-sm text-muted">
-                  <MapPinned className="mb-2 h-5 w-5 text-primary" />
-                  Klik peta atau tekan <span className="font-semibold text-ink">Gunakan lokasi saya</span> untuk cek zona resmi di titik tersebut.
-                  <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-                    <span className="rounded-full bg-white px-2.5 py-1 border border-line">1. Pilih titik</span>
-                    <span className="rounded-full bg-white px-2.5 py-1 border border-line">2. Baca zona resmi</span>
-                    <span className="rounded-full bg-white px-2.5 py-1 border border-line">3. Lihat fasilitas sekitar</span>
-                  </div>
-                </div>
-              ) : risk.isLoading ? <Loading label="Memeriksa titik…" /> : risk.isError ? <ErrorBox error={risk.error} /> : locObj ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">{locObj.provinsi || "Provinsi tidak terdeteksi"}</span>
-                    <span className="rounded-full bg-surface-dim px-3 py-1 text-xs font-semibold text-muted">{locObj.kab_kota || "Kab/Kota tidak terdeteksi"}</span>
-                    <span className="rounded-full bg-hijau-muda px-3 py-1 text-xs font-semibold text-hijau-tua">Titik diperiksa</span>
-                  </div>
-                  <ResultCard label="Gerakan tanah" value={locObj.ground_movement ? <><div className="flex items-center justify-between gap-2"><div className="font-semibold text-ink">{locObj.ground_movement.unsur || "Ada data"}</div><Badge tone="amber">Zona {locObj.ground_movement.zona || "Tidak tersedia"}</Badge></div><div className="mt-1 text-xs leading-5 text-muted">{locObj.ground_movement.keterangan || "Keterangan tidak tersedia."}</div><div className="mt-1 text-[11px] text-muted">Wilayah: {locObj.ground_movement.wilayah || "Tidak tersedia"}</div></> : <span className="text-muted">Tidak ada data gerakan tanah pada titik ini.</span>} />
-                  <ResultCard label="Gempa bumi" value={locObj.earthquake ? <><div className="font-semibold text-ink">{locObj.earthquake.kelas || "Ada data"}</div><div className="mt-1 text-xs leading-5 text-muted">{locObj.earthquake.namobj || "Keterangan tidak tersedia."}</div></> : <span className="text-muted">Tidak ada data gempa bumi pada titik ini.</span>} />
-                  <ResultCard label="Tsunami" value={locObj.tsunami ? <details className="text-xs"><summary className="cursor-pointer font-semibold text-primary">Ada data tsunami (lihat detail)</summary><pre className="mt-2 whitespace-pre-wrap font-mono text-[11px] leading-5 text-muted">{JSON.stringify(locObj.tsunami, null, 2)}</pre></details> : <span className="text-muted">Tidak ada data tsunami pada titik ini.</span>} />
-                  {(risk.data as any)?.meta ? <DataMeta meta={(risk.data as any).meta} /> : null}
-                </div>
-              ) : <div className="text-sm text-muted">Tidak ada hasil untuk titik ini.</div>}
-            </CardBody>
-          </Card>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-white px-4 py-3 text-xs text-muted">
+          <span className="font-semibold text-ink">Legenda:</span>
+          {[{ l: "Awas", v: 4 }, { l: "Siaga", v: 3 }, { l: "Waspada", v: 2 }, { l: "Normal", v: 1 }].map((x) => (
+            <span key={x.l} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: levelColor(x.v) }} />{x.l}</span>
+          ))}
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: "#D97706" }} />Gerakan tanah</span>
+          {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
+            <span key={category} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: FACILITY_META[category].color }} />{FACILITY_META[category].label}</span>
+          ))}
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-info" />Titik cek</span>
+          <span className="ml-auto text-[11px]">Peta dasar © OpenStreetMap · MAGMA PVMBG · Fasilitas OSM (ODbL)</span>
+        </div>
+      </div>
 
-          <Card>
-            <CardBody className="space-y-3">
-              <SectionTitle title="Fasilitas Kesehatan Terdekat" sub="Perkiraan jarak lurus dari titik, dihitung di peramban Anda dari data fasilitas OpenStreetMap milik Lensa. Mungkin tidak lengkap." />
-              {!point ? <div className="text-sm text-muted">Pilih titik dulu untuk melihat fasilitas kesehatan terdekat.</div>
-                : hospitals.isLoading ? <Loading label="Memuat data fasilitas…" />
-                : hospitals.isError ? <div className="rounded-xl border border-garis bg-krem px-3 py-2 text-xs text-hutan">Data fasilitas kesehatan tidak bisa dimuat saat ini. {errText(hospitals.error)}</div>
-                : (hospitals.data?.length ? (
-                  <div className="space-y-2">
-                    {hospitals.data.map((h) => (
-                      <div key={h.id} className="rounded-xl border border-line bg-[#F7F9F4] p-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="inline-flex rounded-md bg-kutipan px-1.5 py-0.5 text-[10px] font-bold text-primary">{h.kind}</span>
-                              <div className="truncate text-sm font-semibold text-ink">{h.name}</div>
-                            </div>
-                            <div className="mt-1 text-[11px] text-muted">Jarak lurus: <span className="font-semibold text-ink">{h.distanceKm.toFixed(2)} km</span></div>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card className="xl:col-span-2">
+          <CardBody className="space-y-4">
+            <SectionTitle title="Hasil Cek Titik" sub={point ? `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}` : "Belum ada titik dipilih"} />
+            {!point ? (
+              <div className="rounded-xl border border-dashed border-line bg-[#F8FAFC] p-5 text-sm text-muted">
+                <MapPinned className="mb-2 h-5 w-5 text-primary" />
+                Klik peta atau tekan <span className="font-semibold text-ink">Gunakan lokasi saya</span>.
+              </div>
+            ) : risk.isLoading || zonaQ.isLoading ? <Loading label="Memeriksa titik…" /> : !locObj && !cekData ? <ErrorBox error={risk.error || zonaQ.error} /> : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="md:col-span-2 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">{locObj?.provinsi || "Provinsi tidak terdeteksi"}</span>
+                  <span className="rounded-full bg-surface-dim px-3 py-1 text-xs font-semibold text-muted">{locObj?.kab_kota || "Kab/Kota tidak terdeteksi"}</span>
+                  <span className="rounded-full bg-hijau-muda px-3 py-1 text-xs font-semibold text-hijau-tua">Titik diperiksa</span>
+                </div>
+
+                <div className="rounded-xl border border-line bg-[#F8FAFC] p-4 md:col-span-2">
+                  <div className="text-[10px] font-bold tracking-normal text-muted">ZONA RESMI PVMBG</div>
+                  {zonaQ.isError ? <div className="mt-2 text-sm text-muted">Zona resmi belum bisa diperiksa saat ini.</div> : zonaLayers.length === 0 ? <div className="mt-2 text-sm text-muted">Tidak ada atribut zona pada titik ini.</div> : (
+                    <div className="mt-2 space-y-3">
+                      {zonaLayers.map((z: any) => {
+                        const label = WMS_LAYERS.find((l) => l.id === z.layer)?.label || z.layer;
+                        const attrs = readableAttrs(z.attributes || []);
+                        return (
+                          <div key={z.layer} className="rounded-lg border border-line bg-white p-3">
+                            <div className="text-xs font-bold text-ink">{label}</div>
+                            {z.error ? <div className="mt-1 text-xs text-muted">Layer tidak dapat diperiksa saat ini.</div> : attrs.length === 0 ? <div className="mt-1 text-xs text-muted">Titik ini tidak berada di dalam zona pada layer ini.</div> : (
+                              <dl className="mt-1 grid grid-cols-[140px_1fr] gap-x-3 gap-y-1 text-xs">
+                                {attrs.map((a) => <div key={`${a.label}-${a.value}`} className="contents"><dt className="text-muted">{a.label}</dt><dd className="font-medium text-ink">{a.value}</dd></div>)}
+                              </dl>
+                            )}
                           </div>
-                        </div>
-                      </div>
-                    ))}
-                    <div className="flex items-start gap-2 rounded-xl bg-surface-dim p-3 text-[11px] leading-5 text-muted">
-                      <Hospital className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span>Jarak adalah perkiraan garis lurus, bukan jarak tempuh. Data dari OpenStreetMap, mungkin tidak lengkap, dan bukan data resmi fasilitas kesehatan. Ikuti arahan BPBD dan petugas setempat.</span>
+                        );
+                      })}
                     </div>
-                  </div>
-                ) : <div className="text-sm text-muted">{facilityPoints.length ? "Tidak ditemukan rumah sakit/klinik dalam radius 15 km dari titik ini pada data fasilitas Lensa (sumber: OpenStreetMap, mungkin tidak lengkap)." : "Data fasilitas kesehatan belum tersedia di Lensa."}</div>)}
-            </CardBody>
-          </Card>
+                  )}
+                </div>
 
-          <Card>
-            <CardBody className="space-y-3">
-              <SectionTitle title="Rekomendasi PVMBG dari Gunung Terdekat" sub="Dikutip langsung dari PVMBG, untuk gunung api yang paling dekat dengan titik" />
-              {!point ? <div className="text-sm text-muted">Pilih titik dulu untuk melihat rekomendasi gunung terdekat.</div>
-                : !nearestVolcano ? <div className="text-sm text-muted">Data gunung belum tersedia.</div>
-                : (
-                  <div className="space-y-3">
-                    <div className="rounded-xl border border-line bg-[#F7F9F4] p-3">
+                <ResultCard label="Gerakan tanah" value={locObj?.ground_movement ? <><div className="font-semibold text-ink">{locObj.ground_movement.unsur || "Ada data"}</div><div className="mt-1 text-xs leading-5 text-muted">{locObj.ground_movement.keterangan || "Keterangan tidak tersedia."}</div>{locObj.ground_movement.wilayah ? <div className="mt-1 text-[11px] text-muted">Wilayah: {locObj.ground_movement.wilayah}</div> : null}</> : <span className="text-muted">Tidak ada data gerakan tanah pada titik ini.</span>} />
+                <ResultCard label="Gempa bumi" value={locObj?.earthquake ? <><div className="font-semibold text-ink">{locObj.earthquake.kelas || "Ada data"}</div><div className="mt-1 text-xs leading-5 text-muted">{locObj.earthquake.namobj || "Keterangan tidak tersedia."}</div></> : <span className="text-muted">Tidak ada data gempa bumi pada titik ini.</span>} />
+                <ResultCard label="Tsunami" value={locObj?.tsunami ? <details className="text-xs"><summary className="cursor-pointer font-semibold text-primary">Ada data tsunami (lihat detail)</summary><dl className="mt-2 grid grid-cols-[120px_1fr] gap-x-3 gap-y-1">{Object.entries(locObj.tsunami).filter(([, v]) => v !== null && v !== "").slice(0, 10).map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-ink">{String(v)}</dd></div>)}</dl></details> : <span className="text-muted">Tidak ada data tsunami pada titik ini.</span>} />
+                {(risk.data as any)?.meta ? <div className="md:col-span-2"><DataMeta meta={(risk.data as any).meta} /></div> : null}
+              </div>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardBody className="space-y-3">
+            <SectionTitle title="Fasilitas Kesehatan Terdekat" sub="Perkiraan jarak lurus dari titik (OpenStreetMap)" />
+            {!point ? <div className="text-sm text-muted">Pilih titik dulu.</div>
+              : hospitals.isLoading ? <Loading label="Memuat fasilitas…" />
+              : hospitals.isError ? <div className="rounded-xl border border-garis bg-krem px-3 py-2 text-xs text-hutan">Data fasilitas tidak bisa dimuat. {errText(hospitals.error)}</div>
+              : hospitals.data.length ? (
+                <div className="space-y-2">
+                  {hospitals.data.map((h) => (
+                    <div key={h.id} className="rounded-xl border border-line bg-[#F8FAFC] p-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-[10px] font-bold tracking-normal text-muted">Gunung terdekat</div>
-                          <div className="mt-1 text-base font-bold text-ink">{nearestVolcano.name}</div>
-                          <div className="mt-1 text-[11px] text-muted">Jarak lurus dari titik: <span className="font-semibold text-ink">{nearestVolcano.distanceKm.toFixed(1)} km</span></div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2"><span className="inline-flex rounded-md bg-kutipan px-1.5 py-0.5 text-[10px] font-bold text-primary">{h.kind}</span><div className="truncate text-sm font-semibold text-ink">{h.name}</div></div>
+                          <div className="mt-1 text-[11px] text-muted">Jarak lurus: <span className="font-semibold text-ink">{h.distanceKm.toFixed(2)} km</span></div>
                         </div>
-                        <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: `${levelColor(nearestVolcano.level)}14`, color: levelColor(nearestVolcano.level), border: `1px solid ${levelColor(nearestVolcano.level)}30` }}>
-                          {levelName(nearestVolcano.level)}
-                        </span>
+                        <a className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary-soft" href={`https://www.google.com/maps/dir/?api=1&origin=${point.lat},${point.lng}&destination=${h.lat},${h.lon}&travelmode=driving`} target="_blank" rel="noreferrer"><Navigation className="h-3 w-3" />Rute</a>
                       </div>
                     </div>
+                  ))}
+                  <div className="flex items-start gap-2 rounded-xl bg-surface-dim p-3 text-[11px] leading-5 text-muted"><Hospital className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /><span>Jarak garis lurus, bukan waktu tempuh. Data OpenStreetMap, mungkin tidak lengkap.</span></div>
+                </div>
+              ) : <div className="text-sm text-muted">Tidak ada RS/klinik dalam radius 15 km pada data fasilitas Lensa.</div>}
+          </CardBody>
+        </Card>
 
-                    {rekom.isLoading ? <Loading label="Memuat rekomendasi resmi…" /> : rekom.isError ? <div className="text-xs text-muted">Rekomendasi tidak bisa dimuat. {errText(rekom.error)}</div> : (() => {
-                      const d: any = (rekom.data as any)?.data ?? {};
-                      const recs: string[] = Array.isArray(d.rekomendasi) ? d.rekomendasi : (Array.isArray(d.recommendation) ? d.recommendation : []);
-                      const waktu = d.waktu_laporan || d.waktuLaporan || d.statusDate || "Tidak tersedia";
-                      return (
-                        <div className="space-y-2">
-                          <div className="flex items-start gap-2 rounded-xl bg-krem border border-garis p-3 text-[11px] leading-5 text-hutan">
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span>Ikuti rekomendasi resmi PVMBG/BPBD. Informasi ini ditampilkan apa adanya dari MAGMA.</span>
-                          </div>
-                          {recs.length ? (
-                            <ul className="space-y-2">
-                              {recs.map((r: string, i: number) => (
-                                <li key={i} className="flex gap-2 rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] px-3 py-2 text-xs leading-5 text-[#1F3D33]">
-                                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{i + 1}</span>
-                                  <span>{r}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : <div className="text-sm text-muted">Belum ada teks rekomendasi untuk gunung ini.</div>}
-                          <div className="text-[11px] text-muted">Waktu laporan: {String(waktu)} · Sumber: MAGMA PVMBG (resmi)</div>
-                          <a className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline" href={`#/app/gunung/${nearestVolcano.code}`}>Buka detail gunung <ExternalLink className="h-3 w-3" /></a>
-                        </div>
-                      );
-                    })()}
+        <Card>
+          <CardBody className="space-y-3">
+            <SectionTitle title="Rekomendasi PVMBG Gunung Terdekat" sub={nearest ? `${nearest.nama || nearest.name || nearest.code} · ${nearest.jarak_km != null ? `${Number(nearest.jarak_km).toFixed(1)} km` : nearest.distanceKm != null ? `${Number(nearest.distanceKm).toFixed(1)} km` : ""}` : "Pilih titik dulu"} />
+            {!point ? <div className="text-sm text-muted">Pilih titik dulu.</div> : !nearest ? <div className="text-sm text-muted">Data gunung belum tersedia.</div> : (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-line bg-[#F8FAFC] p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-[10px] font-bold tracking-normal text-muted">GUNUNG TERDEKAT</div>
+                      <div className="mt-1 text-base font-bold text-ink">{nearest.nama || nearest.name}</div>
+                      <div className="mt-1 text-[11px] text-muted">Jarak lurus: <span className="font-semibold text-ink">{Number(nearest.jarak_km ?? nearest.distanceKm ?? 0).toFixed(1)} km</span></div>
+                    </div>
+                    <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: `${levelColor(nearestLevel)}14`, color: levelColor(nearestLevel), border: `1px solid ${levelColor(nearestLevel)}30` }}>{nearestStatus}</span>
                   </div>
-                )}
-            </CardBody>
-          </Card>
+                </div>
+                <div className="flex items-start gap-2 rounded-xl border border-garis bg-krem p-3 text-[11px] leading-5 text-hutan"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>Ikuti rekomendasi resmi PVMBG/BPBD.</span></div>
+                {rekomLines.length ? <ul className="space-y-2">{rekomLines.map((r, i) => <li key={i} className="flex gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs leading-5 text-[#1E293B]"><span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{i + 1}</span><span>{r}</span></li>)}</ul> : <div className="text-sm text-muted">Belum ada teks rekomendasi.</div>}
+                <div className="text-[11px] text-muted">Sumber: MAGMA PVMBG{nearest.status_tanggal ? ` · ${nearest.status_tanggal}` : ""}</div>
+                <a className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline" href={`#/app/gunung/${nearest.kode || nearest.code}`}>Buka detail gunung <ExternalLink className="h-3 w-3" /></a>
+              </div>
+            )}
+          </CardBody>
+        </Card>
 
-          <Card>
-            <CardBody className="space-y-3">
-              <SectionTitle title="Peta Zona Resmi" sub="Keterangan warna dari peta resmi PVMBG" />
-              <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={layer} onChange={(e)=>setLayer(e.target.value)}>
-                {WMS_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-              </select>
-              <div className="overflow-auto rounded-xl border border-line bg-[#F7F9F4] p-2">
-                <img alt={`Legenda ${layer}`} className="max-w-full" src={wmsUrl({ service:"WMS", version:"1.1.1", request:"GetLegendGraphic", layer, format:"image/png" })} onError={(e)=>{ (e.currentTarget as HTMLImageElement).style.display='none'; }} />
-              </div>
-              <div className="flex items-start gap-2 rounded-xl bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span>Gambar zona di peta kadang tidak bisa dimuat dari server PVMBG. Legenda dan cek titik tetap bisa dipakai. Peta dasar dari OpenStreetMap.</span>
-              </div>
-            </CardBody>
-          </Card>
-        </div>
+        <Card>
+          <CardBody className="space-y-3">
+            <SectionTitle title="Legenda Zona Resmi" sub="Keterangan warna dari peta resmi PVMBG" />
+            <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={layer} onChange={(e) => setLayer(e.target.value)}>
+              {WMS_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+            </select>
+            <div className="overflow-auto rounded-xl border border-line bg-[#F8FAFC] p-2">
+              <img alt={`Legenda ${layer}`} className="max-w-full" src={wmsUrl({ service: "WMS", version: "1.1.1", request: "GetLegendGraphic", layer, format: "image/png" })} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+            </div>
+            <div className="flex items-start gap-2 rounded-xl bg-[#EFF6FF] p-3 text-[11px] leading-5 text-muted"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /><span>Gambar zona bisa gagal dimuat dari server PVMBG; legenda dan cek titik tetap berfungsi.</span></div>
+          </CardBody>
+        </Card>
       </div>
 
       {status.data?.meta ? <div className="space-y-2"><StaleBanner meta={status.data.meta as any} /><DataMeta meta={status.data.meta as any} /></div> : null}
@@ -309,7 +358,7 @@ export function RiskMapPage() {
 
 function ResultCard({ label, value }: { label: string; value: any }) {
   return (
-    <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+    <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
       <div className="mb-1 text-[10px] font-bold tracking-normal text-muted">{label.toUpperCase()}</div>
       <div className="text-sm">{value}</div>
     </div>
@@ -318,7 +367,7 @@ function ResultCard({ label, value }: { label: string; value: any }) {
 
 function ToggleChip({ active, color, label, onClick }: { active: boolean; color: string; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`} style={{ borderColor: active ? color : "#D5DDD3" }}>
+    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`} style={{ borderColor: active ? color : "#E2E8F0" }}>
       <span className="h-2 w-2 rounded-full" style={{ background: color, opacity: active ? 1 : 0.35 }} />
       {label}
     </button>

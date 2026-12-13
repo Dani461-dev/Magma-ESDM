@@ -31,7 +31,6 @@ export function Quakes() {
       <PageHeader
         eyebrow="Gempa bumi & tsunami"
         title="Kajian gempa bumi dan tsunami"
-        description="Analisis geologi kejadian gempa bumi dan potensi tsunami dari MAGMA/PVMBG."
       />
 
       <div className="card stack">

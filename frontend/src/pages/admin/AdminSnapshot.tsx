@@ -9,7 +9,7 @@ export function AdminSnapshot() {
   const runs = sched?.runs || {};
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Status sistem" title="Salinan Data" description="Lensa menyimpan salinan data terakhir dari MAGMA. Kalau MAGMA tidak bisa dihubungi, Lensa menampilkan salinan ini dengan tanggalnya dan tidak menyebutnya data terkini." />
+      <PageHeader eyebrow="Status sistem" title="Salinan Data" />
       {health.isLoading ? <Loading /> : health.isError ? <ErrorBox error={health.error} /> : (
         <div className="grid gap-5 xl:grid-cols-2">
           <Card><CardBody>
@@ -36,7 +36,7 @@ export function AdminSnapshot() {
               <Row k="Batas harian" v={String(h?.dailyLimit ?? "Tidak tersedia")} />
               <Row k="Sumber" v={h?.source || "MAGMA Indonesia, PVMBG"} />
             </div>
-            <div className="mt-4 rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
+            <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#EFF6FF] p-3 text-[11px] leading-5 text-muted">
               Snapshot diekspor tanpa kredensial/token. Aplikasi menampilkan mode beku saat data tak terverifikasi.
             </div>
           </CardBody></Card>
@@ -45,4 +45,4 @@ export function AdminSnapshot() {
     </div>
   );
 }
-function Row({k,v}:{k:string;v:string}){return <div className="flex items-center justify-between gap-4 border-b border-[#EEF2EA] py-2 last:border-0"><span className="text-muted">{k}</span><span className="font-medium text-ink text-right">{v}</span></div>;}
+function Row({k,v}:{k:string;v:string}){return <div className="flex items-center justify-between gap-4 border-b border-[#F1F5F9] py-2 last:border-0"><span className="text-muted">{k}</span><span className="font-medium text-ink text-right">{v}</span></div>;}

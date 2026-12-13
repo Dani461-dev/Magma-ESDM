@@ -17,6 +17,7 @@ const NAV: NavItem[] = [
   { to: "/app", label: "Ringkasan", end: true },
   { to: "/app/peta", label: "Peta & Cek Titik", menuSaja: true },
   { to: "/app/laporan", label: "Laporan Harian", menuSaja: true },
+  { to: "/app/gerakan-tanah", label: "Laporan Gerakan Tanah", menuSaja: true },
   { to: "/app/feed", label: "Untuk Pengembang", menuSaja: true },
   { to: "/app/metode", label: "Cara Kerja", menuSaja: true },
 ];
@@ -137,7 +138,7 @@ export function SiteHeader({ nav = NAV }: { nav?: NavItem[]; dark?: boolean }) {
           {nav.filter((n) => !n.menuSaja).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(
               "inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors",
-              isActive ? "bg-kartu text-hijau-tua shadow-[inset_0_1px_2px_rgba(40,30,20,.08),0_1px_2px_rgba(40,30,20,.06)]" : "text-tinta hover:text-hijau-tua",
+              isActive ? "bg-kartu text-hijau-tua shadow-[inset_0_1px_2px_rgba(15,23,42,.08),0_1px_2px_rgba(15,23,42,.06)]" : "text-tinta hover:text-hijau-tua",
             )}>{n.label}</NavLink>
           ))}
         </nav>
@@ -175,7 +176,7 @@ export function FrozenBanner() {
     : "Kami belum bisa memastikan status terbaru. Status disembunyikan supaya tidak ada informasi lama yang tampak baru. Lihat MAGMA.";
   return (
     <div className="mx-auto mt-4 max-w-[1240px] px-4 print:hidden md:px-8 xl:px-0" role="status">
-      <div className="flex items-start gap-3 rounded-[24px] border border-[#F3E2AE] bg-beku px-5 py-3 text-[14px] text-tinta sm:rounded-full">
+      <div className="flex items-start gap-3 rounded-[24px] border border-[#FED7AA] bg-beku px-5 py-3 text-[14px] text-tinta sm:rounded-full">
         <Clock className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{text} <a className="font-semibold text-hijau-tua underline underline-offset-4" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer">magma.esdm.go.id</a></span>
       </div>
@@ -192,7 +193,7 @@ export function TimeRail(_: { dark?: boolean }) {
 export function ContourDivider({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 1200 40" preserveAspectRatio="none" className={cn("h-10 w-full", className)} aria-hidden="true">
-      <g fill="none" stroke="#1A7A50" strokeOpacity=".25" strokeWidth="1.5" strokeLinecap="round">
+      <g fill="none" stroke="#2563EB" strokeOpacity=".25" strokeWidth="1.5" strokeLinecap="round">
         <path d="M0 14 C150 2 300 26 450 14 S750 2 900 14 S1100 26 1200 14" />
         <path d="M0 26 C150 14 300 38 450 26 S750 14 900 26 S1100 38 1200 26" />
       </g>

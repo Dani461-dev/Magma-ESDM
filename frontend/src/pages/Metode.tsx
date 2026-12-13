@@ -34,7 +34,7 @@ export function Metode() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Cara kerja" title="Metode & Evaluasi." description="Dari mana data Lensa berasal, apa yang kami ubah, dan seberapa sering hasilnya benar." />
+      <PageHeader eyebrow="Cara kerja" title="Metode & Evaluasi." />
 
       <section className="panel">
         <span className="eyebrow">Alur data</span>

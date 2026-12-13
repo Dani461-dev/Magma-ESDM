@@ -52,7 +52,7 @@ export function Kajian() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Gerakan tanah" title="Ada Kajian Apa di Sekitar Desa Ini?" description="Pilih kabupaten untuk melihat kajian gerakan tanah PVMBG di sana, atau klik peta untuk melihat zona resmi di satu titik. Kajian dibuat atas permintaan daerah, jadi tidak semua wilayah punya kajian." />
+      <PageHeader eyebrow="Gerakan tanah" title="Ada Kajian Apa di Sekitar Desa Ini?" />
 
       <section className="panel space-y-3">
         <h2 className="text-[20px] font-bold text-tinta">Cari desa atau kecamatan</h2>
@@ -194,7 +194,7 @@ function KasusMirip({ id }: { id: string }) {
         {buka ? "Tutup kasus serupa" : "Lihat kasus serupa di tempat lain"}
       </button>
       {buka ? (
-        <div className="mt-2 rounded-xl border border-line bg-[#F7F9F4] p-3">
+        <div className="mt-2 rounded-xl border border-line bg-[#F8FAFC] p-3">
           <div className="mb-2"><LabelTurunan /></div>
           <p className="mb-2 text-[12px] text-tinta-2">
             Kajian dari kabupaten/kota lain yang {kodeMetode === "e5" ? "kejadiannya paling mirip menurut model bahasa" : "isinya paling mirip"}, dipilih otomatis oleh Lensa.

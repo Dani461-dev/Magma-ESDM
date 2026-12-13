@@ -26,14 +26,14 @@ export function levelColor(level?: number | null): string {
     case 3: return "#C2410C";
     case 2: return "#A16207";
     case 1: return "#047857";
-    default: return "#5E6B63";
+    default: return "#64748B";
   }
 }
 export function levelBg(level?: number | null): string {
   switch (level) {
     case 4: return "#FDE8E7";
     case 3: return "#FFF1E8";
-    case 2: return "#FFF8E6";
+    case 2: return "#FFEDD5";
     case 1: return "#ECFDF7";
     default: return "#F5F5F4";
   }

@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Mountain, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { api, API_BASE } from "../lib/api";
 import { DataMeta } from "../components/Compliance";
 import { Kutipan, LabelTurunan, Loading, PageHeader } from "../components/ui";
 import { QrKode } from "../components/QrKode";
+import { PemilihGunung } from "../components/PemilihGunung";
 
 function tgl(t?: string | null) {
   if (!t) return "";
@@ -29,6 +30,10 @@ export function CekSop() {
   const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus, staleTime: 60_000 });
   const namaOf = (k: string) => ((status.data?.data as any)?.volcanoes ?? []).find((v: any) => v.code === k)?.name || k;
   const daftar = arsip.data?.data ?? [];
+  const semuaGunung: any[] = (status.data?.data as any)?.volcanoes ?? [];
+  const pilihan = daftar.length
+    ? [...daftar].sort((a, b) => namaOf(a.kode).localeCompare(namaOf(b.kode), "id"))
+    : semuaGunung.map((v: any) => ({ kode: v.code, mulai: null, sampai: null, jumlah_versi: 0 }));
 
   const hasilQ = useQuery({
     queryKey: ["cek-sop", code, tanggal],
@@ -43,18 +48,22 @@ export function CekSop() {
   const urlApi = `${API_BASE}/api/rekomendasi/${code}/sejak?tanggal=${tanggal}`;
   const perubahan: any[] = h?.perubahan ?? [];
   const tampil = semua ? [...perubahan].reverse() : [...perubahan].reverse().slice(0, 8);
-  const terpilih = daftar.find((d) => d.kode === form.code);
+  const terpilih = pilihan.find((d) => d.kode === form.code);
+
+  useEffect(() => {
+    if (form.code || pilihan.length === 0) return;
+    setForm((prev) => ({ ...prev, code: pilihan[0].kode }));
+  }, [form.code, pilihan]);
 
   return (
     <div className="space-y-8">
       <PageHeader
         eyebrow="Cek SOP"
         title="Apa yang sudah diubah PVMBG sejak SOP Anda disahkan?"
-        description="Masukkan gunung dan tanggal SOP Anda. Lensa mencari rekomendasi yang berlaku pada tanggal itu, lalu menghitung perubahan teksnya sampai sekarang."
       />
 
       <form
-        className="grid gap-4 rounded-[20px] border border-garis bg-kertas p-6 print:hidden md:grid-cols-[1.3fr_1fr_0.8fr_auto] md:items-end"
+        className="space-y-4 rounded-[20px] border border-garis bg-kertas p-6 print:hidden"
         onSubmit={(e) => {
           e.preventDefault();
           if (!form.code || !form.tanggal) return;
@@ -62,35 +71,29 @@ export function CekSop() {
           setParams({ code: form.code, tanggal: form.tanggal, ...(form.km.trim() ? { km: form.km.trim() } : {}) });
         }}
       >
-        <div className="rounded-2xl border-2 border-hijau bg-hijau-muda/70 p-3 shadow-[var(--shadow-lembut)]">
+        <PemilihGunung
+          volcanoes={semuaGunung}
+          value={form.code}
+          onChange={(next) => setForm({ ...form, code: next })}
+          loading={status.isLoading}
+        />
+        <div className="grid gap-3 md:grid-cols-[1fr_0.8fr_auto] md:items-end">
           <label className="grid gap-1.5 text-sm font-semibold text-hutan">
-            <span className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-hijau-tua"><Mountain className="h-4 w-4" />Gunung api <span className="rounded-full bg-hijau px-2 py-0.5 text-[10px] text-krem">Wajib dipilih</span></span>
-            <select required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="min-h-[52px] !rounded-[12px] !border-hijau !bg-kertas !text-[16px] font-semibold text-hutan">
-              <option value="">{arsip.isLoading ? "Memuat daftar…" : "Pilih gunung api dulu…"}</option>
-              {daftar.map((d) => <option key={d.kode} value={d.kode}>{namaOf(d.kode)}</option>)}
-            </select>
+            Tanggal SOP disahkan
+            <input required type="date" max={hariIni()} min={terpilih?.mulai || undefined} value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} className="min-h-[48px] !rounded-[12px] !text-[16px]" />
           </label>
-          <p className="mt-2 text-[12px] leading-5 text-hijau-tua">Pilih gunung api terlebih dahulu; tanggal SOP dan tombol Cek SOP mengikuti pilihan ini.</p>
+          <label className="grid gap-1.5 text-sm font-semibold text-hutan">
+            Jarak di SOP (opsional)
+            <input type="text" placeholder="misalnya 3 km" value={form.km} onChange={(e) => setForm({ ...form, km: e.target.value })} className="min-h-[48px] !rounded-[12px] !text-[16px]" />
+          </label>
+          <button type="submit" className="pill-btn terang min-h-[48px]" disabled={!form.code || !form.tanggal}>Cek SOP</button>
         </div>
-        <label className="grid gap-1.5 text-sm font-semibold text-hutan">
-          Tanggal SOP disahkan
-          <input required type="date" max={hariIni()} min={terpilih?.mulai} value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} className="min-h-[48px] !rounded-[12px] !text-[16px]" />
-        </label>
-        <label className="grid gap-1.5 text-sm font-semibold text-hutan">
-          Jarak di SOP (opsional)
-          <input type="text" placeholder="misalnya 3 km" value={form.km} onChange={(e) => setForm({ ...form, km: e.target.value })} className="min-h-[48px] !rounded-[12px] !text-[16px]" />
-        </label>
-        <button type="submit" className="pill-btn terang min-h-[48px]" disabled={!form.code || !form.tanggal}>Cek SOP</button>
-        <p className="text-[13px] text-batu md:col-span-4">
-          {arsip.isError ? "Daftar gunung belum bisa dimuat. Coba lagi dalam beberapa menit."
-            : terpilih ? `Arsip versi ${namaOf(terpilih.kode)} tercatat dari ${tgl(terpilih.mulai)} sampai ${tgl(terpilih.sampai)}.`
-            : daftar.length ? `Saat ini tersedia untuk ${daftar.length} gunung api yang arsip versinya sudah disusun.` : null}
-        </p>
+        {terpilih ? <p className="text-[13px] text-batu">Arsip versi tercatat {tgl(terpilih.mulai)} sampai {tgl(terpilih.sampai)}.</p> : null}
       </form>
 
       {!code || !tanggal ? (
         <div className="rounded-[20px] border border-dashed border-garis bg-kertas p-6 text-batu print:hidden">
-          Hasilnya muncul di sini: teks rekomendasi saat SOP Anda disahkan, berapa kali teks itu berubah sejak itu, dan perbandingan katanya dengan teks terkini.
+          Hasil tampil di sini.
         </div>
       ) : hasilQ.isLoading ? <Loading label="Mencari versi rekomendasi…" />
       : hasilQ.isError ? (
@@ -134,7 +137,7 @@ export function CekSop() {
             <section className="rounded-[16px] bg-embun p-5">
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="text-[22px] font-bold text-hutan">Yang berubah sejak SOP Anda</h3>
-                <LabelTurunan>Dibaca otomatis oleh Lensa dari teks PVMBG</LabelTurunan>
+                <LabelTurunan />
               </div>
               {(h.ringkasan_ubah || []).length ? (
                 <ul className="mt-3 space-y-1">
@@ -150,7 +153,7 @@ export function CekSop() {
             <section className="rounded-[16px] border border-garis p-5 text-hutan">
               <div>Angka di SOP Anda: <b>{km}</b></div>
               <div className="mt-1">Angka jarak di rekomendasi terkini: <b>{h.jarak_terkini.length ? h.jarak_terkini.join(", ") : "tidak ada angka jarak yang terbaca"}</b></div>
-              <div className="mt-3"><LabelTurunan>Angka jarak dibaca otomatis oleh Lensa, bukan informasi resmi PVMBG</LabelTurunan></div>
+              <div className="mt-3"><LabelTurunan /></div>
             </section>
           ) : null}
 

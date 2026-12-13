@@ -16,7 +16,6 @@ function DokumentasiApi() {
   return (
     <section className="rounded-2xl border border-garis bg-kertas p-6">
       <h2 className="font-display text-2xl font-bold text-hutan">Feed & API</h2>
-      <p className="mt-1 max-w-3xl text-sm text-batu">Tarik rekomendasi resmi ke SOP, grup, atau sistem Anda. Semua jawaban menyertakan sumber (MAGMA Indonesia, PVMBG) dan waktu terbit. Tampilkan atribusi itu bila Anda menayangkan ulang. Data ini bukan kanal peringatan.</p>
       <div className="mt-4 divide-y divide-garis">
         {ENDPOINTS.map((e) => (
           <div key={e.p} className="grid gap-1 py-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)] md:gap-4">
@@ -39,13 +38,9 @@ export function Cap() {
       <PageHeader
         eyebrow="Untuk pengembang"
         title="Feed dan API Lensa"
-        description="Sistem lain (BPBD, pengelola wisata, aplikasi) bisa membaca rekomendasi PVMBG yang berlaku dan perubahannya lewat feed terbuka ini. Teks rekomendasi tampil apa adanya."
-        actions={<a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber MAGMA</a>}
+        actions={<a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF6FF]" href="https://magma.esdm.go.id" target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber MAGMA</a>}
       />
       <DokumentasiApi />
-      <p className="max-w-[72ch] text-[15px] leading-6 text-tinta-2">
-        Lensa bukan kanal peringatan. Peringatan resmi (termasuk peringatan abu untuk penerbangan) diterbitkan PVMBG lewat MAGMA Indonesia dan BPBD setempat.
-      </p>
     </div>
   );
 }

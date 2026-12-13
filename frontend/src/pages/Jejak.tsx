@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileText, ArrowUpRight, ArrowRight, Printer, Rss, Mountain } from "lucide-react";
+import { FileText, ArrowUpRight, ArrowRight, Printer, Rss } from "lucide-react";
 import { api, API_BASE } from "../lib/api";
 import { ZonaTitik } from "../components/ZonaTitik";
+import { PemilihGunung } from "../components/PemilihGunung";
 import { formatDate, formatWib } from "../lib/format";
 import { DataMeta, DerivedNote, StaleBanner } from "../components/Compliance";
 import { Empty, ErrorBox, Loading, PageHeader, Card, CardBody, LevelPill, Badge, Kutipan, LabelTurunan } from "../components/ui";
@@ -58,34 +59,13 @@ export function Jejak() {
         eyebrow={`Apa yang berubah${selected ? ` / ${selected.name}` : ""}`}
         title={selected ? `Gunung ${selected.name}.` : "Apa yang Berubah?"}
         lensa={code || undefined}
-        description={selected
-          ? <>Status dari MAGMA{selected.statusDate ? `, berlaku sejak ${formatDate(selected.statusDate)}` : ""}. Di bawah ini: teks rekomendasi PVMBG yang berlaku, kalimat yang berubah dari versi sebelumnya, dan zona resmi di sekitar gunung.</>
-          : "Riwayat teks rekomendasi PVMBG untuk satu gunung api: versi, kalimat yang berubah, dan zona resmi."}
         actions={selected ? <>
           <span className="rounded-full bg-kartu p-1 shadow-[var(--shadow-lembut)]"><LevelPill level={selected.level} text={selected.statusText} /></span>
           <a href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" className="btn-kedua !pr-2">Lihat di MAGMA <span className="btn-panah !h-9 !w-9"><ArrowUpRight className="h-4 w-4" /></span></a>
         </> : null}
       />
 
-      <Card>
-        <CardBody className="space-y-4">
-          <div className="max-w-xl rounded-2xl border-2 border-hijau bg-hijau-muda/70 p-3 shadow-[var(--shadow-lembut)]">
-            <label className="block">
-              <div className="mb-1 inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-hijau-tua"><Mountain className="h-4 w-4" />Pilih gunung api <span className="rounded-full bg-hijau px-2 py-0.5 text-[10px] text-krem">Wajib</span></div>
-              <select className="w-full rounded-xl border border-hijau bg-white px-3 py-2.5 text-[15px] font-semibold text-hutan" value={code} onChange={(e) => onPickCode(e.target.value)}>
-                <option value="">{status.isLoading ? "Memuat daftar gunung…" : "Pilih gunung api dulu…"}</option>
-                {volcanoes.map((v: any) => (
-                  <option key={v.code} value={v.code}>{v.name || v.nama || v.code}{v.statusText ? ` · ${v.statusText}` : ""}</option>
-                ))}
-              </select>
-            </label>
-            <p className="mt-2 text-[12px] leading-5 text-hijau-tua">Pilih gunung api untuk melihat rekomendasi yang berlaku dan perubahan terbaru.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            {status.isError ? <span className="text-awas">Gagal memuat daftar gunung: {(status.error as Error)?.message}</span> : null}
-          </div>
-        </CardBody>
-      </Card>
+      <PemilihGunung volcanoes={volcanoes} value={code} onChange={onPickCode} loading={status.isLoading} />
 
       {!code ? (
         <Empty>Pilih gunung api untuk melihat jejak rekomendasi.</Empty>
@@ -103,14 +83,13 @@ export function Jejak() {
               <span className="eyebrow">Rekomendasi yang berlaku</span>
               <h2 className="judul-panel mt-2">Yang Diminta PVMBG Saat Ini.</h2>
               <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <Kutipan besar atribut={`Dikutip langsung dari laporan PVMBG, ${formatWib(versions[0].tanggal)} WIB${ringkas.berlaku_sejak ? ` · teks ini berlaku sejak ${formatDate(ringkas.berlaku_sejak)}` : ""}`}>
+                <Kutipan className="[&_blockquote]:!text-[15px] [&_blockquote]:!leading-[26px]" atribut={`Dikutip langsung dari laporan PVMBG, ${formatWib(versions[0].tanggal)} WIB${ringkas.berlaku_sejak ? ` · teks ini berlaku sejak ${formatDate(ringkas.berlaku_sejak)}` : ""}`}>
                   {versions[0].rekomendasi || "Rekomendasi tidak tersedia."}
                 </Kutipan>
                 <div className="kartu h-fit p-6">
                   <LabelTurunan />
                   <h3 className="mt-4 text-[18px] font-bold text-tinta">Ringkasan Isi</h3>
                   <IsiTerstruktur t={versions[0]?.terstruktur} />
-                  <p className="mt-4 text-[13px] leading-[20px] text-batu">Dibaca otomatis dari teks di sebelahnya, hanya untuk versi yang berlaku. Bagian yang tidak terbaca dengan yakin tidak ditampilkan. Selalu rujuk kalimat PVMBG di sebelahnya.</p>
                   <Link to={`/app/laporan/${code}/${versions[0].noticenumber}`} className="btn-semua mt-5">Baca Laporan Lengkap <ArrowRight className="h-4 w-4" /></Link>
                 </div>
               </div>
@@ -121,16 +100,12 @@ export function Jejak() {
             <div>
               <span className="eyebrow">Riwayat teks rekomendasi</span>
               <h2 className="judul-panel mt-2">Apa yang Berubah?</h2>
-              <p className="mt-2 max-w-[72ch] text-[16px] leading-[26px] text-tinta-2">
-                {daftarVersi.length === 0
-                  ? "Belum ada riwayat teks rekomendasi untuk gunung ini."
-                  : <>Di sini tercatat kapan PVMBG mengubah isi rekomendasi untuk gunung ini, terutama jarak larangan. Pastikan papan informasi atau SOP pendakian Anda memakai teks yang <b>berlaku sekarang</b>.{jumlahUbahIsi > 0 ? <> Sejak {formatDate(ringkas.dari_tanggal)}, jarak atau arah yang disebut berubah <b>{jumlahUbahIsi} kali</b>.</> : null}</>}
-              </p>
+              {daftarVersi.length === 0 ? <p className="mt-2 text-[15px] text-tinta-2">Belum ada riwayat untuk gunung ini.</p> : jumlahUbahIsi > 0 ? <p className="mt-2 text-[15px] text-tinta-2">Berubah <b>{jumlahUbahIsi} kali</b> sejak {formatDate(ringkas.dari_tanggal)}.</p> : null}
               {riwayat.sumber === "laporan" && daftarVersi.length > 0 ? (
                 <p className="mt-2 text-[14px] text-batu">Untuk gunung ini, Lensa baru menyimpan laporan 30 hari terakhir, jadi perubahan yang lebih lama belum terlihat.</p>
               ) : null}
             </div>
-            <DerivedNote label="Kalimat ringkasan perubahan dibaca otomatis oleh Lensa dari teks PVMBG. Teks rekomendasinya sendiri dikutip langsung dari PVMBG, tanpa diubah." />
+            <DerivedNote />
 
             <ol className="space-y-3">
               {tampil.map((v: any) => (
@@ -188,7 +163,6 @@ export function Jejak() {
         <section className="panel space-y-4">
           <span className="eyebrow">Cek titik</span>
           <h2 className="judul-panel">Apakah Titik Kami Masuk Zona Resmi?</h2>
-          <p className="max-w-[72ch] text-[16px] leading-[26px] text-tinta-2">Masukkan koordinat basecamp, pos jalur, atau lokasi kegiatan. Lensa menampilkan keterangan zona dari peta resmi PVMBG di titik itu, tanpa diubah.</p>
           <ZonaTitik
             key={code}
             center={[Number(selected.lat), Number(selected.lon)]}
@@ -209,7 +183,6 @@ export function Jejak() {
             <div>
               <span className="eyebrow">Untuk SOP &amp; sistem</span>
               <h2 className="judul-panel mt-2">Pakai di SOP atau Sistem Anda.</h2>
-              <p className="mt-2 max-w-[60ch] text-[16px] leading-[26px] text-tinta-2">Cetak Lembar Perubahan untuk pemegang SOP, atau baca versi terkini lewat feed terbuka Lensa.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link to={`/app/cek-sop?code=${code}`} className="btn-utama !pr-2">Cek SOP Anda <span className="panah-cta"><ArrowRight className="h-4 w-4" /></span></Link>

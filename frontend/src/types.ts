@@ -167,6 +167,7 @@ export type GroundItem = {
   kelurahan?: string;
   deskripsi?: string;
   kerentanan?: string;
+  tingkat_kerentanan?: string;
   rekomendasi?: string;
   url?: string;
   thumbnail?: string;

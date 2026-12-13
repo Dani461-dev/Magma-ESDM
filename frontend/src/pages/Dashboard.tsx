@@ -57,7 +57,6 @@ export function Dashboard() {
           <div className="max-w-[760px]">
             <span className="eyebrow">Ringkasan pemantauan</span>
             <h1 className="judul-seksi mt-3">Gunung Api Hari Ini.</h1>
-            <p className="mt-3 text-[16px] leading-[26px] text-tinta-2">Status dan rekomendasi ditampilkan apa adanya dari MAGMA PVMBG. Pakai sebagai konteks situasi; untuk peringatan resmi ikuti PVMBG dan BPBD.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/app/jejak" className="pill-btn gelap !pr-2">Apa yang Berubah <span className="panah-cta"><ArrowRight className="h-4 w-4" /></span></Link>
@@ -105,8 +104,8 @@ export function Dashboard() {
               {needAttention.slice(0, 4).map((v:any) => {
                 const code = v.code || v.kode;
                 return (
-                  <Link key={code} to={`/app/gunung/${code}`} className="group overflow-hidden rounded-2xl border border-line bg-[#F7F9F4] hover:border-[#C3CEC0] hover:shadow-sm transition">
-                    <div className="relative h-36 overflow-hidden bg-[#EEF2EA]">
+                  <Link key={code} to={`/app/gunung/${code}`} className="group overflow-hidden rounded-2xl border border-line bg-[#F8FAFC] hover:border-[#BFDBFE] hover:shadow-sm transition">
+                    <div className="relative h-36 overflow-hidden bg-[#F1F5F9]">
                       <FotoLanskap kode={code} kredit="bawah" />
                     </div>
                     <div className="p-4">
@@ -134,7 +133,7 @@ export function Dashboard() {
       <div className="grid gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardBody>
-            <SectionTitle title="Laporan Aktivitas Terbaru" sub="Laporan harian gunung api terbaru dari PVMBG (lewat MAGMA). Foto kecil adalah foto ilustrasi." right={<Link className="text-sm font-semibold text-primary hover:underline" to="/app/laporan">Lihat semua</Link>} />
+            <SectionTitle title="Laporan Aktivitas Terbaru" right={<Link className="text-sm font-semibold text-primary hover:underline" to="/app/laporan">Lihat semua</Link>} />
             {varLatest.isLoading ? <Loading /> : recentReports.length === 0 ? <div className="text-sm text-muted">Belum ada laporan terbaru.</div> : (
               <div className="grid gap-3 md:grid-cols-2">
                 {recentReports.map((it:any, idx:number) => {
@@ -143,8 +142,8 @@ export function Dashboard() {
                   const report = it?.laporan_terakhir || it?.laporanTerakhir || {};
                   const notice = report?.noticenumber || report?.notice_number;
                   return (
-                    <div key={`${code}-${notice || idx}`} className="flex gap-3 rounded-xl border border-line bg-[#F7F9F4] p-3">
-                      <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EEF2EA] border border-line">
+                    <div key={`${code}-${notice || idx}`} className="flex gap-3 rounded-xl border border-line bg-[#F8FAFC] p-3">
+                      <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#F1F5F9] border border-line">
                         <FotoLanskap kode={code} kredit="tidak" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -167,11 +166,11 @@ export function Dashboard() {
         <div className="space-y-5">
           <Card>
             <CardBody>
-              <SectionTitle title="Kajian gerakan tanah terbaru" sub="Dari laporan PVMBG di MAGMA" />
+              <SectionTitle title="Kajian gerakan tanah terbaru" />
               {highlights.isLoading ? <Loading /> : highlights.isError ? <ErrorBox error={highlights.error} /> : (
                 <div className="space-y-3">
                   {highlights.data?.data?.gerakan_tanah ? (
-                    <a className="block rounded-xl border border-line bg-[#F7F9F4] p-4 hover:border-[#C3CEC0]" href={highlights.data.data.gerakan_tanah.url} target="_blank" rel="noreferrer">
+                    <a className="block rounded-xl border border-line bg-[#F8FAFC] p-4 hover:border-[#BFDBFE]" href={highlights.data.data.gerakan_tanah.url} target="_blank" rel="noreferrer">
                       <div className="text-[11px] font-bold tracking-normal text-primary">Gerakan tanah</div>
                       <div className="mt-1 font-semibold text-ink">{highlights.data.data.gerakan_tanah.lokasi}</div>
                       <div className="mt-1 text-xs text-muted">{formatWib(highlights.data.data.gerakan_tanah.date)} · {highlights.data.data.gerakan_tanah.zone}</div>
@@ -200,5 +199,5 @@ export function Dashboard() {
 }
 
 function Row({k,v,ok}:{k:string;v:string;ok?:boolean}) {
-  return <div className="flex items-center justify-between gap-3 border-b border-[#EEF2EA] py-2 last:border-0"><span className="text-muted">{k}</span><span className={`font-medium ${ok ? "text-normal" : "text-ink"}`}>{v}</span></div>;
+  return <div className="flex items-center justify-between gap-3 border-b border-[#F1F5F9] py-2 last:border-0"><span className="text-muted">{k}</span><span className={`font-medium ${ok ? "text-normal" : "text-ink"}`}>{v}</span></div>;
 }

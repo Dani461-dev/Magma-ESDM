@@ -47,7 +47,7 @@ export function VolcanoDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-2xl border border-line bg-[#EEF2EA]">
+          <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-2xl border border-line bg-[#F1F5F9]">
             <FotoLanskap kode={code} kredit="tidak" />
           </div>
           <div>
@@ -62,20 +62,20 @@ export function VolcanoDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" to={`/app/jejak?code=${encodeURIComponent(code)}`}><History className="h-4 w-4" />Jejak Rekomendasi</Link>
-          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" to="/app/peta"><MapPinned className="h-4 w-4 text-primary" />Lihat di peta</Link>
+          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF6FF]" to="/app/peta"><MapPinned className="h-4 w-4 text-primary" />Lihat di peta</Link>
         </div>
       </div>
 
       {status.data?.meta ? <StaleBanner meta={status.data.meta as any} /> : null}
       {status.data?.meta ? <DataMeta meta={status.data.meta as any} /> : null}
 
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
         {([
           ["ringkasan", "Ringkasan", FileText],
           ["var", "Laporan Harian", ActivityIcon],
           ["tindakan", "Tindakan", History],
         ] as const).map(([id, label, Icon]) => (
-          <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]" : "text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>
+          <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(15,23,42,.2)]" : "text-muted hover:bg-[#EFF6FF] hover:text-ink"}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}

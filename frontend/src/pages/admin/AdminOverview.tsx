@@ -13,17 +13,17 @@ export function AdminOverview() {
   const sched = h?.scheduler;
   const runs = sched?.runs || {};
   const runData = [
-    { name: "Status", value: runs.status || 0, color: "#1F5A44" },
+    { name: "Status", value: runs.status || 0, color: "#1E40AF" },
     { name: "Kesesuaian", value: runs.kesesuaian || 0, color: "#EA580C" },
     { name: "Snapshot", value: runs.snapshot || 0, color: "#059669" },
-    { name: "Kesalahan", value: runs.kesalahan || 0, color: "#5E6B63" },
+    { name: "Kesalahan", value: runs.kesalahan || 0, color: "#475569" },
   ];
   const kdata = (kes.data as any)?.data;
   const ktdata = (kata.data as any)?.data;
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Status sistem" title="Ringkasan Sistem" description="Halaman baca-saja untuk transparansi: koneksi ke MAGMA, jadwal pengecekan otomatis, kesesuaian status, dan pemeriksaan kata. Tidak ada tombol yang mengubah data." />
+      <PageHeader eyebrow="Status sistem" title="Ringkasan Sistem" />
       {health.isLoading ? <Loading /> : health.isError ? <ErrorBox error={health.error} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -39,9 +39,9 @@ export function AdminOverview() {
               <div className="h-[260px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={runData} margin={{left:0,right:8,top:10,bottom:0}}>
-                    <XAxis dataKey="name" tick={{fontSize:12, fill:"#6B7770"}} axisLine={false} tickLine={false} />
-                    <YAxis tick={{fontSize:12, fill:"#6B7770"}} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
-                    <Tooltip contentStyle={{borderRadius:12,border:"1px solid #D5DDD3",fontSize:12}} />
+                    <XAxis dataKey="name" tick={{fontSize:12, fill:"#64748B"}} axisLine={false} tickLine={false} />
+                    <YAxis tick={{fontSize:12, fill:"#64748B"}} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
+                    <Tooltip contentStyle={{borderRadius:12,border:"1px solid #E2E8F0",fontSize:12}} />
                     <Bar dataKey="value" radius={[8,8,0,0]} name="Jumlah">
                       {runData.map((d,i)=><Cell key={i} fill={d.color} />)}
                     </Bar>
@@ -61,7 +61,7 @@ export function AdminOverview() {
                 <Row k="Login terakhir" v={h?.auth?.lastLoginAt ? formatWib(new Date(h.auth.lastLoginAt*1000).toISOString()) : "Tidak tersedia"} />
                 <Row k="Scheduler" v={sched?.enabled ? `Aktif (${sched.status_detik}/${sched.kesesuaian_detik}/${sched.snapshot_detik}s)` : "Nonaktif"} />
               </div>
-              <div className="mt-4 rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
+              <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#EFF6FF] p-3 text-[11px] leading-5 text-muted">
                 <span className="font-semibold text-primary">Catatan:</span> kredensial/token tidak ditampilkan. Read-only.
               </div>
             </CardBody></Card>
@@ -74,7 +74,7 @@ export function AdminOverview() {
 
 function StatCard({ icon, label, value, tone, bg, sub }: any) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
       <div className={`grid h-10 w-10 place-items-center rounded-xl ${bg} ${tone}`}>{icon}</div>
       <div className={`mt-4 text-2xl font-extrabold tracking-tight ${tone}`}>{value}</div>
       <div className="mt-1 text-sm font-medium text-ink">{label}</div>
@@ -82,4 +82,4 @@ function StatCard({ icon, label, value, tone, bg, sub }: any) {
     </div>
   );
 }
-function Row({k,v}:{k:string;v:string}){return <div className="flex items-center justify-between gap-4 border-b border-[#EEF2EA] py-2 last:border-0"><span className="text-muted">{k}</span><span className="font-medium text-ink text-right">{v}</span></div>;}
+function Row({k,v}:{k:string;v:string}){return <div className="flex items-center justify-between gap-4 border-b border-[#F1F5F9] py-2 last:border-0"><span className="text-muted">{k}</span><span className="font-medium text-ink text-right">{v}</span></div>;}

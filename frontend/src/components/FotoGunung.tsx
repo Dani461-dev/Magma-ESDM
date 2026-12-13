@@ -49,7 +49,7 @@ export function FotoPengamatan({ kode, className, judul }: { kode: string; class
   return (
     <figure className={cn("overflow-hidden rounded-[20px] border border-garis bg-kertas", className)}>
       {judul ? <div className="px-4 pt-3 text-[13px] font-semibold text-tinta">{judul}</div> : null}
-      <img src={`${API_BASE}${d.gambar}`} alt={`Foto pengamatan visual ${d.nama || kode} dari laporan PVMBG`} className="mt-2 block w-full bg-[#1b2420] object-contain" style={{ aspectRatio: "16 / 9" }} loading="lazy" onError={() => setGagal(true)} />
+      <img src={`${API_BASE}${d.gambar}`} alt={`Foto pengamatan visual ${d.nama || kode} dari laporan PVMBG`} className="mt-2 block w-full bg-[#0F172A] object-contain" style={{ aspectRatio: "16 / 9" }} loading="lazy" onError={() => setGagal(true)} />
       <figcaption className="flex items-start gap-2 px-4 py-3 text-[12px] leading-5 text-batu">
         <Camera className="mt-0.5 h-3.5 w-3.5 shrink-0 text-hijau" />
         <span>Foto pengamatan PVMBG dari laporan {d.waktu_laporan ? formatDate(d.waktu_laporan) : "terakhir"}{d.noticenumber ? ` (nomor ${d.noticenumber})` : ""}. Sumber: MAGMA Indonesia, PVMBG. Kondisi bisa sudah berubah; cek MAGMA untuk laporan terbaru.</span>

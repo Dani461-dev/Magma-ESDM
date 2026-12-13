@@ -41,7 +41,7 @@ export function Volcanoes() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Status resmi" title="Gunung Api Terpantau" description="Daftar gunung api aktif beserta tingkat aktivitas, ditampilkan apa adanya dari MAGMA PVMBG." />
+      <PageHeader eyebrow="Status resmi" title="Gunung Api Terpantau" />
       {data ? <StaleBanner meta={data.meta as any} /> : null}
       {data ? <DataMeta meta={data.meta as any} /> : null}
 
@@ -50,7 +50,7 @@ export function Volcanoes() {
           <div className="flex flex-wrap gap-2">
             {TABS.map((t) => (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.18)]" : "bg-surface-dim text-muted hover:bg-[#F2F5EE] hover:text-ink border border-transparent"}`}>
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-primary text-white shadow-[0_6px_16px_rgba(15,23,42,.18)]" : "bg-surface-dim text-muted hover:bg-[#EFF6FF] hover:text-ink border border-transparent"}`}>
                 {t.level != null ? <span className="h-2 w-2 rounded-full" style={{ background: tab === t.id ? "#fff" : levelColor(t.level) }} /> : null}
                 {t.label}
                 <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${tab === t.id ? "bg-white/20 text-white" : "bg-white text-muted"}`}>{counts(t.level)}</span>
@@ -72,8 +72,8 @@ export function Volcanoes() {
             const lvl = v.level ?? v.level_numerik;
             const code = v.code || v.kode;
             return (
-              <Link key={code} to={`/app/gunung/${code}`} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(14,59,46,.04)] transition hover:border-[#C3CEC0] hover:bg-[#F7F9F4]">
-                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-[#EEF2EA]">
+              <Link key={code} to={`/app/gunung/${code}`} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC]">
+                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-[#F1F5F9]">
                   <FotoLanskap kode={code} kredit="tidak" />
                   <span className="absolute left-1.5 top-1.5 h-2.5 w-2.5 rounded-full border border-white" style={{ background: levelColor(lvl) }} />
                 </div>

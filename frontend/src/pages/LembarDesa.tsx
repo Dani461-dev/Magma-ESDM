@@ -180,7 +180,6 @@ export function LembarDesa() {
       <PageHeader
         eyebrow="Cek desa saya"
         title="Lembar Desa"
-        description="Satu halaman tentang desa Anda, siap dicetak atau dibacakan: zona resmi PVMBG di titik desa, rekomendasi gunung api terdekat, kajian gerakan tanah di sekitarnya, fasilitas penting, dan kontak BPBD. Kutipan PVMBG tampil apa adanya."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={() => window.print()}><Printer className="h-4 w-4" />Cetak / PDF</button>
@@ -188,12 +187,12 @@ export function LembarDesa() {
         }
       />
 
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)] print:hidden">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,.04)] print:hidden">
         {([
           ["titik", "Lembar Titik", MapPinned],
           ["perubahan", "Lembar Perubahan", History],
         ] as const).map(([id, label, Icon]) => (
-          <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]" : "text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>
+          <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(15,23,42,.2)]" : "text-muted hover:bg-[#EFF6FF] hover:text-ink"}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
@@ -231,7 +230,7 @@ export function LembarDesa() {
                 )
               ) : cariQ ? <div className="text-[14px] text-tinta-2">Ketik minimal 3 huruf.</div> : null}
               {inputNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{inputNote}</div> : null}
-              <details className="rounded-xl border border-line bg-[#F7F9F4]">
+              <details className="rounded-xl border border-line bg-[#F8FAFC]">
                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Pengaturan lanjutan (koordinat, jarak pencarian)</summary>
                 <div className="space-y-4 border-t border-line p-4">
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -296,14 +295,14 @@ export function LembarDesa() {
                 catatan={dariGps ? "Tautan ini memuat titik lokasi Anda saat ini. Bagikan hanya kalau Anda setuju lokasi itu diketahui penerima." : undefined}
               />
 
-              <div className="rounded-2xl border border-[#C3CEC0] bg-white p-6 shadow-[0_1px_2px_rgba(14,59,46,.04)] print:border-[#999] print:shadow-none">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0E3B2E] pb-4">
+              <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,.04)] print:border-[#999] print:shadow-none">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-4">
                   <div>
                     <div className="text-[11px] font-bold tracking-normal text-primary">Lensa MAGMA</div>
                     <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">LEMBAR DESA — INFORMASI TITIK</h2>
                     <p className="mt-1 text-sm text-muted">Untuk dibacakan/ditempel. Bukan kanal peringatan resmi PVMBG.</p>
                   </div>
-                  <div className="rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] px-4 py-3 text-right text-xs">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#EFF6FF] px-4 py-3 text-right text-xs">
                     <div className="font-semibold text-ink">Sumber: MAGMA PVMBG</div>
                     <div className="mt-1 text-muted">Dicetak: {formatWib(d.tanggal_cetak)}</div>
                     <div className="mt-1 font-mono text-[10px] text-muted">{Number(d.lat).toFixed(5)}, {Number(d.lon).toFixed(5)}</div>
@@ -312,13 +311,13 @@ export function LembarDesa() {
                 </div>
 
                 <div className="mt-5 grid gap-4 md:grid-cols-3">
-                  <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                  <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
                     <div className="text-[10px] font-bold tracking-normal text-muted">LOKASI</div>
                     <div className="mt-1 text-lg font-bold text-ink">{d.nama || "Titik dipilih"}</div>
                     <div className="mt-1 text-sm text-muted">{kabupaten || "Kabupaten tidak diisi"}</div>
                     <div className="mt-2 text-[11px] text-muted">Radius kajian {d.radius_kajian_km} km · fasilitas {fas.radius_km ?? "-"} km</div>
                   </div>
-                  <div className="rounded-xl border border-line bg-[#F7F9F4] p-4 md:col-span-2">
+                  <div className="rounded-xl border border-line bg-[#F8FAFC] p-4 md:col-span-2">
                     <div className="text-[10px] font-bold tracking-normal text-muted">Zona resmi PVMBG di titik ini</div>
                     {lapisan.length === 0 ? <div className="mt-2 text-sm text-muted">Titik ini tidak masuk zona mana pun di peta resmi.</div> : (
                       <div className="mt-2 space-y-3">
@@ -349,7 +348,7 @@ export function LembarDesa() {
                   {daftarGunung.length === 0 ? <div className="mt-2 text-sm text-muted">Tidak ada gunung api terpantau dalam radius {gunung.radius_km ?? 50} km.</div> : (
                     <div className="mt-2 space-y-3">
                       {daftarGunung.map((g: any) => (
-                        <div key={g.kode} className="rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] p-4">
+                        <div key={g.kode} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                               <div className="text-base font-bold text-ink">{g.nama} <span className="font-mono text-xs text-muted">({g.kode})</span></div>
@@ -357,7 +356,7 @@ export function LembarDesa() {
                             </div>
                             <Badge tone="neutral">Rekomendasi resmi</Badge>
                           </div>
-                          <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#0E3B2E]">{g.rekomendasi || "Rekomendasi tidak tersedia. Rujuk magma.esdm.go.id."}</div>
+                          <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#0F172A]">{g.rekomendasi || "Rekomendasi tidak tersedia. Rujuk magma.esdm.go.id."}</div>
                           <div className="mt-2 text-[10px] text-muted">Nomor laporan: {g.noticenumber || "-"} · Dikutip langsung, tidak diubah Lensa.</div>
                         </div>
                       ))}
@@ -366,7 +365,7 @@ export function LembarDesa() {
                 </div>
 
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                  <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
                     <div className="text-[10px] font-bold tracking-normal text-muted">Kajian PVMBG sekitar</div>
                     {hasilKajian.length === 0 ? <div className="mt-2 text-sm text-muted">{kajian.label_kosong || "Tidak ada kajian di sekitar titik."}</div> : (
                       <div className="mt-2 space-y-2">
@@ -381,7 +380,7 @@ export function LembarDesa() {
                     )}
                   </div>
 
-                  <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                  <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
                     <div className="text-[10px] font-bold tracking-normal text-muted">Fasilitas penting terdekat</div>
                     {perJenis.length === 0 ? <div className="mt-2 text-sm text-muted">Tidak ada fasilitas dalam radius {fas.radius_km ?? "-"} km.</div> : (
                       <div className="mt-2 space-y-2">
@@ -409,7 +408,7 @@ export function LembarDesa() {
                 </div>
 
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                  <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
                     <div className="text-[10px] font-bold tracking-normal text-muted">Kontak BPBD</div>
                     {kontak.status === "ada" ? (
                       <div className="mt-2 text-sm">
@@ -419,7 +418,7 @@ export function LembarDesa() {
                       </div>
                     ) : <div className="mt-2 text-sm text-muted">Kontak BPBD belum diisi untuk kabupaten ini. Hubungi jalur resmi setempat.</div>}
                   </div>
-                  <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                  <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
                     <div className="text-[10px] font-bold tracking-normal text-muted">Jenis tindakan yang paling sering diminta PVMBG (dihitung Lensa)</div>
                     {kategori.length === 0 ? <div className="mt-2 text-sm text-muted">Belum tersedia.</div> : (
                       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -453,7 +452,7 @@ export function LembarDesa() {
                   </select>
                 </label>
                 <div className="flex items-end">
-                  <button onClick={() => perubahan.refetch()} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]"><History className="h-4 w-4 text-primary" />Muat ulang</button>
+                  <button onClick={() => perubahan.refetch()} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF6FF]"><History className="h-4 w-4 text-primary" />Muat ulang</button>
                 </div>
               </div>
               <div className="text-xs text-muted">Membandingkan teks rekomendasi yang berlaku sekarang dengan teks sebelum pergantian terakhir.</div>
@@ -477,14 +476,14 @@ export function LembarDesa() {
                     PENUTUP_PESAN,
                   ].join("\n\n")}
                 />
-                <div className="rounded-2xl border border-[#C3CEC0] bg-white p-6 shadow-[0_1px_2px_rgba(14,59,46,.04)] print:border-[#999] print:shadow-none">
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0E3B2E] pb-4">
+                <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,.04)] print:border-[#999] print:shadow-none">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-4">
                     <div>
                       <div className="text-[11px] font-bold tracking-normal text-primary">Lensa MAGMA</div>
                       <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">Lembar perubahan rekomendasi</h2>
                       <p className="mt-1 text-sm text-muted">{p.nama_gunung || code} · {p.jumlah_versi} teks rekomendasi berbeda tercatat{p.riwayat_dari ? ` sejak ${formatDate(p.riwayat_dari)}` : ""}</p>
                     </div>
-                    <div className="rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] px-4 py-3 text-right text-xs">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#EFF6FF] px-4 py-3 text-right text-xs">
                       <div className="font-semibold text-ink">Sumber: MAGMA PVMBG</div>
                       <div className="mt-1 text-muted">Dicetak: {formatWib(p.tanggal_cetak)}</div>
                       <div className="mt-3"><QrKode url={`${alamatApp}#/app/jejak?code=${encodeURIComponent(p.code || code)}`} /></div>
@@ -492,15 +491,15 @@ export function LembarDesa() {
                   </div>
 
                   <div className="mt-5 space-y-3">
-                    <div className="rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] p-4">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="green">Berlaku sekarang</Badge>
                         <span className="text-xs text-muted">sejak {baru.tanggal ? formatDate(baru.tanggal) : "-"}</span>
                       </div>
-                      <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#0E3B2E]">{baru.teks_verbatim || "Rekomendasi tidak tersedia."}</div>
+                      <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#0F172A]">{baru.teks_verbatim || "Rekomendasi tidak tersedia."}</div>
                     </div>
 
-                    <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                    <div className="rounded-xl border border-line bg-[#F8FAFC] p-4">
                       <div className="text-[12px] font-bold tracking-normal text-muted">{lama ? `Yang berubah dibanding teks yang dipakai sejak ${lama.tanggal ? formatDate(lama.tanggal) : "-"} (dibaca otomatis oleh Lensa)` : "Yang berubah (dibaca otomatis oleh Lensa)"}</div>
                       {diff.changed ? (
                         <div className="mt-2 space-y-3">

@@ -23,7 +23,6 @@ export function Sources() {
       <PageHeader
         eyebrow="Sumber & kepatuhan"
         title="Tentang data di Lensa"
-        description="Semua data kebencanaan berasal dari MAGMA Indonesia, PVMBG. Informasi turunan Lensa diberi label tersendiri."
       />
 
       <div className="card stack">

@@ -110,24 +110,21 @@ export function PetaPemantauan({
         <div>
           <span className="eyebrow">Peta pemantauan</span>
           <h2 className="judul-panel mt-2">Gunung Api, Gerakan Tanah, dan Lokasi Anda.</h2>
-          <p className="mt-2 max-w-[70ch] text-[16px] leading-[26px] text-tinta-2">
-            Status gunung api dan kajian gerakan tanah dari MAGMA PVMBG. Tekan Cek Lokasi untuk menerbangkan peta ke posisi Anda dan melihat zona resmi di sana.
-          </p>
         </div>
         <Link to="/app/peta" className="btn-semua">Buka Peta Lengkap <ArrowRight className="h-4 w-4" /></Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lapisan peta">
-        <Lapisan aktif={tampilGunung} warna="#1A7A50" label={`Gunung Api (${volcanoes.length})`} onClick={() => setTampilGunung((v) => !v)} />
+        <Lapisan aktif={tampilGunung} warna="#2563EB" label={`Gunung Api (${volcanoes.length})`} onClick={() => setTampilGunung((v) => !v)} />
         <Lapisan aktif={tampilTanah} warna="#D97706" label={`Gerakan Tanah${tampilTanah ? ` (${tanahQ.isLoading ? "…" : tanah.length})` : ""}`} onClick={() => setTampilTanah((v) => !v)} />
         {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((k) => hitungFasilitas[k] > 0).map((k) => (
           <Lapisan key={k} aktif={Boolean(fasilitas[k])} warna={FACILITY_META[k].color} label={`${FACILITY_META[k].label} (${hitungFasilitas[k]})`} onClick={() => setFasilitas((p) => ({ ...p, [k]: !p[k] }))} />
         ))}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-3 xl:sticky xl:top-24 xl:self-start">
-          <div className="overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)] [&_.leaflet-container]:!h-[640px] [&>div]:!rounded-none [&>div]:!border-0 [&>div]:!shadow-none">
+      <div className="space-y-5">
+        <div className="relative min-w-0 space-y-3">
+          <div className="overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)] [&_.leaflet-container]:!h-[480px] xl:[&_.leaflet-container]:!h-[720px] [&>div]:!rounded-none [&>div]:!border-0 [&>div]:!shadow-none">
             <RiskMap
               volcanoes={volcanoes}
               ground={tanah}
@@ -148,14 +145,32 @@ export function PetaPemantauan({
               terbangKe={terbang}
             />
           </div>
+          <div className="pointer-events-none absolute right-3 top-3 z-[1100] flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-4 text-[14px] font-semibold text-white shadow-[var(--shadow-cta)] transition hover:bg-primary-dark disabled:opacity-60"
+              onClick={cekLokasi}
+              disabled={gps === "mencari"}
+            >
+              <Crosshair className="h-4 w-4" />
+              {gps === "mencari" ? "Mencari lokasi…" : "Cek Lokasi Saya"}
+            </button>
+            {lokasi ? (
+              <button
+                type="button"
+                className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-full border border-garis bg-kertas px-4 text-[14px] font-semibold text-tinta shadow-[var(--shadow-lembut)] hover:bg-hijau-muda"
+                onClick={hapusLokasi}
+              >
+                <X className="h-4 w-4" />Hapus
+              </button>
+            ) : null}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {[[4, "IV", "Awas"], [3, "III", "Siaga"], [2, "II", "Waspada"], [1, "I", "Normal"]].map(([n, r, nama]) => (
               <LevelPill key={String(n)} level={Number(n)} text={`Level ${r} (${nama})`} />
             ))}
           </div>
-          <p className="text-[13px] leading-[20px] text-tinta-2">
-            Pin gunung api diwarnai status resmi. Klik peta untuk memeriksa titik lain. Peta dasar &copy; OpenStreetMap. Gunung api dan gerakan tanah dari MAGMA PVMBG. Fasilitas dari OpenStreetMap, mungkin tidak lengkap; titik kumpul belum tentu ditetapkan BPBD.
-          </p>
+          <p className="text-[12px] text-tinta-2">Peta dasar &copy; OpenStreetMap · Data MAGMA PVMBG · Fasilitas OSM (ODbL)</p>
         </div>
 
         <div className="min-w-0 space-y-4">
@@ -165,12 +180,7 @@ export function PetaPemantauan({
 
             {!lokasi ? (
               <>
-                <p className="mt-2 text-[15px] leading-[24px] text-tinta-2">Peta terbang ke posisi perangkat Anda, lalu zona resmi MAGMA di titik itu ditampilkan apa adanya.</p>
-                <button type="button" className="btn-utama mt-4 w-full !pr-2" onClick={cekLokasi} disabled={gps === "mencari"}>
-                  <Crosshair className="h-4 w-4" />{gps === "mencari" ? "Mencari lokasi…" : "Cek Lokasi Saya"}
-                  <span className="panah-cta"><ArrowRight className="h-4 w-4" /></span>
-                </button>
-                <p className="mt-3 text-[13px] leading-[20px] text-tinta-2">Atau klik titik di peta. Posisi Anda hanya dipakai di peramban ini dan tidak disimpan.</p>
+                <p className="mt-2 text-[14px] leading-[22px] text-tinta-2">Pilih titik di peta atau tekan <b>Cek Lokasi Saya</b>.</p>
               </>
             ) : (
               <div className="mt-3 space-y-3">
@@ -233,7 +243,7 @@ export function PetaPemantauan({
                     <Link to={`/app/jejak?code=${terdekat.code}`} className="btn-semua mt-3">Lihat Rekomendasi Resmi <ArrowRight className="h-4 w-4" /></Link>
                   </div>
                 ) : null}
-                <p className="text-[12px] leading-[18px] text-tinta-2">Dikutip apa adanya dari MAGMA PVMBG. Lensa tidak menyimpulkan aman atau tidak. Ikuti arahan PVMBG dan BPBD.</p>
+                <p className="text-[12px] leading-[18px] text-tinta-2">Sumber: MAGMA PVMBG · bukan kanal peringatan resmi.</p>
               </div>
             )}
 

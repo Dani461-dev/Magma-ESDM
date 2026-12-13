@@ -12,7 +12,7 @@ export function BagikanWhatsApp({ pesan, catatan }: { pesan: string; catatan?: s
         href={href}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]"
+        className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF6FF]"
       >
         <MessageCircle className="h-4 w-4 text-primary" />
         Bagikan ke WhatsApp

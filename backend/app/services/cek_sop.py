@@ -34,40 +34,122 @@ class RiwayatTidakAda(Exception):
     pass
 
 
-def _baris(kode: str) -> list[dict[str, Any]]:
-    path = Path(config.VERSI_DB_PATH)
+def _baris_dari_db_backend(kode: str) -> list[dict[str, Any]]:
+    """Bangun segmen versi dari tabel rekomendasi_versi milik backend."""
+    path = Path(config.DB_PATH)
     if not path.exists():
-        raise RiwayatTidakAda("Arsip versi rekomendasi belum tersedia di server ini.")
+        return []
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     try:
         rows = con.execute(
-            "SELECT versi_ke, hash, sama_dengan_versi, teks_verbatim, mulai_noticenumber, "
-            "mulai_tanggal, terakhir_noticenumber, terakhir_tanggal, jumlah_laporan, "
-            "share_url, entitas_json, celah_arsip_sebelum, fetched_at "
-            # Urut menurut tanggal mulai: nomor versi_ke di arsip tidak selalu kronologis.
-            "FROM rekomendasi_versi WHERE code = ? ORDER BY mulai_tanggal, mulai_noticenumber, versi_ke",
+            "SELECT noticenumber, tanggal, teks, hash, fields_json, fetched_at "
+            "FROM rekomendasi_versi WHERE kode = ? ORDER BY tanggal, noticenumber, id",
             (kode.upper(),),
         ).fetchall()
-    except sqlite3.Error as exc:
-        raise RiwayatTidakAda("Arsip versi rekomendasi tidak bisa dibaca.") from exc
+    except sqlite3.Error:
+        return []
     finally:
         con.close()
+
+    segmen: list[dict[str, Any]] = []
+    sudah: dict[str, int] = {}
+    for row in rows:
+        h = row["hash"]
+        if segmen and segmen[-1]["hash"] == h:
+            seg = segmen[-1]
+            seg["terakhir_tanggal"] = row["tanggal"] or seg["terakhir_tanggal"]
+            seg["terakhir_noticenumber"] = row["noticenumber"]
+            seg["jumlah_laporan"] += 1
+            if row["fetched_at"]:
+                seg["fetched_at"] = dt.datetime.fromtimestamp(row["fetched_at"], dt.timezone.utc).isoformat()
+            continue
+        versi_ke = len(segmen) + 1
+        sama = sudah.get(h)
+        jarak: list[str] = []
+        try:
+            fields = json.loads(row["fields_json"] or "{}")
+            for item in fields.get("jarak_km") or []:
+                km = item.get("km")
+                if isinstance(km, (int, float)):
+                    jarak.append(f"{km:g} km")
+        except (ValueError, TypeError):
+            jarak = []
+        segmen.append(
+            {
+                "versi_ke": versi_ke,
+                "hash": h,
+                "sama_dengan_versi": sama,
+                "teks_verbatim": row["teks"],
+                "mulai_noticenumber": row["noticenumber"],
+                "mulai_tanggal": row["tanggal"],
+                "terakhir_noticenumber": row["noticenumber"],
+                "terakhir_tanggal": row["tanggal"],
+                "jumlah_laporan": 1,
+                "share_url": None,
+                "entitas_json": json.dumps({"jarak": jarak}, ensure_ascii=False),
+                "celah_arsip_sebelum": False,
+                "fetched_at": (
+                    dt.datetime.fromtimestamp(row["fetched_at"], dt.timezone.utc).isoformat()
+                    if row["fetched_at"] else None
+                ),
+            }
+        )
+        sudah.setdefault(h, versi_ke)
+    return segmen
+
+
+def _baris(kode: str) -> list[dict[str, Any]]:
+    path = Path(config.VERSI_DB_PATH)
+    if path.exists():
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        con.row_factory = sqlite3.Row
+        try:
+            rows = con.execute(
+                "SELECT versi_ke, hash, sama_dengan_versi, teks_verbatim, mulai_noticenumber, "
+                "mulai_tanggal, terakhir_noticenumber, terakhir_tanggal, jumlah_laporan, "
+                "share_url, entitas_json, celah_arsip_sebelum, fetched_at "
+                "FROM rekomendasi_versi WHERE code = ? ORDER BY mulai_tanggal, mulai_noticenumber, versi_ke",
+                (kode.upper(),),
+            ).fetchall()
+        except sqlite3.Error:
+            rows = []
+        finally:
+            con.close()
+        if rows:
+            return [dict(r) for r in rows]
+
+    rows = _baris_dari_db_backend(kode)
     if not rows:
         raise RiwayatTidakAda("Belum ada riwayat versi rekomendasi untuk gunung ini.")
-    return [dict(r) for r in rows]
+    return rows
 
 
 def daftar_arsip() -> list[dict[str, Any]]:
     """Gunung yang punya arsip versi, beserta rentang tanggalnya."""
     path = Path(config.VERSI_DB_PATH)
+    if path.exists():
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            rows = con.execute(
+                "SELECT code, MIN(mulai_tanggal), MAX(terakhir_tanggal), COUNT(*) "
+                "FROM rekomendasi_versi GROUP BY code ORDER BY code"
+            ).fetchall()
+        except sqlite3.Error:
+            rows = []
+        finally:
+            con.close()
+        if rows:
+            return [{"kode": c, "mulai": a, "sampai": b, "jumlah_versi": n} for c, a, b, n in rows]
+
+    path = Path(config.DB_PATH)
     if not path.exists():
         return []
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         rows = con.execute(
-            "SELECT code, MIN(mulai_tanggal), MAX(terakhir_tanggal), COUNT(*) "
-            "FROM rekomendasi_versi GROUP BY code ORDER BY code"
+            "SELECT kode, MIN(tanggal), MAX(tanggal), COUNT(DISTINCT hash) "
+            "FROM rekomendasi_versi GROUP BY kode ORDER BY kode"
         ).fetchall()
     except sqlite3.Error:
         return []
