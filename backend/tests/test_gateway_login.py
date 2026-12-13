@@ -172,3 +172,25 @@ def test_retry_after_format_tanggal_http():
     assert detik is not None and detik > 0
     assert gw._parse_retry_after("120") == 120.0
     assert gw._parse_retry_after("bukan angka") is None
+
+
+def test_token_dari_env_dipakai_tanpa_login(env, monkeypatch):
+    g, fake, install = env
+    monkeypatch.setattr(config, "MAGMA_TOKEN", "TENV")
+    monkeypatch.setattr(config, "MAGMA_TOKEN_EXPIRED_AT", "2020-01-01 00:00:00")
+    client = install(FakeClient([]))
+    assert run(g._login()) == "TENV"
+    assert run(g._login()) == "TENV"
+    assert client.login_calls == 0
+    assert fake.token["token"] == "TENV"
+
+
+def test_token_env_yang_ditolak_tidak_dipakai_lagi(env, monkeypatch):
+    g, fake, install = env
+    monkeypatch.setattr(config, "MAGMA_TOKEN", "TENV")
+    client = install(FakeClient([_resp(200, {"token": "T2", "expired_at": "2999-01-01 00:00:00"})]))
+    assert run(g._login()) == "TENV"
+    # MAGMA menjawab 401: token dibuang, login biasa, dan token env tidak dipasang ulang.
+    assert run(g._login(force=True)) == "T2"
+    assert run(g._login()) == "T2"
+    assert client.login_calls == 1

@@ -24,6 +24,11 @@ def _int(name: str, default: int) -> int:
 MAGMA_BASE_URL = _get("MAGMA_BASE_URL", "https://vsi.esdm.go.id/data").rstrip("/")
 MAGMA_APP_ID = _get("MAGMA_APP_ID")
 MAGMA_SECRET_KEY = _get("MAGMA_SECRET_KEY")
+# Opsional: token MAGMA yang sudah ada. Dipakai sebagai token awal bila database belum punya token,
+# supaya server baru tidak memakai jatah login (1 kali per jam per kredensial). Ditolak MAGMA (401)
+# berarti token ini dibuang dan login biasa dilakukan.
+MAGMA_TOKEN = _get("MAGMA_TOKEN")
+MAGMA_TOKEN_EXPIRED_AT = _get("MAGMA_TOKEN_EXPIRED_AT")
 
 # Development-only DNS override. The public PKN resolver may fail for the
 # vsi subdomain; set this to the verified IP to keep hostname/SNI intact.

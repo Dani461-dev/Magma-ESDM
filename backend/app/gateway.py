@@ -87,6 +87,7 @@ class MagmaGateway:
         self._minute_calls: list[float] = []
         self._throttle_lock = asyncio.Lock()
         self._login_lock = asyncio.Lock()
+        self._token_env_ditolak = False
         self._token: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------ client
@@ -140,10 +141,15 @@ class MagmaGateway:
         """Token di memori proses; jatuh ke database hanya saat memori kosong."""
         if self._token is None:
             self._token = db.load_token()
+        if self._token is None and config.MAGMA_TOKEN and not self._token_env_ditolak:
+            # Server baru: mulai dari token yang diberikan lewat env, tanpa memakai jatah login.
+            db.save_token(config.MAGMA_TOKEN, config.MAGMA_TOKEN_EXPIRED_AT)
+            self._token = db.load_token()
         return self._token
 
     def _forget_token(self) -> None:
         self._token = None
+        self._token_env_ditolak = True  # token env yang ditolak server tidak dipakai lagi
         db.clear_token()
 
     def _login_wait(self) -> float:
