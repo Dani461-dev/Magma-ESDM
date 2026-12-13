@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileText, ArrowUpRight, ArrowRight, Printer, Rss } from "lucide-react";
+import { FileText, ArrowUpRight, ArrowRight, Printer, Rss, Mountain } from "lucide-react";
 import { api, API_BASE } from "../lib/api";
 import { ZonaTitik } from "../components/ZonaTitik";
 import { formatDate, formatWib } from "../lib/format";
@@ -69,15 +69,18 @@ export function Jejak() {
 
       <Card>
         <CardBody className="space-y-4">
-          <label className="block max-w-xl">
-            <div className="mb-1 text-[14px] font-semibold text-tinta-2">Pilih gunung api</div>
-            <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={code} onChange={(e) => onPickCode(e.target.value)}>
-              <option value="">{status.isLoading ? "Memuat daftar gunung…" : "Pilih gunung api…"}</option>
-              {volcanoes.map((v: any) => (
-                <option key={v.code} value={v.code}>{v.name || v.nama || v.code}{v.statusText ? ` · ${v.statusText}` : ""}</option>
-              ))}
-            </select>
-          </label>
+          <div className="max-w-xl rounded-2xl border-2 border-hijau bg-hijau-muda/70 p-3 shadow-[var(--shadow-lembut)]">
+            <label className="block">
+              <div className="mb-1 inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-hijau-tua"><Mountain className="h-4 w-4" />Pilih gunung api <span className="rounded-full bg-hijau px-2 py-0.5 text-[10px] text-krem">Wajib</span></div>
+              <select className="w-full rounded-xl border border-hijau bg-white px-3 py-2.5 text-[15px] font-semibold text-hutan" value={code} onChange={(e) => onPickCode(e.target.value)}>
+                <option value="">{status.isLoading ? "Memuat daftar gunung…" : "Pilih gunung api dulu…"}</option>
+                {volcanoes.map((v: any) => (
+                  <option key={v.code} value={v.code}>{v.name || v.nama || v.code}{v.statusText ? ` · ${v.statusText}` : ""}</option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-2 text-[12px] leading-5 text-hijau-tua">Pilih gunung api untuk melihat rekomendasi yang berlaku dan perubahan terbaru.</p>
+          </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {status.isError ? <span className="text-awas">Gagal memuat daftar gunung: {(status.error as Error)?.message}</span> : null}
           </div>

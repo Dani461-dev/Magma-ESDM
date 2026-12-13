@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Printer } from "lucide-react";
+import { Mountain, Printer } from "lucide-react";
 import { api, API_BASE } from "../lib/api";
 import { DataMeta } from "../components/Compliance";
 import { Kutipan, LabelTurunan, Loading, PageHeader } from "../components/ui";
@@ -62,13 +62,16 @@ export function CekSop() {
           setParams({ code: form.code, tanggal: form.tanggal, ...(form.km.trim() ? { km: form.km.trim() } : {}) });
         }}
       >
-        <label className="grid gap-1.5 text-sm font-semibold text-hutan">
-          Gunung api
-          <select required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="min-h-[48px] !rounded-[12px] !text-[16px]">
-            <option value="">{arsip.isLoading ? "Memuat daftar…" : "Pilih gunung…"}</option>
-            {daftar.map((d) => <option key={d.kode} value={d.kode}>{namaOf(d.kode)}</option>)}
-          </select>
-        </label>
+        <div className="rounded-2xl border-2 border-hijau bg-hijau-muda/70 p-3 shadow-[var(--shadow-lembut)]">
+          <label className="grid gap-1.5 text-sm font-semibold text-hutan">
+            <span className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-hijau-tua"><Mountain className="h-4 w-4" />Gunung api <span className="rounded-full bg-hijau px-2 py-0.5 text-[10px] text-krem">Wajib dipilih</span></span>
+            <select required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="min-h-[52px] !rounded-[12px] !border-hijau !bg-kertas !text-[16px] font-semibold text-hutan">
+              <option value="">{arsip.isLoading ? "Memuat daftar…" : "Pilih gunung api dulu…"}</option>
+              {daftar.map((d) => <option key={d.kode} value={d.kode}>{namaOf(d.kode)}</option>)}
+            </select>
+          </label>
+          <p className="mt-2 text-[12px] leading-5 text-hijau-tua">Pilih gunung api terlebih dahulu; tanggal SOP dan tombol Cek SOP mengikuti pilihan ini.</p>
+        </div>
         <label className="grid gap-1.5 text-sm font-semibold text-hutan">
           Tanggal SOP disahkan
           <input required type="date" max={hariIni()} min={terpilih?.mulai} value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} className="min-h-[48px] !rounded-[12px] !text-[16px]" />
