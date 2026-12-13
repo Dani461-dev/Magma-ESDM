@@ -174,7 +174,9 @@ export function FrozenBanner() {
   const tanggal = fetchedAt ? fetchedAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) : "";
   const text = mode === "beku"
     ? `Data per ${tanggal}, ${clock(fetchedAt)} WIB. Akses API kompetisi telah berakhir. Cek MAGMA untuk informasi terkini.`
-    : "Kami belum bisa memastikan status terbaru. Status disembunyikan supaya tidak ada informasi lama yang tampak baru. Lihat MAGMA.";
+    : mode === "cache" && fetchedAt
+      ? `Peringatan: data berhenti diperbarui pada ${tanggal}, pukul ${clock(fetchedAt)} WIB. Status di bawah bisa sudah berubah; jangan dipakai untuk keputusan darurat. Cek MAGMA untuk informasi terkini.`
+      : "Kami belum bisa memuat status terbaru dan belum ada data tersimpan. Lihat MAGMA.";
   return (
     <div className="mx-auto mt-4 max-w-[1240px] px-4 print:hidden md:px-8 xl:px-0" role="status">
       <div className="flex items-start gap-3 rounded-[24px] border border-[#FED7AA] bg-beku px-5 py-3 text-[14px] text-tinta sm:rounded-full">

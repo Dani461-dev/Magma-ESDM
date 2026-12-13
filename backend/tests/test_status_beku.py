@@ -30,12 +30,13 @@ def test_live_menampilkan_status(monkeypatch):
     assert p["gunung"][0]["status_teks"] == "Level III (Siaga)"
 
 
-def test_cache_lama_menyembunyikan_status(monkeypatch):
+def test_cache_lama_tetap_tampil_dengan_penanda_usang(monkeypatch):
     _pasang(monkeypatch, stale=True, umur=3600, kredensial=True)
     p = _jalankan()
     assert p["mode"] == "cache" and p["terverifikasi"] is False
-    assert p["gunung"][0]["status_teks"] is None
-    assert p["gunung"][0]["status_ditutup"] is True
+    assert p["gunung"][0]["status_teks"] == "Level III (Siaga)"
+    assert p["gunung"][0]["status_usang"] is True
+    assert p["ambil_terakhir"]
     assert p["pesan"]
 
 

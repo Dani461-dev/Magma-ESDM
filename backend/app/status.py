@@ -106,12 +106,11 @@ async def status_payload(*, force: bool = False) -> dict[str, Any]:
         mode = "live"
         verified = True
 
-    # Fail closed: hide status text when it cannot be verified (not in freeze mode).
+    # Status yang tidak bisa diverifikasi tetap ditampilkan sebagai data lama, bukan disembunyikan.
+    # Penanda status_usang membuat frontend memberi peringatan "data berhenti pada pukul ...".
     if not verified and mode != "beku":
         for item in merged:
-            item["status_teks"] = None
-            item["statusText"] = None
-            item["status_ditutup"] = True
+            item["status_usang"] = True
 
     snapshot_label = None
     if mode == "beku":

@@ -29,14 +29,15 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 
 /**
  * Satu sumber kebenaran status (Panduan §6.1–6.3): selalu lewat /api/status yang
- * gagal-tertutup. Status yang tidak terverifikasi (lebih tua dari 15 menit / API
- * tidak terjangkau, bukan mode beku) disembunyikan: level dan teks status dikosongkan.
+ * Status lebih tua dari 15 menit / API tidak terjangkau (mode "cache") tetap tampil sebagai
+ * data lama dengan peringatan jam terakhir diperbarui. Bila tidak ada data sama sekali
+ * (mode "error"), level dan teks status dikosongkan.
  */
 async function volcanoStatusFailClosed(): Promise<Envelope<StatusPayload & { mode?: string; terverifikasi?: boolean; pesan?: string | null; snapshotLabel?: string | null; ambilTerakhir?: string | null }>> {
   const res = await get<Envelope<any>>("/api/status");
   const d: any = res.data ?? {};
   const mode: string = d.mode || "";
-  const shown = d.terverifikasi === true || mode === "beku";
+  const shown = d.terverifikasi === true || mode === "beku" || mode === "cache";
   const volcanoes = (d.gunung ?? []).map((g: any) => {
     const closed = !shown || g.status_ditutup;
     return {
@@ -55,6 +56,7 @@ async function volcanoStatusFailClosed(): Promise<Envelope<StatusPayload & { mod
       hasVona: g.has_vona,
       url: g.url,
       statusClosed: closed,
+      statusStale: !closed && mode === "cache",
     };
   });
   return {
