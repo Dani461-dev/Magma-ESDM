@@ -146,7 +146,8 @@ a.kartu:hover, .kartu.bisa-klik:hover { box-shadow: inset 0 1px 0 rgba(255,255,2
 
 /* Peta hero layar penuh: dasar gelap diberi rona hijau, dengan oranye logo sebagai aksen. */
 .hero-peta { background: #15201C; font-family: var(--font-sans); }
-.hero-peta .leaflet-tile-pane { filter: sepia(1) hue-rotate(95deg) saturate(1.6) brightness(1.25) contrast(1.05); }
+/* Peta OSM standar digelapkan lalu diberi rona hijau supaya cocok dengan hero. */
+.hero-peta .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.55) contrast(1.25) sepia(1) hue-rotate(95deg) saturate(1.4); }
 .hero-peta .leaflet-tooltip { font-weight: 600; font-size: 13px; color: var(--color-tinta); border-radius: 999px; border: 0; padding: 4px 10px; box-shadow: var(--shadow-lembut); }
 .hero-peta .leaflet-tooltip.hero-label { background: #FF7A1A; color: var(--color-tinta); }
 .hero-peta .leaflet-tooltip.hero-label::before { border-right-color: #FF7A1A; }

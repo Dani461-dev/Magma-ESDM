@@ -187,6 +187,7 @@ function KasusMirip({ id }: { id: string }) {
   const [buka, setBuka] = useState(false);
   const q = useQuery({ queryKey: ["kasus-mirip", id], queryFn: () => api.kasusMirip(id), enabled: buka, retry: false, staleTime: 600_000 });
   const cases: any[] = (q.data as any)?.data?.kasus_mirip ?? [];
+  const kodeMetode: string | undefined = (q.data as any)?.data?.kode_metode;
   return (
     <div className="mt-2">
       <button type="button" className="text-xs font-semibold text-hijau-tua underline underline-offset-2" aria-expanded={buka} onClick={() => setBuka((v) => !v)}>
@@ -195,7 +196,10 @@ function KasusMirip({ id }: { id: string }) {
       {buka ? (
         <div className="mt-2 rounded-xl border border-line bg-[#F7F9F4] p-3">
           <div className="mb-2"><LabelTurunan /></div>
-          <p className="mb-2 text-[12px] text-tinta-2">Dipilih otomatis oleh Lensa karena isi kajiannya mirip. Rekomendasi di bawah ini dikutip langsung dari PVMBG.</p>
+          <p className="mb-2 text-[12px] text-tinta-2">
+            Kajian dari kabupaten/kota lain yang {kodeMetode === "e5" ? "kejadiannya paling mirip menurut model bahasa" : "isinya paling mirip"}, dipilih otomatis oleh Lensa.
+            Rekomendasi di bawah ini dikutip langsung dari PVMBG dan belum tentu berlaku di lokasi ini.
+          </p>
           {q.isLoading ? <Loading label="Mencari kasus serupa…" />
             : q.isError ? <div className="text-xs text-muted">Kasus serupa belum bisa dimuat saat ini.</div>
             : cases.length === 0 ? <div className="text-xs text-muted">Belum ada kajian lain yang isinya serupa.</div>

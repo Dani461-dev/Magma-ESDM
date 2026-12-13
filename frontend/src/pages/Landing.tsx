@@ -90,9 +90,9 @@ function PetaHero({ volcanoes, sorotanCode, onOpen }: { volcanoes: any[]; sorota
     >
       <PasKeIndonesia />
       <TileLayer
-        url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-        attribution="Peta dasar &copy; Esri, HERE, Garmin, &copy; OpenStreetMap"
-        maxNativeZoom={16}
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution="&copy; OpenStreetMap contributors"
+        maxNativeZoom={19}
       />
       {titik.map((v) => (
         <CircleMarker
@@ -238,7 +238,7 @@ export function Landing() {
         ) : null}
 
         {/* Atribusi peta dasar ditulis di sini, di atas gradasi, supaya tetap terbaca. */}
-        <p className="absolute bottom-1.5 left-4 z-20 text-[11px] leading-[16px] text-white/80 lg:bottom-3 lg:left-8">Peta dasar &copy; Esri, HERE, Garmin, &copy; OpenStreetMap</p>
+        <p className="absolute bottom-1.5 left-4 z-20 text-[11px] leading-[16px] text-white/80 lg:bottom-3 lg:left-8">Peta dasar &copy; OpenStreetMap contributors</p>
 
         {/* Kartu perubahan terbaru dan legenda: isi dari data, bukan diketik manual. */}
         <div className="absolute inset-x-4 bottom-8 z-20 flex flex-col gap-3 lg:inset-x-auto lg:bottom-10 lg:right-8 lg:w-[360px]">

@@ -8,12 +8,13 @@ import { api, API_BASE } from "../lib/api";
 type NavItem = { to: string; label: string; end?: boolean; menuSaja?: boolean };
 
 const NAV: NavItem[] = [
-  { to: "/app", label: "Ringkasan", end: true },
-  { to: "/app/gunung", label: "Gunung Api" },
+  // Fitur yang tidak ada di MAGMA didahulukan; status semua gunung tetap satu klik.
   { to: "/app/jejak", label: "Apa yang Berubah" },
   { to: "/app/cek-sop", label: "Cek SOP" },
   { to: "/app/kajian", label: "Gerakan Tanah" },
   { to: "/app/lembar-desa", label: "Lembar Cetak" },
+  { to: "/app/gunung", label: "Gunung Api" },
+  { to: "/app", label: "Ringkasan", end: true },
   { to: "/app/peta", label: "Peta & Cek Titik", menuSaja: true },
   { to: "/app/laporan", label: "Laporan Harian", menuSaja: true },
   { to: "/app/feed", label: "Untuk Pengembang", menuSaja: true },
@@ -22,10 +23,10 @@ const NAV: NavItem[] = [
 
 /** Menu beranda (desain.md v2 §6). */
 export const NAV_BERANDA: NavItem[] = [
-  { to: "/app/gunung", label: "Gunung Api" },
+  { to: "/app/jejak", label: "Apa yang Berubah" },
   { to: "/app/kajian", label: "Gerakan Tanah" },
   { to: "/app/lembar-desa", label: "Lembar Cetak" },
-  { to: "/app/metode", label: "Cara Kerja" },
+  { to: "/app/gunung", label: "Gunung Api" },
 ];
 
 function useDataMode() {

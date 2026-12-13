@@ -17,22 +17,6 @@ function hariIni() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
-type Op = { op: "sama" | "hapus" | "tambah"; teks: string };
-
-function DiffKata({ ops }: { ops: Op[] }) {
-  return (
-    <p className="resmi-teks whitespace-pre-line text-[17px] leading-[30px] text-hutan" data-verbatim="true">
-      {ops.map((o, i) => (
-        <span key={i}>
-          {o.op === "sama" ? o.teks
-            : o.op === "hapus" ? <del className="rounded bg-beda-hapus px-1 text-hutan">{o.teks}</del>
-            : <ins className="rounded bg-beda-tambah px-1 font-bold text-hutan no-underline">{o.teks}</ins>}{" "}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 export function CekSop() {
   const [params, setParams] = useSearchParams();
   const code = (params.get("code") || "").toUpperCase();
@@ -144,16 +128,18 @@ export function CekSop() {
           </section>
 
           {h.berlaku_saat_sop && !h.teks_sama_dengan_terkini ? (
-            <section>
+            <section className="rounded-[16px] bg-embun p-5">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-[22px] font-bold text-hutan">Apa yang berbeda dari teks di SOP Anda</h3>
-                <LabelTurunan>Lensa yang menandai bedanya; kata-katanya dari PVMBG</LabelTurunan>
+                <h3 className="text-[22px] font-bold text-hutan">Yang berubah sejak SOP Anda</h3>
+                <LabelTurunan>Dibaca otomatis oleh Lensa dari teks PVMBG</LabelTurunan>
               </div>
-              <div className="mt-2 flex flex-wrap gap-4 text-[13px] text-batu">
-                <span><del className="rounded bg-beda-hapus px-1">dicoret</del> ada saat SOP, sudah tidak ada</span>
-                <span><ins className="rounded bg-beda-tambah px-1 font-bold no-underline">tebal</ins> baru di teks terkini</span>
-              </div>
-              <div className="mt-4 rounded-[16px] bg-embun p-5"><DiffKata ops={h.diff} /></div>
+              {(h.ringkasan_ubah || []).length ? (
+                <ul className="mt-3 space-y-1">
+                  {h.ringkasan_ubah.map((r: string) => <li key={r} className="text-[19px] font-bold leading-8 text-tinta">{r}</li>)}
+                </ul>
+              ) : (
+                <p className="mt-3 text-[16px] leading-7 text-tinta">Jarak, arah, dan sungai yang disebut tetap sama; yang berubah susunan kalimatnya. Baca teks yang berlaku sekarang di bawah dan sesuaikan SOP Anda.</p>
+              )}
             </section>
           ) : null}
 
@@ -165,28 +151,24 @@ export function CekSop() {
             </section>
           ) : null}
 
-          {h.teks_sama_dengan_terkini || !h.berlaku_saat_sop ? (
-            <section>
-              <h3 className="mb-3 text-[22px] font-bold text-hutan">
-                {h.berlaku_saat_sop ? "Rekomendasi yang berlaku sekarang (sama dengan saat SOP Anda)" : "Rekomendasi yang berlaku sekarang"}
-              </h3>
-              <Kutipan atribut={`Dikutip langsung dari PVMBG · tercatat ${tgl(h.terkini.terakhir_tanggal)}`} href={h.terkini.url_sumber}>
-                {h.terkini.teks}
-              </Kutipan>
-            </section>
-          ) : (
+          <section>
+            <h3 className="mb-3 text-[22px] font-bold text-hutan">
+              {h.berlaku_saat_sop && h.teks_sama_dengan_terkini ? "Rekomendasi yang berlaku sekarang (sama dengan saat SOP Anda)" : "Rekomendasi yang berlaku sekarang"}
+            </h3>
+            <Kutipan atribut={`Dikutip langsung dari PVMBG · tercatat ${tgl(h.terkini.terakhir_tanggal)}`} href={h.terkini.url_sumber}>
+              {h.terkini.teks}
+            </Kutipan>
+          </section>
+          {h.berlaku_saat_sop && !h.teks_sama_dengan_terkini ? (
             <details className="rounded-[16px] border border-garis bg-kertas print:hidden">
-              <summary className="cursor-pointer px-5 py-4 font-semibold text-hutan">Baca rekomendasi lengkap: yang berlaku sekarang dan saat SOP Anda</summary>
-              <div className="space-y-5 border-t border-garis p-5">
-                <Kutipan atribut={`Berlaku sekarang · dikutip langsung dari PVMBG · tercatat ${tgl(h.terkini.terakhir_tanggal)}`} href={h.terkini.url_sumber}>
-                  {h.terkini.teks}
-                </Kutipan>
-                <Kutipan atribut={`Berlaku saat SOP Anda disahkan · dikutip langsung dari PVMBG · mulai ${tgl(h.berlaku_saat_sop.mulai_tanggal)}`} href={h.berlaku_saat_sop.url_sumber}>
+              <summary className="cursor-pointer px-5 py-4 font-semibold text-hutan">Baca teks yang berlaku saat SOP Anda disahkan</summary>
+              <div className="border-t border-garis p-5">
+                <Kutipan atribut={`Dikutip langsung dari PVMBG · berlaku mulai ${tgl(h.berlaku_saat_sop.mulai_tanggal)}`} href={h.berlaku_saat_sop.url_sumber}>
                   {h.berlaku_saat_sop.teks}
                 </Kutipan>
               </div>
             </details>
-          )}
+          ) : null}
 
           {perubahan.length ? (
             <section className="print:break-before-page">

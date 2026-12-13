@@ -1,4 +1,5 @@
 import { QrKode } from "../components/QrKode";
+import { BagikanWhatsApp, PENUTUP_PESAN } from "../components/BagikanWhatsApp";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -46,6 +47,8 @@ export function LembarDesa() {
   const hasilDesa = useQuery({ queryKey: ["desa", cariQ], queryFn: () => api.desa(cariQ), enabled: cariQ.length >= 3, retry: false });
   const barisDesa: any[] = (hasilDesa.data?.data as any)?.hasil ?? [];
   const [kabTouched, setKabTouched] = useState(Boolean(params.get("kabupaten")));
+  // Titik dari GPS: tautan yang dibagikan memuat lokasi pengguna, jadi diberi tahu sebelum dibagikan.
+  const [dariGps, setDariGps] = useState(false);
 
   const selected = useMemo(() => volcanoes.find((v) => v.code === code), [volcanoes, code]);
   const nLat = Number(lat);
@@ -84,6 +87,7 @@ export function LembarDesa() {
   }, [coordsValid, nLat, nLon, nama, kabupaten, radiusKajian, radiusFasilitas]);
 
   const applyVolcano = (nextCode: string) => {
+    setDariGps(false);
     setCode(nextCode);
     const v = volcanoes.find((item) => item.code === nextCode);
     if (!v) return;
@@ -99,13 +103,14 @@ export function LembarDesa() {
     setInputNote(null);
     if (!navigator.geolocation) { setInputNote("Perangkat/browser tidak mendukung geolokasi."); return; }
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLat(String(pos.coords.latitude)); setLon(String(pos.coords.longitude)); },
+      (pos) => { setLat(String(pos.coords.latitude)); setLon(String(pos.coords.longitude)); setDariGps(true); },
       () => setInputNote("Izin lokasi ditolak atau lokasi tidak tersedia."),
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
   const pilihDesa = (r: any) => {
+    setDariGps(false);
     setNama(`Desa ${r.nama}`);
     setKabupaten(r.kabupaten || "");
     setKabTouched(true);
@@ -282,6 +287,14 @@ export function LembarDesa() {
           ) : lembar.isLoading ? <Loading label="Menyusun lembar…" /> : lembar.isError ? <ErrorBox error={lembar.error} /> : d ? (
             <div className="space-y-4">
               {lembar.data?.meta ? <DataMeta meta={lembar.data.meta as any} /> : null}
+              <BagikanWhatsApp
+                pesan={[
+                  `Lembar Desa ${d.nama || "titik terpilih"}${kabupaten ? ` (${kabupaten})` : ""} dari Lensa MAGMA: zona resmi PVMBG di titik desa, rekomendasi gunung api terdekat, kajian gerakan tanah, dan fasilitas penting. Bisa dicetak untuk balai desa.`,
+                  `${alamatApp}#/app/lembar-desa?${new URLSearchParams({ lat: String(d.lat), lon: String(d.lon), nama: d.nama || "", kabupaten: kabupaten || "" })}`,
+                  PENUTUP_PESAN,
+                ].join("\n\n")}
+                catatan={dariGps ? "Tautan ini memuat titik lokasi Anda saat ini. Bagikan hanya kalau Anda setuju lokasi itu diketahui penerima." : undefined}
+              />
 
               <div className="rounded-2xl border border-[#C3CEC0] bg-white p-6 shadow-[0_1px_2px_rgba(14,59,46,.04)] print:border-[#999] print:shadow-none">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0E3B2E] pb-4">
@@ -457,6 +470,13 @@ export function LembarDesa() {
             return (
               <div className="space-y-4">
                 {perubahan.data?.meta ? <DataMeta meta={perubahan.data.meta as any} /> : null}
+                <BagikanWhatsApp
+                  pesan={[
+                    `Rekomendasi PVMBG untuk ${p.nama_gunung || code} yang berlaku sekarang dipakai sejak ${baru.tanggal ? formatDate(baru.tanggal) : "-"}. Lihat teksnya dan kalimat yang berubah di Lensa MAGMA:`,
+                    `${alamatApp}#/app/jejak?code=${encodeURIComponent(p.code || code)}`,
+                    PENUTUP_PESAN,
+                  ].join("\n\n")}
+                />
                 <div className="rounded-2xl border border-[#C3CEC0] bg-white p-6 shadow-[0_1px_2px_rgba(14,59,46,.04)] print:border-[#999] print:shadow-none">
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0E3B2E] pb-4">
                     <div>
@@ -481,11 +501,12 @@ export function LembarDesa() {
                     </div>
 
                     <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
-                      <div className="text-[12px] font-bold tracking-normal text-muted">{lama ? `Yang berubah dari teks sebelumnya (dipakai sejak ${lama.tanggal ? formatDate(lama.tanggal) : "-"}), ditandai Lensa` : "Yang berubah (ditandai Lensa)"}</div>
+                      <div className="text-[12px] font-bold tracking-normal text-muted">{lama ? `Yang berubah dibanding teks yang dipakai sejak ${lama.tanggal ? formatDate(lama.tanggal) : "-"} (dibaca otomatis oleh Lensa)` : "Yang berubah (dibaca otomatis oleh Lensa)"}</div>
                       {diff.changed ? (
-                        <div className="mt-2 space-y-2">
-                          {(diff.addedSentences || []).map((s: string, i: number) => <div key={`a-${i}`} className="rounded-lg border border-[#B7D0E6] bg-beda-tambah px-3 py-2 text-sm font-bold text-hutan resmi-teks"><span className="mr-2 text-[12px] font-bold">Kalimat baru</span>{s}</div>)}
-                          {(diff.removedSentences || []).map((s: string, i: number) => <div key={`r-${i}`} className="rounded-lg border border-[#EBC79A] bg-beda-hapus px-3 py-2 text-sm text-hutan resmi-teks"><span className="mr-2 text-[12px] font-bold">Dihapus</span><span className="line-through">{s}</span></div>)}
+                        <div className="mt-2 space-y-3">
+                          {(p.ringkasan_ubah || []).length ? (
+                            <ul className="space-y-1">{p.ringkasan_ubah.map((r: string) => <li key={r} className="text-[16px] font-bold text-ink">{r}</li>)}</ul>
+                          ) : <p className="text-sm text-ink">Susunan kalimatnya berubah. Jarak, arah, dan sungai yang disebut tetap sama.</p>}
                         </div>
                       ) : <div className="mt-2 text-sm text-muted">Tidak ada perubahan teks dibanding versi sebelumnya.</div>}
                     </div>
