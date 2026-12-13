@@ -194,7 +194,7 @@ function KasusMirip({ id }: { id: string }) {
         {buka ? "Tutup kasus serupa" : "Lihat kasus serupa di tempat lain"}
       </button>
       {buka ? (
-        <div className="mt-2 rounded-xl border border-line bg-[#F5F8FB] p-3">
+        <div className="mt-2 rounded-xl border border-line bg-[#F7F9F4] p-3">
           <div className="mb-2"><LabelTurunan /></div>
           <p className="mb-2 text-[12px] text-tinta-2">
             Kajian dari kabupaten/kota lain yang {kodeMetode === "e5" ? "kejadiannya paling mirip menurut model bahasa" : "isinya paling mirip"}, dipilih otomatis oleh Lensa.

@@ -208,7 +208,7 @@ export function Landing() {
           <PetaHero volcanoes={volcanoes} sorotanCode={sorotan?.code || kandidat[0]?.code} onOpen={(c) => navigate(`/app/gunung/${c}`)} />
         </div>
         {/* Gradasi supaya teks putih terbaca di atas peta: gelap di sisi teks (kiri, atau atas di layar sempit). */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,38,62,.97)_0%,rgba(16,38,62,.9)_55%,rgba(16,38,62,.1)_100%)] lg:bg-[linear-gradient(90deg,rgba(16,38,62,.97)_0%,rgba(16,38,62,.88)_34%,rgba(16,38,62,.25)_58%,rgba(16,38,62,0)_76%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(21,32,28,.97)_0%,rgba(21,32,28,.9)_55%,rgba(21,32,28,.1)_100%)] lg:bg-[linear-gradient(90deg,rgba(21,32,28,.97)_0%,rgba(21,32,28,.88)_34%,rgba(21,32,28,.25)_58%,rgba(21,32,28,0)_76%)]" />
         {/* Kontur oranye logo, memudar ke arah peta. */}
         <div aria-hidden="true" className="kontur-oranye pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(90deg,#000_0%,transparent_65%)]" />
 
@@ -408,7 +408,7 @@ export function Landing() {
           <div className="absolute inset-0">
             <FotoLanskap kode="MAR" kredit="tidak" />
           </div>
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(16,38,62,.92)_0%,rgba(16,38,62,.8)_45%,rgba(16,38,62,.15)_80%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(21,32,28,.92)_0%,rgba(21,32,28,.8)_45%,rgba(21,32,28,.15)_80%)]" />
           <div aria-hidden="true" className="kontur-oranye absolute inset-0" />
           {fotoGunung("MAR") ? <span className="pointer-events-none absolute bottom-2 right-3 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[10px] leading-4 text-white/90">Foto: {fotoGunung("MAR")!.pembuat} · {fotoGunung("MAR")!.lisensi}</span> : null}
           <div className="relative grid gap-8 px-8 py-12 lg:grid-cols-[1fr_auto] lg:items-center lg:px-12 lg:py-16">

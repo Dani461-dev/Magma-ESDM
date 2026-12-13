@@ -6,7 +6,7 @@ export function QrKode({ url, ukuran = 96 }: { url: string; ukuran?: number }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     let batal = false;
-    QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#10263E", light: "#FFFFFF" } })
+    QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0E3B2E", light: "#FFFFFF" } })
       .then((s) => { if (!batal) setSvg(s); })
       .catch(() => { if (!batal) setSvg(""); });
     return () => { batal = true; };

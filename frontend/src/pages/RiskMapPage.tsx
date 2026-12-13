@@ -132,9 +132,9 @@ export function RiskMapPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(16,38,62,.04)]">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
             <span className="mr-1 inline-flex items-center gap-2 text-xs font-bold tracking-normal text-muted"><Layers className="h-3.5 w-3.5" />LAYER</span>
-            <ToggleChip active={showVolcanoes} color="#1B3F66" label={`Gunung api (${volcanoes.length})`} onClick={()=>setShowVolcanoes(v=>!v)} />
+            <ToggleChip active={showVolcanoes} color="#1F5A44" label={`Gunung api (${volcanoes.length})`} onClick={()=>setShowVolcanoes(v=>!v)} />
             <ToggleChip active={showGround} color="#D97706" label={`Gerakan tanah (${groundItems.length})`} onClick={()=>setShowGround(v=>!v)} />
             {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((category) => facilityCounts[category] > 0).map((category) => (
               <ToggleChip
@@ -213,7 +213,7 @@ export function RiskMapPage() {
                 : (hospitals.data?.length ? (
                   <div className="space-y-2">
                     {hospitals.data.map((h) => (
-                      <div key={h.id} className="rounded-xl border border-line bg-[#F5F8FB] p-3">
+                      <div key={h.id} className="rounded-xl border border-line bg-[#F7F9F4] p-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
@@ -241,7 +241,7 @@ export function RiskMapPage() {
                 : !nearestVolcano ? <div className="text-sm text-muted">Data gunung belum tersedia.</div>
                 : (
                   <div className="space-y-3">
-                    <div className="rounded-xl border border-line bg-[#F5F8FB] p-3">
+                    <div className="rounded-xl border border-line bg-[#F7F9F4] p-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="text-[10px] font-bold tracking-normal text-muted">Gunung terdekat</div>
@@ -267,7 +267,7 @@ export function RiskMapPage() {
                           {recs.length ? (
                             <ul className="space-y-2">
                               {recs.map((r: string, i: number) => (
-                                <li key={i} className="flex gap-2 rounded-xl border border-[#D3DCE7] bg-[#F5F8FB] px-3 py-2 text-xs leading-5 text-[#1B3350]">
+                                <li key={i} className="flex gap-2 rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] px-3 py-2 text-xs leading-5 text-[#1F3D33]">
                                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{i + 1}</span>
                                   <span>{r}</span>
                                 </li>
@@ -290,10 +290,10 @@ export function RiskMapPage() {
               <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={layer} onChange={(e)=>setLayer(e.target.value)}>
                 {WMS_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
-              <div className="overflow-auto rounded-xl border border-line bg-[#F5F8FB] p-2">
+              <div className="overflow-auto rounded-xl border border-line bg-[#F7F9F4] p-2">
                 <img alt={`Legenda ${layer}`} className="max-w-full" src={wmsUrl({ service:"WMS", version:"1.1.1", request:"GetLegendGraphic", layer, format:"image/png" })} onError={(e)=>{ (e.currentTarget as HTMLImageElement).style.display='none'; }} />
               </div>
-              <div className="flex items-start gap-2 rounded-xl bg-[#EFF3F8] p-3 text-[11px] leading-5 text-muted">
+              <div className="flex items-start gap-2 rounded-xl bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 <span>Gambar zona di peta kadang tidak bisa dimuat dari server PVMBG. Legenda dan cek titik tetap bisa dipakai. Peta dasar dari OpenStreetMap.</span>
               </div>
@@ -309,7 +309,7 @@ export function RiskMapPage() {
 
 function ResultCard({ label, value }: { label: string; value: any }) {
   return (
-    <div className="rounded-xl border border-line bg-[#F5F8FB] p-4">
+    <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
       <div className="mb-1 text-[10px] font-bold tracking-normal text-muted">{label.toUpperCase()}</div>
       <div className="text-sm">{value}</div>
     </div>
@@ -318,7 +318,7 @@ function ResultCard({ label, value }: { label: string; value: any }) {
 
 function ToggleChip({ active, color, label, onClick }: { active: boolean; color: string; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`} style={{ borderColor: active ? color : "#D3DCE7" }}>
+    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`} style={{ borderColor: active ? color : "#D5DDD3" }}>
       <span className="h-2 w-2 rounded-full" style={{ background: color, opacity: active ? 1 : 0.35 }} />
       {label}
     </button>

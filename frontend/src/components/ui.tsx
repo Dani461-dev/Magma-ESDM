@@ -52,9 +52,9 @@ export function PageHeader({ eyebrow, title, description, actions, lensa }: { ey
 export function MountainSilhouette({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 420 220" className={className} aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
-      <path d="M0 220 L120 110 L170 140 L250 40 L300 90 L340 70 L420 140 L420 220 Z" fill="#1B3F66" />
+      <path d="M0 220 L120 110 L170 140 L250 40 L300 90 L340 70 L420 140 L420 220 Z" fill="#1F5A44" />
       <path d="M250 40 L268 58 L258 62 L250 54 L242 63 L234 58 Z" fill="#F4EFDC" opacity=".85" />
-      <path d="M0 220 L80 170 L160 190 L260 130 L360 175 L420 160 L420 220 Z" fill="#0A1B30" />
+      <path d="M0 220 L80 170 L160 190 L260 130 L360 175 L420 160 L420 220 Z" fill="#174A39" />
       <g fill="none" stroke="#FF7A1A" strokeOpacity=".35" strokeWidth="1.4" strokeLinecap="round">
         <path d="M150 150 C190 128 220 120 250 96 C280 120 310 130 360 150" />
         <path d="M190 120 C215 104 232 92 250 72 C268 92 290 106 320 120" />
