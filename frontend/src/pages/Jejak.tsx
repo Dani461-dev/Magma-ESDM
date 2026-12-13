@@ -6,7 +6,7 @@ import { api, API_BASE } from "../lib/api";
 import { ZonaTitik } from "../components/ZonaTitik";
 import { PemilihGunung } from "../components/PemilihGunung";
 import { formatDate, formatWib } from "../lib/format";
-import { DataMeta, DerivedNote, StaleBanner } from "../components/Compliance";
+import { DataMeta, StaleBanner } from "../components/Compliance";
 import { Empty, ErrorBox, Loading, PageHeader, LevelPill, Kutipan, LabelTurunan } from "../components/ui";
 
 export function Jejak() {
@@ -46,6 +46,22 @@ export function Jejak() {
   const terakhirUbah: any = ubahIsi[0];
   const sekarang: any = daftarVersi.find((v: any) => v.berlaku_sekarang);
   const gabung = (r: string[]) => r.join("; ");
+  const kecil = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  const kalimat = daftarVersi.length === 0
+    ? "Belum ada riwayat teks rekomendasi untuk gunung ini."
+    : terakhirUbah
+      ? `${terakhirUbah.berlaku_sekarang ? `Sejak ${formatDate(terakhirUbah.mulai_tanggal)}, ` : `Perubahan isi terakhir pada ${formatDate(terakhirUbah.mulai_tanggal)}: `}${kecil(gabung(terakhirUbah.perubahan.ringkasan))}.`
+      : `Belum ada perubahan jarak atau arah yang tercatat sejak ${formatDate(ringkas.dari_tanggal)}.`;
+  const kesimpulanNode = (
+    <>
+      <p className="text-[24px] font-extrabold leading-8 text-tinta">{kalimat}</p>
+      <p className="mt-2 text-[13px] leading-5 text-batu">
+        Dibaca otomatis oleh Lensa dari teks PVMBG, jadi baca juga teks resminya di bawah.
+        {terakhirUbah && !terakhirUbah.berlaku_sekarang && sekarang ? ` Teks diperbarui lagi pada ${formatDate(sekarang.mulai_tanggal)}, tetapi jarak, arah, dan sungai yang disebut sama.` : ""}
+        {riwayat.sumber === "laporan" && daftarVersi.length > 0 ? " Lensa baru menyimpan laporan 30 hari terakhir, jadi perubahan yang lebih lama belum terlihat." : ""}
+      </p>
+    </>
+  );
 
   const onPickCode = (next: string) => {
     setCode(next);
@@ -58,6 +74,7 @@ export function Jejak() {
         eyebrow={`Apa yang berubah${selected ? ` / ${selected.name}` : ""}`}
         title={selected ? `Gunung ${selected.name}.` : "Apa yang Berubah?"}
         lensa={code || undefined}
+        kesimpulan={code && jejak.data ? kesimpulanNode : undefined}
         actions={selected ? <>
           <span className="rounded-full bg-kartu p-1 shadow-[var(--shadow-lembut)]"><LevelPill level={selected.level} text={selected.statusText} /></span>
           <a href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" className="btn-kedua !pr-2">Lihat di MAGMA <span className="btn-panah !h-9 !w-9"><ArrowUpRight className="h-4 w-4" /></span></a>
@@ -95,41 +112,11 @@ export function Jejak() {
             </section>
           ) : null}
 
-          <section className="panel space-y-5">
-            <div>
-              <span className="eyebrow">Perubahan rekomendasi</span>
-              <h2 className="judul-panel mt-2">Apa yang Berubah?</h2>
-            </div>
-            {daftarVersi.length === 0 ? (
-              <p className="text-[16px] leading-[26px] text-tinta-2">Belum ada riwayat teks rekomendasi untuk gunung ini.</p>
-            ) : (
-              <div className="rounded-[20px] bg-embun p-6">
-                {terakhirUbah ? (
-                  <>
-                    <div className="text-[14px] font-semibold text-tinta-2">
-                      {terakhirUbah.berlaku_sekarang ? `Sejak ${formatDate(terakhirUbah.mulai_tanggal)}, rekomendasi berubah:` : `Perubahan isi terakhir, ${formatDate(terakhirUbah.mulai_tanggal)}:`}
-                    </div>
-                    <p className="mt-2 text-[26px] font-extrabold leading-9 text-tinta">{gabung(terakhirUbah.perubahan.ringkasan)}.</p>
-                    {!terakhirUbah.berlaku_sekarang && sekarang ? (
-                      <p className="mt-3 text-[15px] leading-6 text-tinta-2">Teks diperbarui lagi pada {formatDate(sekarang.mulai_tanggal)}, tetapi jarak, arah, dan sungai yang disebut sama dengan sebelumnya.</p>
-                    ) : null}
-                  </>
-                ) : (
-                  <p className="text-[20px] font-bold leading-8 text-tinta">Belum ada perubahan jarak atau arah yang tercatat sejak {formatDate(ringkas.dari_tanggal)}.</p>
-                )}
-                <p className="mt-4 text-[14px] leading-6 text-batu">
-                  Pastikan papan informasi atau SOP Anda memakai angka ini. Teks lengkapnya ada di bagian "Yang Diminta PVMBG Saat Ini" di atas.
-                </p>
-              </div>
-            )}
-            <DerivedNote label="Kalimat perubahan dibaca otomatis oleh Lensa dari teks PVMBG, jadi baca juga teks resminya." />
-            {riwayat.sumber === "laporan" && daftarVersi.length > 0 ? (
-              <p className="text-[14px] text-batu">Untuk gunung ini, Lensa baru menyimpan laporan 30 hari terakhir, jadi perubahan yang lebih lama belum terlihat.</p>
-            ) : null}
-
-            {ubahIsi.length > 1 ? (
+          {ubahIsi.length > 1 ? (
+            <section className="panel space-y-5">
+              <h2 className="judul-panel">Perubahan Sebelumnya.</h2>
               <details className="rounded-xl border border-line bg-white">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Perubahan sebelumnya ({ubahIsi.length - 1})</summary>
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Lihat {ubahIsi.length - 1} perubahan sebelumnya</summary>
                 <ul className="divide-y divide-line border-t border-line">
                   {ubahIsi.slice(1).map((v: any) => (
                     <li key={v.ke} className="px-4 py-3">
@@ -139,8 +126,8 @@ export function Jejak() {
                   ))}
                 </ul>
               </details>
-            ) : null}
-          </section>
+            </section>
+          ) : null}
         </div>
       ) : null}
 

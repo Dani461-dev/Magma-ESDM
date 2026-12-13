@@ -132,16 +132,33 @@ def ringkasan_ubah(lama: dict[str, Any], baru: dict[str, Any]) -> list[str]:
     Dibaca otomatis dari kedua teks (informasi turunan). Kosong kalau tidak ada yang terbaca berubah.
     """
     out: list[str] = []
-    km_lama = sorted({float(j["km"]) for j in lama.get("jarak_km") or [] if j.get("km") is not None})
-    km_baru = sorted({float(j["km"]) for j in baru.get("jarak_km") or [] if j.get("km") is not None})
-    hilang = [k for k in km_lama if k not in km_baru]
-    muncul = [k for k in km_baru if k not in km_lama]
-    if hilang and muncul:
-        out.append(f"Jarak {_daftar([_angka(k) for k in hilang])} menjadi {_daftar([_angka(k) for k in muncul])}")
-    elif muncul:
-        out.append(f"Jarak baru disebut: {_daftar([_angka(k) for k in muncul])}")
-    elif hilang:
-        out.append(f"Jarak {_daftar([_angka(k) for k in hilang])} tidak disebut lagi")
+    # Tiap arti angka (larangan beraktivitas / jangkauan bahaya / tidak jelas) dibandingkan sendiri-sendiri,
+    # supaya "radius larangan" tidak tercampur dengan "jangkauan awan panas".
+    judul_peran = {"larangan": "Radius larangan beraktivitas warga", "jangkauan": "Jangkauan bahaya"}
+
+    def _per_peran(sumber: dict[str, Any], peran: str) -> dict[float, dict[str, Any]]:
+        hasil: dict[float, dict[str, Any]] = {}
+        for j in sumber.get("jarak_km") or []:
+            if j.get("km") is not None and (j.get("peran") or "") == peran:
+                hasil.setdefault(float(j["km"]), j)
+        return hasil
+
+    for peran in ("larangan", "jangkauan", ""):
+        d_lama, d_baru = _per_peran(lama, peran), _per_peran(baru, peran)
+        hilang = [k for k in sorted(d_lama) if k not in d_baru]
+        muncul = [k for k in sorted(d_baru) if k not in d_lama]
+        if not hilang and not muncul:
+            continue
+        contoh = d_baru[muncul[0]] if muncul else d_lama[hilang[0]]
+        judul = judul_peran.get(peran) or ("Radius" if contoh.get("jenis") == "radius" else "Jarak")
+        ket = (d_baru[muncul[0]].get("keterangan") if muncul else "") or (d_lama[hilang[0]].get("keterangan") if hilang else "") or ""
+        akhir = f" {ket}" if ket else ""
+        if hilang and muncul:
+            out.append(f"{judul} {_daftar([_angka(k) for k in hilang])} menjadi {_daftar([_angka(k) for k in muncul])}{akhir}")
+        elif muncul:
+            out.append(f"{judul} baru disebut: {_daftar([_angka(k) for k in muncul])}{akhir}")
+        else:
+            out.append(f"{judul} {_daftar([_angka(k) for k in hilang])}{akhir} tidak disebut lagi")
     kalimat = {
         "sektor": ("Arah baru disebut: {}", "Arah {} tidak disebut lagi"),
         "sungai": ("Sungai baru disebut: {}", "Sungai {} tidak disebut lagi"),

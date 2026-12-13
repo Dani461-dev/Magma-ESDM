@@ -140,38 +140,44 @@ export function Kajian() {
           )}
 
           {items.length > 0 ? (
-            <div className="overflow-auto">
-              <table className="w-full text-sm">
-                <thead><tr className="border-b border-line text-left text-[11px] font-bold tracking-normal text-muted">
-                  <th className="py-3 pr-3">Lokasi/Kajian</th>{titik ? <th className="py-3 pr-3">Jarak dari titik</th> : null}<th className="py-3 pr-3">Isi rekomendasi</th><th className="py-3 pr-3">Tanggal</th><th className="py-3">Laporan lengkap</th>
-                </tr></thead>
-                <tbody>
-                  {items.map((k: any, i: number) => (
-                    <tr key={k.id || i} className="border-b border-garis hover:bg-pasir align-top">
-                      <td className="py-3 pr-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-ink">{k.judul || k.lokasi || k.nama || `Kajian #${k.id || i+1}`}</span>
-                          {k.is_relokasi ? <Badge tone="amber">Kajian lahan relokasi</Badge> : null}
-                        </div>
-                        <div className="mt-0.5 text-xs text-muted">{[k.kecamatan, k.kabupaten, k.provinsi].filter(Boolean).join(", ")}</div>
-                        {k.deskripsi ? <div className="mt-1 text-xs leading-5 text-muted">{String(k.deskripsi).slice(0,140)}{String(k.deskripsi).length>140?"…":""}</div> : null}
-                        {k.rekomendasi ? (
-                          <details className="mt-2">
-                            <summary className="cursor-pointer text-xs font-semibold text-hijau-tua">Baca rekomendasi PVMBG dari kajian ini</summary>
-                            <div className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-xs leading-5 text-hutan" data-verbatim="true">{k.rekomendasi}</div>
-                          </details>
-                        ) : null}
-                        {k.id ? <KasusMirip id={String(k.id)} /> : null}
-                      </td>
-                      {titik ? <td className="py-3 pr-3 text-xs text-muted">{k.jarak_km != null ? `${Number(k.jarak_km).toFixed(1)} km` : "Titik kajian tidak tersedia"}</td> : null}
-                      <td className="py-3 pr-3 text-xs text-muted">{Array.isArray(k.kategori) ? k.kategori.join(", ") : k.kategori || "Tidak tersedia"}</td>
-                      <td className="py-3 pr-3 text-xs text-muted whitespace-nowrap">{formatWib(k.tanggal || k.local_datetime || k.iso_datetime) || "Tidak tersedia"}</td>
-                      <td className="py-3 text-xs">{k.url ? <a className="font-semibold text-hijau-tua underline" href={k.url} target="_blank" rel="noreferrer">Laporan di MAGMA</a> : <span className="text-muted">Tidak tersedia</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="space-y-4">
+              {items.map((k: any, i: number) => (
+                <li key={k.id || i} className="rounded-[20px] border border-line bg-white p-5 shadow-[var(--shadow-lembut)]">
+                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                    <div className="min-w-0 flex-1 basis-[320px]">
+                      <h3 className="text-[16px] font-bold leading-6 text-tinta">{k.judul || k.lokasi || k.nama || `Kajian #${k.id || i + 1}`}</h3>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {k.is_relokasi ? <Badge tone="amber">Kajian lahan relokasi</Badge> : null}
+                        <span className="text-[12px] uppercase text-muted">{[k.kecamatan, k.kabupaten, k.provinsi].filter(Boolean).join(", ")}</span>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right text-[12px] leading-5 text-muted">
+                      <div className="whitespace-nowrap font-semibold text-tinta-2">{formatWib(k.tanggal || k.local_datetime || k.iso_datetime) || "Tanggal tidak tersedia"}</div>
+                      {titik ? <div>{k.jarak_km != null ? `${Number(k.jarak_km).toFixed(1)} km dari titik` : "Titik kajian tidak tersedia"}</div> : null}
+                    </div>
+                  </div>
+
+                  {k.deskripsi ? <p className="mt-3 text-[13px] leading-5 text-muted">{String(k.deskripsi).slice(0, 140)}{String(k.deskripsi).length > 140 ? "…" : ""}</p> : null}
+
+                  <div className="mt-3 rounded-xl bg-embun px-4 py-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-batu">Isi rekomendasi</div>
+                    <p className="mt-1 text-[13px] leading-5 text-tinta-2">{Array.isArray(k.kategori) ? k.kategori.join(", ") : k.kategori || "Tidak tersedia"}</p>
+                  </div>
+
+                  {k.rekomendasi ? (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-[13px] font-semibold text-tautan">Baca rekomendasi PVMBG dari kajian ini</summary>
+                      <div className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-xs leading-5 text-hutan" data-verbatim="true">{k.rekomendasi}</div>
+                    </details>
+                  ) : null}
+
+                  <div className="mt-3 space-y-1 border-t border-line pt-3">
+                    {k.url ? <a className="text-[13px] font-semibold text-tautan underline" href={k.url} target="_blank" rel="noreferrer">Laporan lengkap di MAGMA</a> : <span className="text-[13px] text-muted">Laporan lengkap tidak tersedia</span>}
+                    {k.id ? <KasusMirip id={String(k.id)} /> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : <Empty>Belum ada kajian PVMBG yang tersimpan untuk pilihan ini. Ketiadaan kajian tidak berarti tidak ada bahaya.</Empty>}
 
           {(data.data as any)?.meta ? <div className="mt-4"><DataMeta meta={(data.data as any).meta} /></div> : null}

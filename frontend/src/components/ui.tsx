@@ -25,7 +25,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** Hero kecil halaman (desain.md v2 §7): panel terang, eyebrow, judul, aksi, jendela lensa opsional. */
-export function PageHeader({ eyebrow, title, description, actions, lensa }: { eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode; lensa?: string }) {
+export function PageHeader({ eyebrow, title, description, kesimpulan, actions, lensa }: { eyebrow?: string; title: string; description?: ReactNode; kesimpulan?: ReactNode; actions?: ReactNode; lensa?: string }) {
   return (
     <div className="panel relative overflow-hidden print:hidden">
       <div className="relative flex flex-wrap items-center justify-between gap-8">
@@ -33,6 +33,7 @@ export function PageHeader({ eyebrow, title, description, actions, lensa }: { ey
           {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
           <h1 className="judul-seksi">{title}</h1>
           {description ? <p className="max-w-[70ch] text-[16px] leading-[26px] text-tinta-2">{description}</p> : null}
+          {kesimpulan ? <div className="rounded-[16px] bg-embun px-5 py-4">{kesimpulan}</div> : null}
           {actions ? <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div> : null}
         </div>
         {lensa ? (

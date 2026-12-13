@@ -72,6 +72,29 @@ def hash_text(normalized: str) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:32]
 
 
+def _peran_jarak(sebelum: str) -> str:
+    """Apa arti angka jarak itu menurut kalimat PVMBG di depannya: 'larangan' (tidak beraktivitas di dalam radius)
+    atau 'jangkauan' (potensi bahaya menjangkau jarak itu). Kosong kalau tidak jelas."""
+    t = re.sub(r"\s+", " ", sebelum).lower()
+    # Kalimat terakhir saja, supaya kalimat sebelumnya tidak ikut menentukan.
+    t = re.split(r"[.;]\s", t)[-1]
+    if re.search(r"menjangkau|terlanda|jangkauan|hingga jarak|sejauh maksimal|berpotensi", t):
+        return "jangkauan"
+    if re.search(r"tidak\s*(?:diperbolehkan|boleh|mem?asuki|mendekati|me?lakukan|beraktivitas|berada|mendaki)|dilarang|menjauhi", t):
+        return "larangan"
+    return ""
+
+
+def _keterangan_jarak(sisa: str) -> str:
+    """Frasa 'dari ...' tepat setelah angka jarak, mis. 'dari pusat erupsi Anak Krakatau'. Kosong kalau tidak ada."""
+    m = re.match(r"\s*(dari\s+[^,.;:()\n]{3,80})", sisa, re.I)
+    if not m:
+        return ""
+    frasa = re.split(r"\s+(?:dan|serta|yang|di|ke|agar|untuk|sejauh|radius|karena|sebab|akibat|terhadap|bila|apabila|jika)\s+", m.group(1) + " ", maxsplit=1)[0].strip()
+    # Potong di batas kata, tanpa kata tergantung di ujung.
+    return re.sub(r"\s+(?:dan|serta|yang|di|ke|dari)$", "", frasa)
+
+
 def extract_structured(text: str) -> dict[str, Any]:
     """Extract conservative structured fields. Uncertain values stay empty."""
     if not text:
@@ -94,7 +117,7 @@ def extract_structured(text: str) -> dict[str, Any]:
         start = max(0, match.start() - 25)
         end = min(len(text), match.end() + 25)
         distances.append(
-            {"km": km, "jenis": kind, "konteks": text[start:end].strip()}
+            {"km": km, "jenis": kind, "konteks": text[start:end].strip(), "keterangan": _keterangan_jarak(text[match.end():]), "peran": _peran_jarak(text[max(0, match.start() - 90):match.start()])}
         )
 
     for match in _SEKTORAL_RE.finditer(text):
