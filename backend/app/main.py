@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .gateway import GatewayError, gateway
@@ -118,13 +121,21 @@ for router in (
     app.include_router(router)
 
 
-@app.get("/", include_in_schema=False)
-async def root() -> dict:
-    return {
-        "name": "Lensa MAGMA API",
-        "ok": True,
-        "docs": "/docs",
-        "health": "/api/health",
-        "source": config.SOURCE,
-        "disclaimer": config.DISCLAIMER,
-    }
+# Deploy satu layanan: bila hasil build frontend ada (FRONTEND_DIST), sajikan dari "/".
+# Frontend memakai HashRouter, jadi tidak perlu fallback ke index.html.
+_FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", "")).expanduser() if os.environ.get("FRONTEND_DIST") else None
+
+if _FRONTEND_DIST and (_FRONTEND_DIST / "index.html").is_file():
+    # Dipasang paling akhir: rute API di atas tetap diprioritaskan.
+    app.mount("/", StaticFiles(directory=_FRONTEND_DIST, html=True), name="frontend")
+else:
+    @app.get("/", include_in_schema=False)
+    async def root() -> dict:
+        return {
+            "name": "Lensa MAGMA API",
+            "ok": True,
+            "docs": "/docs",
+            "health": "/api/health",
+            "source": config.SOURCE,
+            "disclaimer": config.DISCLAIMER,
+        }

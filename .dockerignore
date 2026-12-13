@@ -8,3 +8,10 @@ __pycache__
 data/*.sqlite
 logs/
 tmp/
+frontend/node_modules
+frontend/dist
+frontend/android
+frontend/ios
+backend/.venv
+backend/data
+backend/.cache
