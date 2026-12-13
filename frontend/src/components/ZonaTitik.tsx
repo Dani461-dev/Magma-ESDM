@@ -56,7 +56,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-3">
-        <div className="relative overflow-hidden rounded-[32px] border border-garis">
+        <div className="relative overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)]">
           <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className="h-[420px] w-full">
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
             <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); run(a, b); }} />
@@ -65,8 +65,8 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {layers.map((l) => (
-            <figure key={l.id} className="rounded-[20px] border border-garis bg-kertas p-4">
-              <figcaption className="text-[14px] font-semibold text-hutan">Legenda resmi: {l.label}</figcaption>
+            <figure key={l.id} className="kartu p-4">
+              <figcaption className="text-[14px] font-semibold text-tinta">Legenda resmi: {l.label}</figcaption>
               <div className="mt-1 font-mono text-[12px] text-batu">{l.id}</div>
               <img
                 className="mt-3 max-w-full"
@@ -83,8 +83,8 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
       </div>
 
       {/* Kartu Cek titik (desain.md §5.8) */}
-      <div className="h-fit rounded-[32px] border border-garis bg-kertas p-6 lg:shadow-melayang">
-        <h3 className="text-[22px] font-bold leading-[30px] text-hutan">Cek titik</h3>
+      <div className="kaca h-fit rounded-[24px] p-6">
+        <span className="eyebrow">Koordinat</span><h3 className="judul-panel mt-1 !text-[22px] !leading-[28px]">Periksa Satu Titik.</h3>
         <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); run(Number(lat), Number(lon)); }}>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-[14px] font-medium text-batu">Lintang
@@ -95,7 +95,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
             </label>
           </div>
           <div className="text-[13px] text-batu">atau klik langsung di peta</div>
-          <button type="submit" className="pill-btn terang w-full" disabled={mut.isPending}><Crosshair className="h-4 w-4" />{mut.isPending ? "Memeriksa…" : "Cek titik ini"}</button>
+          <button type="submit" className="btn-utama w-full" disabled={mut.isPending}><Crosshair className="h-4 w-4" />{mut.isPending ? "Memeriksa…" : "Cek Titik Ini"}</button>
           {note ? <div className="text-[14px] text-hutan">{note}</div> : null}
         </form>
 

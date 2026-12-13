@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { formatWib } from "../lib/format";
 import { DataMeta } from "../components/Compliance";
 import { ZonaTitik } from "../components/ZonaTitik";
-import { ErrorBox, Loading, PageHeader, Card, CardBody, SectionTitle, Empty, Badge } from "../components/ui";
+import { ErrorBox, Loading, PageHeader, SectionTitle, Empty, Badge } from "../components/ui";
 
 function prakiraanLayer(): string {
   const [y, m] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "numeric" }).format(new Date()).split("-");
@@ -32,10 +32,13 @@ export function Kajian() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Gerakan tanah / Garut" title="Ada kajian apa di sekitar desa ini?" description="Klik satu titik di peta atau isi koordinat. Lensa mengutip kelas zona resmi PVMBG di titik itu dan menampilkan kajian PVMBG di sekitarnya. Jarak dan kategori adalah informasi turunan Lensa." />
+      <PageHeader eyebrow="Gerakan tanah / Garut" title="Ada Kajian Apa di Sekitar Desa Ini?" description="Klik satu titik di peta atau isi koordinat. Lensa mengutip kelas zona resmi PVMBG di titik itu dan menampilkan kajian PVMBG di sekitarnya. Jarak dan kategori adalah informasi turunan Lensa." />
 
-      <section className="space-y-4">
-        <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em]">Zona resmi di titik ini</h2>
+      <section className="panel space-y-5">
+        <div>
+          <span className="eyebrow">Peta resmi PVMBG</span>
+          <h2 className="judul-panel mt-2">Zona Resmi di Titik Ini.</h2>
+        </div>
         <ZonaTitik
           center={[-7.25, 107.85]}
           zoom={10}
@@ -46,27 +49,28 @@ export function Kajian() {
         />
       </section>
 
-      <h2 className="pt-4 font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em]">Kajian PVMBG di sekitar titik</h2>
-
-      <Card><CardBody className="space-y-4">
+      <section className="panel space-y-5">
+        <div>
+          <span className="eyebrow">Kajian lapangan</span>
+          <h2 className="judul-panel mt-2">Kajian PVMBG di Sekitar Titik.</h2>
+        </div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="block"><div className="mb-1 text-xs font-semibold text-muted">Lintang</div><input className="w-36 rounded-xl border border-line px-3 py-2.5 text-sm" value={lat} onChange={e=>setLat(e.target.value)} /></label>
-          <label className="block"><div className="mb-1 text-xs font-semibold text-muted">Bujur</div><input className="w-36 rounded-xl border border-line px-3 py-2.5 text-sm" value={lon} onChange={e=>setLon(e.target.value)} /></label>
-          <label className="block"><div className="mb-1 text-xs font-semibold text-muted">Radius (km)</div><input className="w-28 rounded-xl border border-line px-3 py-2.5 text-sm" value={radius} onChange={e=>setRadius(e.target.value)} /></label>
-          <button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={()=>setQ({lat:parseFloat(lat)||0, lon:parseFloat(lon)||0, radius:parseFloat(radius)||10})}><Search className="h-4 w-4" />Cari kajian</button>
+          <label className="block"><div className="mb-1 text-[14px] font-medium text-tinta-2">Lintang</div><input type="text" inputMode="decimal" className="w-36" value={lat} onChange={e=>setLat(e.target.value)} /></label>
+          <label className="block"><div className="mb-1 text-[14px] font-medium text-tinta-2">Bujur</div><input type="text" inputMode="decimal" className="w-36" value={lon} onChange={e=>setLon(e.target.value)} /></label>
+          <label className="block"><div className="mb-1 text-[14px] font-medium text-tinta-2">Radius (km)</div><input type="text" inputMode="decimal" className="w-28" value={radius} onChange={e=>setRadius(e.target.value)} /></label>
+          <button className="btn-utama" onClick={()=>setQ({lat:parseFloat(lat)||0, lon:parseFloat(lon)||0, radius:parseFloat(radius)||10})}><Search className="h-4 w-4" />Cari Kajian</button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted">Preset:</span>
+          <span className="text-[13px] text-tinta-2">Contoh titik Garut:</span>
           {PRESETS.map(p => (
-            <button key={p.label} className="rounded-full border border-[#C3CEC0] bg-[#F2F5EE] px-3 py-1 text-[11px] font-semibold text-[#1F5A44] hover:bg-primary-soft" onClick={()=>{ setLat(String(p.lat)); setLon(String(p.lon)); setRadius(String(p.radius)); setQ(p); }}>
-              <MapPin className="mr-1 inline h-3 w-3" />{p.label}
+            <button key={p.label} className="btn-semua" onClick={()=>{ setLat(String(p.lat)); setLon(String(p.lon)); setRadius(String(p.radius)); setQ(p); }}>
+              <MapPin className="h-4 w-4" />{p.label}
             </button>
           ))}
         </div>
-      </CardBody></Card>
 
       {data.isLoading ? <Loading /> : data.isError ? <ErrorBox error={data.error} /> : (
-        <Card><CardBody>
+        <div className="kartu p-6">
           <SectionTitle title="Hasil kajian sekitar" sub={`Titik ${q.lat}, ${q.lon} · radius ${q.radius} km`} right={total != null ? <Badge tone="neutral">{total} kajian tersimpan</Badge> : null} />
 
           {payload.pesan ? (
@@ -75,15 +79,15 @@ export function Kajian() {
             </div>
           ) : null}
           {payload.pesan_impor ? (
-            <div className="mb-4 rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] px-4 py-3 text-sm text-[#1F5A44]">{payload.pesan_impor}</div>
+            <div className="mb-4 rounded-[16px] bg-hijau-muda px-4 py-3 text-sm text-hijau-tua">{payload.pesan_impor}</div>
           ) : null}
 
           {cats.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               {cats.map((c: any, i: number) => (
-                <span key={i} className="rounded-full border border-line bg-surface-dim px-3 py-1 text-[11px] font-semibold text-muted">{c.kategori || c.label || JSON.stringify(c)}: {c.jumlah ?? c.count ?? ""}</span>
+                <span key={i} className="rounded-full bg-hijau-muda px-3 py-1 text-[12px] font-semibold text-hijau-tua">{c.kategori || c.label || JSON.stringify(c)}: {c.jumlah ?? c.count ?? ""}</span>
               ))}
-              <span className="text-[11px] text-muted self-center">(kategori = turunan Lensa)</span>
+              <span className="text-[12px] text-tinta-2 self-center">(kategori = turunan Lensa)</span>
             </div>
           )}
 
@@ -95,7 +99,7 @@ export function Kajian() {
                 </tr></thead>
                 <tbody>
                   {items.map((k: any, i: number) => (
-                    <tr key={k.id || i} className="border-b border-[#EEF2EA] hover:bg-[#F7F9F4] align-top">
+                    <tr key={k.id || i} className="border-b border-garis hover:bg-pasir align-top">
                       <td className="py-3 pr-3">
                         <div className="font-semibold text-ink">{k.judul || k.lokasi || k.nama || `Kajian #${k.id || i+1}`}</div>
                         <div className="mt-0.5 text-xs text-muted">{[k.kecamatan, k.kabupaten, k.provinsi].filter(Boolean).join(", ")}</div>
@@ -104,7 +108,7 @@ export function Kajian() {
                       <td className="py-3 pr-3 font-mono text-xs text-muted whitespace-nowrap">{k.jarak_km != null ? `${Number(k.jarak_km).toFixed(2)} km` : "Tidak tersedia"}</td>
                       <td className="py-3 pr-3 text-xs text-muted">{k.kategori || "Tidak tersedia"}</td>
                       <td className="py-3 pr-3 text-xs text-muted whitespace-nowrap">{formatWib(k.tanggal || k.local_datetime || k.iso_datetime) || "Tidak tersedia"}</td>
-                      <td className="py-3 text-xs">{k.url ? <a className="font-semibold text-primary hover:underline" href={k.url} target="_blank" rel="noreferrer">Buka</a> : <span className="text-muted">Tidak tersedia</span>}</td>
+                      <td className="py-3 text-xs">{k.url ? <a className="font-semibold text-hijau-tua underline" href={k.url} target="_blank" rel="noreferrer">Buka</a> : <span className="text-muted">Tidak tersedia</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -113,8 +117,9 @@ export function Kajian() {
           ) : <Empty>{payload.pesan ? "Tidak ada kajian di radius ini. Coba perbesar radius atau pakai preset Garut." : "Belum ada data kajian. Jalankan sync/import kajian di backend."}</Empty>}
 
           {(data.data as any)?.meta ? <div className="mt-4"><DataMeta meta={(data.data as any).meta} /></div> : null}
-        </CardBody></Card>
+        </div>
       )}
+      </section>
     </div>
   );
 }

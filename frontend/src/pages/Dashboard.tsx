@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowRight, Clock, MapPinned, RefreshCw, Search, Radio, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, RefreshCw, Search, ChevronRight } from "lucide-react";
 import { api } from "../lib/api";
 import { formatWib, formatDate, levelColor, levelName } from "../lib/format";
 import { DataMeta, StaleBanner } from "../components/Compliance";
 import { ErrorBox, Loading, Card, CardBody, SectionTitle, LevelPill, Badge } from "../components/ui";
-import { RiskMap, type FacilityVisibility } from "../components/RiskMap";
-import { FACILITY_META, toFacilityPoints, type FacilityCategory } from "../lib/facilities";
+import { PetaPemantauan } from "../components/PetaPemantauan";
+import { toFacilityPoints } from "../lib/facilities";
 
 export function Dashboard() {
   const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus });
@@ -18,14 +18,6 @@ export function Dashboard() {
   const facilitiesQ = useQuery({ queryKey: ["fasilitas-peta"], queryFn: () => api.fasilitasPeta({ limit: 2500 }), staleTime: 600_000 });
   const [q, setQ] = useState("");
   const [levelFilter, setLevelFilter] = useState<number | "all">("all");
-  const [showMonitoring, setShowMonitoring] = useState(true);
-  const [facilityVisibility, setFacilityVisibility] = useState<FacilityVisibility>({
-    rumah_sakit: true,
-    puskesmas_klinik: false,
-    pos: true,
-    kantor_desa: true,
-    titik_kumpul: false,
-  });
 
   const meta: any = status.data?.meta;
   const payload: any = status.data?.data ?? {};
@@ -39,11 +31,6 @@ export function Dashboard() {
 
   const needAttention = volcanoes.filter(v => Number(v.level ?? v.level_numerik ?? 0) >= 2).sort((a,b)=>Number(b.level??b.level_numerik??0)-Number(a.level??a.level_numerik??0));
   const facilityPoints = useMemo(() => toFacilityPoints(((facilitiesQ.data?.data as any)?.fasilitas as any[]) ?? []), [facilitiesQ.data]);
-  const facilityCounts = useMemo(() => {
-    const counts: Record<FacilityCategory, number> = { rumah_sakit: 0, puskesmas_klinik: 0, pos: 0, kantor_desa: 0, titik_kumpul: 0 };
-    for (const item of facilityPoints) counts[item.kategori] += 1;
-    return counts;
-  }, [facilityPoints]);
 
   const latestList: any[] = useMemo(() => {
     const raw: any = varLatest.data?.data;
@@ -76,55 +63,44 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="kontur-bg relative overflow-hidden rounded-[32px] bg-hutan text-krem">
-        <div className="grid gap-8 px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-center">
-          <div>
-            <div className="text-sm font-medium text-krem/70">Ringkasan pemantauan</div>
-            <h1 className="mt-3 font-display text-[36px] font-extrabold leading-[1.05] tracking-[-0.02em] text-krem sm:text-[52px]">Gunung api &amp; pos pemantauan hari ini</h1>
-            <p className="mt-4 max-w-[60ch] text-[16px] leading-[26px] text-krem/80">Status dan rekomendasi ditampilkan apa adanya dari MAGMA PVMBG. Pakai sebagai konteks situasi; untuk peringatan resmi ikuti PVMBG dan BPBD.</p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className="inline-flex items-center gap-2 rounded-full bg-lumut px-3 py-1.5 text-krem/85"><Clock className="h-3.5 w-3.5 text-pakis" />Pembaruan: <span className="font-semibold text-krem">{lastUpdate ? formatWib(String(lastUpdate)) : "Belum tersedia"}</span></span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-lumut px-3 py-1.5 text-krem/85"><ShieldCheck className="h-3.5 w-3.5 text-pakis" />Sumber: MAGMA PVMBG</span>
-              {(() => { const m = String((status.data?.data as any)?.mode || meta?.mode || h?.status?.mode || ""); return m && m !== "live" ? <span className="inline-flex items-center gap-2 rounded-full bg-lumut px-3 py-1.5 text-krem/85"><Radio className="h-3.5 w-3.5 text-pakis" />Mode: <span className="font-semibold text-krem">{m}</span></span> : null; })()}
-            </div>
-            <div className="mt-7 flex flex-wrap items-center gap-2">
-              <Link to="/app/jejak" className="pill-btn gelap">Apa yang berubah <ArrowRight className="h-4 w-4" /></Link>
-              <Link to="/app/peta" className="pill-btn kedua text-krem"><MapPinned className="h-4 w-4" />Cek lokasi</Link>
-              <button onClick={()=>{status.refetch(); stats.refetch(); highlights.refetch(); health.refetch(); varLatest.refetch();}} className="pill-btn kedua text-krem"><RefreshCw className="h-4 w-4" />Muat ulang</button>
-            </div>
+      <div className="panel !py-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <div className="max-w-[760px]">
+            <span className="eyebrow">Ringkasan pemantauan</span>
+            <h1 className="judul-seksi mt-3">Gunung Api &amp; Pos Pemantauan Hari Ini.</h1>
+            <p className="mt-3 text-[16px] leading-[26px] text-tinta-2">Status dan rekomendasi ditampilkan apa adanya dari MAGMA PVMBG. Pakai sebagai konteks situasi; untuk peringatan resmi ikuti PVMBG dan BPBD.</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/app/jejak" className="pill-btn gelap !pr-2">Apa yang Berubah <span className="panah-cta"><ArrowRight className="h-4 w-4" /></span></Link>
+            <Link to="/app/cek-sop" className="pill-btn kedua">Cek SOP</Link>
+            <button onClick={()=>{status.refetch(); stats.refetch(); highlights.refetch(); health.refetch(); varLatest.refetch();}} className="pill-btn kedua"><RefreshCw className="h-4 w-4 text-hijau" />Muat Ulang</button>
+          </div>
+        </div>
 
-          {/* Kartu status melayang */}
-          <div className="rounded-[32px] bg-kertas p-6 text-hutan shadow-melayang">
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="text-[14px] font-medium text-batu">Status dari MAGMA</div>
-              <div className="text-[13px] text-batu">{lastUpdate ? formatWib(String(lastUpdate)) + " WIB" : ""}</div>
-            </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <div className="kartu col-span-2 p-5">
+            <div className="text-[14px] font-medium text-tinta-2">Status dari MAGMA</div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-display text-[48px] font-extrabold leading-none tracking-[-0.02em]">{status.isLoading ? "…" : (volcanoes.length || 0)}</span>
-              <span className="text-[15px] text-batu">gunung api terpantau</span>
+              <span className="text-[52px] font-extrabold leading-none tracking-[-0.02em] text-tinta">{status.isLoading ? "…" : (volcanoes.length || 0)}</span>
+              <span className="text-[15px] text-tinta-2">gunung api terpantau</span>
             </div>
-            <ul className="mt-5 space-y-3">
-              {counts.map((c) => {
-                const total = Math.max(1, volcanoes.length);
-                return (
-                  <li key={c.level}>
-                    <div className="flex items-center justify-between text-[14px]">
-                      <LevelPill level={c.level} text={`Level ${["", "I", "II", "III", "IV"][c.level]} (${c.name})`} />
-                      <span className="font-display text-[20px] font-bold">{status.isLoading ? "…" : c.count}</span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-embun">
-                      <div className="h-full rounded-full" style={{ width: `${(c.count / total) * 100}%`, background: levelColor(c.level) }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-5 flex items-center justify-between border-t border-garis pt-4 text-[14px]">
-              <span className="text-batu">Laporan VAR tercatat</span>
-              <span className="font-semibold">{stats.data?.data?.var ?? (stats.isLoading ? "…" : "Belum ada")}</span>
+            <div className="mt-3 text-[13px] leading-[20px] text-tinta-2">
+              Laporan VAR tercatat: <span className="font-semibold text-tinta">{stats.data?.data?.var ?? (stats.isLoading ? "…" : "Belum ada")}</span>
+              {lastUpdate ? <><br />Diambil {formatWib(String(lastUpdate))} WIB</> : null}
             </div>
           </div>
+          {counts.map((c) => {
+            const total = Math.max(1, volcanoes.length);
+            return (
+              <div key={c.level} className="kartu p-5">
+                <LevelPill level={c.level} text={`Level ${["", "I", "II", "III", "IV"][c.level]} (${c.name})`} />
+                <div className="mt-3 text-[36px] font-extrabold leading-none tracking-[-0.02em] text-tinta">{status.isLoading ? "…" : c.count}</div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-pasir">
+                  <div className="h-full rounded-full" style={{ width: `${(c.count / total) * 100}%`, background: levelColor(c.level) }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -165,61 +141,7 @@ export function Dashboard() {
         </Card>
       ) : null}
 
-      <Card>
-        <CardBody className="space-y-3">
-          <SectionTitle
-            title="Peta Pemantauan"
-            sub="Pos pantau gunung MAGMA + rumah sakit, puskesmas, pos, kantor desa, dan titik kumpul. Data fasilitas dari OpenStreetMap, mungkin tidak lengkap; titik kumpul belum tentu ditetapkan BPBD."
-            right={<Link className="text-sm font-semibold text-primary hover:underline" to="/app/peta">Buka peta</Link>}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => setShowMonitoring((v) => !v)} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${showMonitoring ? "border-[#334155] bg-white text-ink" : "border-line bg-surface-dim text-muted opacity-70"}`}>
-              <span className="h-2 w-2 rounded-full" style={{ background: "#334155", opacity: showMonitoring ? 1 : 0.35 }} />
-              Pos Pantau ({volcanoes.length})
-            </button>
-            {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
-              <button
-                key={category}
-                onClick={() => setFacilityVisibility((prev) => ({ ...prev, [category]: !prev[category] }))}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${facilityVisibility[category] ? "bg-white text-ink" : "bg-surface-dim text-muted opacity-70"}`}
-                style={{ borderColor: facilityVisibility[category] ? FACILITY_META[category].color : "#D5DDD3" }}
-              >
-                <span className="h-2 w-2 rounded-full" style={{ background: FACILITY_META[category].color, opacity: facilityVisibility[category] ? 1 : 0.35 }} />
-                {FACILITY_META[category].label} ({facilityCounts[category]})
-              </button>
-            ))}
-            {facilitiesQ.isLoading ? <span className="text-[11px] text-muted">Memuat fasilitas…</span> : null}
-            {facilitiesQ.isError ? <span className="text-[11px] text-[#1F5A44]">Fasilitas gagal dimuat.</span> : null}
-          </div>
-          <div className="overflow-hidden rounded-xl border border-line">
-            <div className="[&_.leaflet-container]:!h-[560px]">
-              <RiskMap
-                volcanoes={volcanoes}
-                ground={[]}
-                quakes={[]}
-                point={null}
-                onPick={() => {}}
-                showVolcanoes={false}
-                showMonitoring={showMonitoring}
-                monitoringPosts={volcanoes}
-                facilities={facilityPoints}
-                facilityVisibility={facilityVisibility}
-                showGround={false}
-                showQuakes={false}
-                photoByCode={photoByCode}
-                center={[-2.5, 118]}
-                zoom={5}
-              />
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-3 text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: "#334155" }} />Pos Pantau</span>
-            {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
-              <span key={category} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: FACILITY_META[category].color }} />{FACILITY_META[category].label}</span>
-            ))}
-          </div>
-        </CardBody>
-      </Card>
+      <PetaPemantauan volcanoes={volcanoes} facilityPoints={facilityPoints} photoByCode={photoByCode} />
 
       <div className="space-y-5">
         <Card>

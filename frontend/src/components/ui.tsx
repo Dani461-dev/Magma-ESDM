@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Volcano } from "../types";
 import { levelColor, levelName, cn } from "../lib/format";
 import { AlertTriangle, ArrowUpRight, Loader2 } from "lucide-react";
+import { Ilustrasi, LanskapSvg, lanskapUntuk } from "./Ilustrasi";
 
 export function Spinner() {
   return <Loader2 className="h-5 w-5 animate-spin text-lumut" aria-label="Memuat" />;
@@ -22,18 +23,22 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-[20px] border border-dashed border-line-strong bg-kertas px-5 py-8 text-center text-sm text-batu">{children}</div>;
 }
 
-/** Pita gelap pembuka halaman (desain.md §6.2): judul krem di atas latar hutan. */
-export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode }) {
+/** Hero kecil halaman (desain.md v2 §7): panel terang, eyebrow, judul, aksi, jendela lensa opsional. */
+export function PageHeader({ eyebrow, title, description, actions, lensa }: { eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode; lensa?: string }) {
   return (
-    <div className="kontur-bg relative overflow-hidden rounded-[32px] bg-hutan px-6 py-8 text-krem sm:px-10 sm:py-10 print:hidden">
-      <MountainSilhouette className="pointer-events-none absolute -right-6 bottom-0 hidden h-[78%] w-auto opacity-90 md:block" />
-      <div className="relative flex flex-wrap items-end justify-between gap-6">
+    <div className="panel relative overflow-hidden print:hidden">
+      <div className="relative flex flex-wrap items-center justify-between gap-8">
         <div className="max-w-3xl space-y-3">
-          {eyebrow ? <div className="text-sm font-medium text-krem/70">{eyebrow}</div> : null}
-          <h1 className="font-display text-[36px] font-extrabold leading-[1.05] tracking-[-0.02em] text-krem sm:text-[56px]">{title}</h1>
-          {description ? <p className="max-w-[72ch] text-[16px] leading-[26px] text-krem/80">{description}</p> : null}
+          {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
+          <h1 className="judul-seksi">{title}</h1>
+          {description ? <p className="max-w-[70ch] text-[16px] leading-[26px] text-tinta-2">{description}</p> : null}
+          {actions ? <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div> : null}
         </div>
-        {actions ? <div className="relative flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {lensa ? (
+          <div className="jendela-lensa hidden h-[240px] w-[240px] shrink-0 !border-[14px] lg:block">
+            <Ilustrasi src={lanskapUntuk(lensa)} className="h-full w-full object-cover" cadangan={<LanskapSvg seed={lensa} />} />
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -85,14 +90,14 @@ function StatusPill({ level, text, title, small }: { level?: number | null; text
 
 export function Stat({ value, label, tone }: { value: ReactNode; label: string; tone?: string }) {
   return (
-    <div className="rounded-[20px] border border-garis bg-kertas px-5 py-4">
-      <div className={cn("font-display text-[32px] font-extrabold leading-tight tracking-[-0.02em] text-hutan", tone)}>{value}</div>
-      <div className="mt-1 text-sm text-batu">{label}</div>
+    <div className="kartu px-5 py-4">
+      <div className={cn("text-[32px] font-extrabold leading-tight tracking-[-0.02em] text-tinta", tone)}>{value}</div>
+      <div className="mt-1 text-sm text-tinta-2">{label}</div>
     </div>
   );
 }
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-[20px] border border-garis bg-kertas", className)}>{children}</div>;
+  return <div className={cn("kartu", className)}>{children}</div>;
 }
 export function CardBody({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("p-6", className)}>{children}</div>;
@@ -101,7 +106,7 @@ export function SectionTitle({ title, sub, right }: { title: string; sub?: strin
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-hutan">{title}</h2>
+        <h2 className="text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-tinta">{title}</h2>
         {sub ? <p className="mt-1 text-sm text-batu">{sub}</p> : null}
       </div>
       {right}

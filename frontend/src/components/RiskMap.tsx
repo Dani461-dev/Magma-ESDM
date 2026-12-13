@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import L, { type LatLngExpression } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GroundItem, QuakeItem, Volcano } from "../types";
@@ -23,6 +23,19 @@ export type MapPoint = { lat: number; lng: number };
 
 function ClickHandler({ onPick }: { onPick: (point: MapPoint) => void }) {
   useMapEvents({ click(event) { onPick({ lat: event.latlng.lat, lng: event.latlng.lng }); } });
+  return null;
+}
+
+export type TargetTerbang = { lat: number; lng: number; zoom?: number; nonce: number };
+
+/** Menerbangkan peta ke target setiap kali nonce berubah (mis. setelah tombol Cek Lokasi). */
+function TerbangKe({ target }: { target: TargetTerbang | null }) {
+  const map = useMap();
+  const nonce = target?.nonce;
+  useEffect(() => {
+    if (target) map.flyTo([target.lat, target.lng], target.zoom ?? 11, { duration: 1.2 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce, map]);
   return null;
 }
 
@@ -181,12 +194,15 @@ export function RiskMap({
   volcanoes, ground, quakes, point, onPick, showVolcanoes, showGround, showQuakes,
   center = [-2.2, 118], zoom = 5, photoByCode,
   monitoringPosts = [], showMonitoring = false, facilities = [], facilityVisibility = {},
+  akurasi, labelTitik = "Titik diperiksa", terbangKe = null, zoomSnap = 1,
 }: {
   volcanoes: Volcano[]; ground: GroundItem[]; quakes: QuakeItem[]; point: MapPoint | null;
   onPick: (point: MapPoint) => void; showVolcanoes: boolean; showGround: boolean; showQuakes: boolean;
   center?: LatLngExpression; zoom?: number; photoByCode?: Record<string, string | null | undefined>;
   monitoringPosts?: Volcano[]; showMonitoring?: boolean;
   facilities?: FacilityPoint[]; facilityVisibility?: FacilityVisibility;
+  /** Radius akurasi GPS (meter). Kosong untuk titik hasil klik. */
+  akurasi?: number; labelTitik?: string; terbangKe?: TargetTerbang | null; zoomSnap?: number;
 }) {
   // StrictMode-safe: force fresh MapContainer per mount
   const [mapKey, setMapKey] = useState(0);
@@ -205,7 +221,7 @@ export function RiskMap({
           </button>
         </div>
       ) : null}
-      <MapContainer key={mapKey} center={center} zoom={zoom} className="h-[620px] w-full" scrollWheelZoom>
+      <MapContainer key={mapKey} center={center} zoom={zoom} zoomSnap={zoomSnap} className="h-[620px] w-full" scrollWheelZoom>
         <TileLayer
           attribution={active.attribution}
           url={active.url}
@@ -229,6 +245,7 @@ export function RiskMap({
           }}
         />
         <ClickHandler onPick={onPick} />
+        <TerbangKe target={terbangKe} />
 
         {showVolcanoes ? volcanoes.map((v) =>
           typeof v.lat === "number" && typeof v.lon === "number" ? <MarkerVolcano key={`mv-${v.code}`} volcano={v} photo={photoByCode?.[v.code]} /> : null
@@ -273,9 +290,9 @@ export function RiskMap({
 
         {point ? (
           <>
-            <Circle center={[point.lat, point.lng]} radius={1200} pathOptions={{ color: "#2563EB", weight: 1.5, fillColor: "#2563EB", fillOpacity: 0.08, dashArray: "4 6" }} />
+            <Circle center={[point.lat, point.lng]} radius={akurasi ? Math.max(akurasi, 30) : 1200} pathOptions={{ color: "#2563EB", weight: 1.5, fillColor: "#2563EB", fillOpacity: 0.08, dashArray: "4 6" }} />
             <CircleMarker center={[point.lat, point.lng]} radius={9} pathOptions={{ color: "#fff", weight: 3, fillColor: "#2563EB", fillOpacity: 1 }}>
-              <Popup><div className="text-sm"><div className="font-semibold">Titik diperiksa</div><div className="font-mono text-xs text-[#5E6B63]">{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</div></div></Popup>
+              <Popup><div className="text-sm"><div className="font-semibold">{labelTitik}</div><div className="font-mono text-xs text-[#5E6B63]">{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</div></div></Popup>
             </CircleMarker>
           </>
         ) : null}

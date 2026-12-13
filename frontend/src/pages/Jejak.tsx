@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { GitCompareArrows, History, FileText, Activity, ArrowUpRight, Printer, Rss } from "lucide-react";
+import { GitCompareArrows, History, FileText, Activity, ArrowUpRight, ArrowRight, Printer, Rss } from "lucide-react";
 import { api, API_BASE } from "../lib/api";
 import { ZonaTitik } from "../components/ZonaTitik";
 import { formatDate, formatWib, isoDateDaysAgo, isoDateToday } from "../lib/format";
@@ -67,13 +67,14 @@ export function Jejak() {
     <div className="space-y-5">
       <PageHeader
         eyebrow={`Apa yang berubah${selected ? ` / ${selected.name}` : ""}`}
-        title={selected ? `Gunung ${selected.name}` : "Apa yang berubah?"}
+        title={selected ? `Gunung ${selected.name}.` : "Apa yang Berubah?"}
+        lensa={code || undefined}
         description={selected
           ? <>Status dari MAGMA{selected.statusDate ? `, berlaku sejak ${formatDate(selected.statusDate)}` : ""}. Di bawah ini: teks rekomendasi PVMBG yang berlaku, kalimat yang berubah dari versi sebelumnya, dan zona resmi di sekitar gunung.</>
           : "Riwayat teks rekomendasi PVMBG untuk satu gunung api: versi, kalimat yang berubah, dan zona resmi."}
         actions={selected ? <>
-          <span className="rounded-full bg-kertas p-1"><LevelPill level={selected.level} text={selected.statusText} /></span>
-          <a href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" className="pill-btn kedua text-krem">Lihat di MAGMA <ArrowUpRight className="h-4 w-4" /></a>
+          <span className="rounded-full bg-kartu p-1 shadow-[var(--shadow-lembut)]"><LevelPill level={selected.level} text={selected.statusText} /></span>
+          <a href="https://magma.esdm.go.id" target="_blank" rel="noreferrer" className="btn-kedua !pr-2">Lihat di MAGMA <span className="btn-panah !h-9 !w-9"><ArrowUpRight className="h-4 w-4" /></span></a>
         </> : null}
       />
 
@@ -123,15 +124,16 @@ export function Jejak() {
           {(jejak.data as any).meta ? <DataMeta meta={(jejak.data as any).meta} /> : null}
 
           {versions[0] ? (
-            <section className="space-y-4 pt-4">
-              <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Yang diminta PVMBG saat ini</h2>
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <section className="panel">
+              <span className="eyebrow">Rekomendasi yang berlaku</span>
+              <h2 className="judul-panel mt-2">Yang Diminta PVMBG Saat Ini.</h2>
+              <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <Kutipan besar atribut={`Teks asli PVMBG · Laporan ${formatWib(versions[0].tanggal)} WIB · ${versions[0].noticenumber}`}>
                   {versions[0].rekomendasi || "Rekomendasi tidak tersedia."}
                 </Kutipan>
-                <div className="h-fit rounded-[20px] border border-garis bg-kertas p-5">
+                <div className="kartu h-fit p-6">
                   <LabelTurunan />
-                  <h3 className="mt-4 text-[18px] font-bold text-hutan">Ringkasan isi</h3>
+                  <h3 className="mt-4 text-[18px] font-bold text-tinta">Ringkasan Isi</h3>
                   <dl className="mt-3 space-y-2 text-[14px]">
                     {versions[0]?.fields?.radiiKm?.length ? <div className="flex justify-between gap-3"><dt className="text-batu">Radius yang terbaca</dt><dd className="text-right font-semibold">{versions[0].fields.radiiKm.join(", ")} km</dd></div> : null}
                     {Object.entries(versions[0]?.fields?.mentions || {}).filter(([, n]) => Number(n) > 0).map(([k, n]) => (
@@ -139,13 +141,17 @@ export function Jejak() {
                     ))}
                   </dl>
                   <p className="mt-4 text-[13px] leading-[20px] text-batu">Dibaca otomatis dari teks di sebelahnya, hanya untuk versi yang berlaku. Ini bukan daftar lengkap jarak dan arah. Selalu rujuk teks asli.</p>
-                  <Link to={`/app/laporan/${code}/${versions[0].noticenumber}`} className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-tautan underline underline-offset-4">Baca laporan lengkap <ArrowUpRight className="h-4 w-4" /></Link>
+                  <Link to={`/app/laporan/${code}/${versions[0].noticenumber}`} className="btn-semua mt-5">Baca Laporan Lengkap <ArrowRight className="h-4 w-4" /></Link>
                 </div>
               </div>
             </section>
           ) : null}
 
-          <h2 className="pt-6 font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Apa yang berubah?</h2>
+          <section className="panel space-y-5">
+          <div>
+            <span className="eyebrow">Riwayat versi</span>
+            <h2 className="judul-panel mt-2">Apa yang Berubah?</h2>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <DerivedNote label={payload.label || "Informasi turunan Lensa"} />
             <Badge tone="neutral">{summary.total ?? versions.length} versi</Badge>
@@ -153,13 +159,13 @@ export function Jejak() {
             <Badge tone="neutral">{range.startDate || startDate} → {range.endDate || endDate}</Badge>
           </div>
 
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
+          <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-full bg-kartu p-1.5 shadow-[var(--shadow-lembut)]">
             {([
               ["ringkasan", "Ringkasan", Activity],
               ["linimasa", "Linimasa Perubahan", History],
               ["verbatim", "Teks Verbatim", FileText],
             ] as const).map(([id, label, Icon]) => (
-              <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]" : "text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold transition ${tab === id ? "bg-hijau-tua text-white" : "text-tinta-2 hover:bg-hijau-muda hover:text-tinta"}`}>
                 <Icon className="h-4 w-4" />{label}
               </button>
             ))}
@@ -268,13 +274,15 @@ export function Jejak() {
               ))}
             </div>
           )}
+          </section>
         </div>
       ) : null}
 
       {selected && Number.isFinite(Number(selected.lat)) ? (
-        <section className="space-y-4 pt-6">
-          <h2 className="font-display text-[30px] font-bold leading-[38px] tracking-[-0.01em] sm:text-[36px] sm:leading-[42px]">Apakah titik kami masuk zona rekomendasi resmi?</h2>
-          <p className="max-w-[72ch] text-batu">Masukkan koordinat basecamp, pos jalur, atau lokasi kegiatan. Lensa mengutip atribut zona dari peta resmi PVMBG apa adanya.</p>
+        <section className="panel space-y-4">
+          <span className="eyebrow">Cek titik</span>
+          <h2 className="judul-panel">Apakah Titik Kami Masuk Zona Resmi?</h2>
+          <p className="max-w-[72ch] text-[16px] leading-[26px] text-tinta-2">Masukkan koordinat basecamp, pos jalur, atau lokasi kegiatan. Lensa mengutip atribut zona dari peta resmi PVMBG apa adanya.</p>
           <ZonaTitik
             key={code}
             center={[Number(selected.lat), Number(selected.lon)]}
@@ -290,17 +298,18 @@ export function Jejak() {
       ) : null}
 
       {code ? (
-        <section className="rounded-[32px] bg-pakis px-6 py-8 text-hutan sm:px-10">
+        <section className="panel">
           <div className="flex flex-wrap items-center justify-between gap-5">
             <div>
-              <h2 className="font-display text-[28px] font-bold leading-[34px]">Pakai di SOP atau sistem Anda</h2>
-              <p className="mt-1 max-w-[60ch] text-[15px]">Cetak Lembar Perubahan untuk pemegang SOP, atau baca versi terkini lewat feed terbuka Lensa.</p>
+              <span className="eyebrow">Untuk SOP &amp; sistem</span>
+              <h2 className="judul-panel mt-2">Pakai di SOP atau Sistem Anda.</h2>
+              <p className="mt-2 max-w-[60ch] text-[16px] leading-[26px] text-tinta-2">Cetak Lembar Perubahan untuk pemegang SOP, atau baca versi terkini lewat feed terbuka Lensa.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link to={`/app/cek-sop?code=${code}`} className="pill-btn terang">Cek SOP Anda</Link>
-              <Link to={`/app/lembar-desa?tab=perubahan&code=${code}`} className="pill-btn terang"><Printer className="h-4 w-4" />Cetak Lembar Perubahan</Link>
-              <a href={`${API_BASE}/api/rekomendasi/${code}/terkini.json`} target="_blank" rel="noreferrer" className="pill-btn kedua"><FileText className="h-4 w-4" />Feed JSON</a>
-              <a href={`${API_BASE}/feed/perubahan-rekomendasi.atom?kode=${code}`} target="_blank" rel="noreferrer" className="pill-btn kedua"><Rss className="h-4 w-4" />Feed Atom</a>
+              <Link to={`/app/cek-sop?code=${code}`} className="btn-utama !pr-2">Cek SOP Anda <span className="panah-cta"><ArrowRight className="h-4 w-4" /></span></Link>
+              <Link to={`/app/lembar-desa?tab=perubahan&code=${code}`} className="btn-kedua"><Printer className="h-4 w-4 text-hijau" />Cetak Lembar Perubahan</Link>
+              <a href={`${API_BASE}/api/rekomendasi/${code}/terkini.json`} target="_blank" rel="noreferrer" className="pill-btn kedua"><FileText className="h-4 w-4 text-hijau" />Feed JSON</a>
+              <a href={`${API_BASE}/feed/perubahan-rekomendasi.atom?kode=${code}`} target="_blank" rel="noreferrer" className="pill-btn kedua"><Rss className="h-4 w-4 text-hijau" />Feed Atom</a>
             </div>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatWib } from "../lib/format";
@@ -31,61 +32,66 @@ export function Metode() {
   const total = d.total ?? rows.length;
 
   return (
-    <div className="space-y-10">
-      <PageHeader eyebrow="Cara kerja" title="Metode & evaluasi" description="Dari mana data Lensa berasal, apa yang kami ubah, dan seberapa sering hasilnya benar." />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Cara kerja" title="Metode & Evaluasi." description="Dari mana data Lensa berasal, apa yang kami ubah, dan seberapa sering hasilnya benar." />
 
-      <section>
-        <h2 className="font-display text-2xl font-bold text-hutan">Alurnya</h2>
-        <ol className="mt-4 grid gap-3 md:grid-cols-3">
+      <section className="panel">
+        <span className="eyebrow">Alur data</span>
+        <h2 className="judul-panel mt-2">Dari MAGMA Sampai ke Desa.</h2>
+        <ol className="mt-6 grid gap-4 md:grid-cols-3">
           {[
             ["MAGMA Indonesia (PVMBG)", "Status, laporan VAR, rekomendasi, kajian, dan peta zona diambil lewat API resmi dan disimpan sementara."],
             ["Lensa MAGMA", "Menyusun ulang tampilannya: membandingkan versi, mencocokkan titik ke zona, mencari kajian. Teks resmi tidak diubah."],
             ["Desa, BPBD, pengembang", "Membaca, mencetak, atau menarik feed. Setiap tampilan menyebut sumber dan waktu terbit."],
           ].map(([t, s], i) => (
-            <li key={t} className="rounded-2xl border border-garis bg-kertas p-5">
-              <div className="font-display text-3xl font-bold text-pakis">{i + 1}</div>
-              <div className="mt-1 font-semibold text-hutan">{t}</div>
-              <p className="mt-1 text-sm text-batu">{s}</p>
+            <li key={t} className="kartu p-6">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-hijau-muda text-[18px] font-extrabold text-hijau-tua">{i + 1}</div>
+              <div className="mt-4 text-[17px] font-bold text-tinta">{t}</div>
+              <p className="mt-1 text-[15px] leading-[24px] text-tinta-2">{s}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-[1fr_2fr]">
-        <div className="rounded-2xl bg-hutan p-6 text-krem">
-          <div className="text-sm text-krem/80">Kesesuaian status dengan MAGMA</div>
-          <div className="mt-2 font-display text-5xl font-bold">{q.isLoading ? "…" : q.isError || !total ? "—" : `${cocok}/${total}`}</div>
-          <div className="mt-1 text-sm">{q.isError || (!q.isLoading && !total) ? "Uji belum bisa dijalankan sekarang" : "gunung api statusnya sama persis"}</div>
-          {(d.waktu || d.checked_at) && <div className="mt-3 text-xs text-krem/70">Diuji {formatWib(d.waktu || d.checked_at)}</div>}
+      <section className="panel grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-center">
+        <div className="kartu p-6">
+          <div className="text-[14px] font-medium text-tinta-2">Kesesuaian status dengan MAGMA</div>
+          <div className="mt-2 text-[56px] font-extrabold leading-none tracking-[-0.02em] text-hijau-tua">{q.isLoading ? "…" : q.isError || !total ? "Belum ada" : `${cocok}/${total}`}</div>
+          <div className="mt-2 text-[15px] text-tinta">{q.isLoading ? "Menjalankan uji…" : q.isError || !total ? "Uji belum bisa dijalankan sekarang" : "gunung api statusnya sama persis"}</div>
+          {(d.waktu || d.checked_at) && <div className="mt-3 text-[13px] text-tinta-2">Diuji {formatWib(d.waktu || d.checked_at)}</div>}
         </div>
-        <div className="rounded-2xl border border-garis bg-kertas p-6 text-sm text-batu">
-          <p>Setiap kali dijalankan, uji ini mengambil status langsung dari MAGMA lalu membandingkannya dengan status yang tampil di Lensa, gunung per gunung. Target kami selalu semua cocok.</p>
+        <div className="text-[16px] leading-[26px] text-tinta-2">
+          <span className="eyebrow">Uji langsung</span>
+          <h2 className="judul-panel mt-2">Status Selalu Dicocokkan.</h2>
+          <p className="mt-3">Setiap kali dijalankan, uji ini mengambil status langsung dari MAGMA lalu membandingkannya dengan status yang tampil di Lensa, gunung per gunung. Target kami selalu semua cocok.</p>
           <p className="mt-2">Kalau status yang tersimpan lebih tua dari 15 menit atau tidak bisa diverifikasi, Lensa menyembunyikan status dan menampilkan “Status tidak dapat diverifikasi”.</p>
-          <Link to="/app/admin/kesesuaian" className="mt-3 inline-block font-semibold text-tautan underline">Lihat rincian per gunung</Link>
+          <Link to="/app/admin/kesesuaian" className="btn-kedua mt-5 !pr-2">Lihat Rincian per Gunung <span className="btn-panah !h-9 !w-9"><ArrowRight className="h-4 w-4" /></span></Link>
         </div>
       </section>
 
-      <section>
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-display text-2xl font-bold text-hutan">Seberapa sering hasilnya benar</h2>
+      <section className="panel">
+        <span className="eyebrow">Evaluasi</span>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h2 className="judul-panel">Seberapa Sering Hasilnya Benar.</h2>
           <LabelTurunan />
         </div>
-        <div className="mt-4 divide-y divide-garis rounded-2xl border border-garis bg-kertas">
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
           {UJI.map((u) => (
-            <div key={u.apa} className="grid gap-2 p-5 md:grid-cols-[1fr_1.3fr_1.5fr]">
-              <div className="font-semibold text-hutan">{u.apa}</div>
-              <div className="text-hutan">{u.hasil}</div>
-              <div className="text-sm text-batu">{u.catatan}</div>
+            <div key={u.apa} className="kartu p-6">
+              <div className="text-[13px] font-semibold text-hijau">{u.apa}</div>
+              <div className="mt-2 text-[18px] font-bold leading-[26px] text-tinta">{u.hasil}</div>
+              <p className="mt-2 text-[14px] leading-[22px] text-tinta-2">{u.catatan}</p>
             </div>
           ))}
         </div>
-        <p className="mt-2 text-sm text-batu">Angka dari uji akhir yang dibekukan dan dijalankan sekali. Rincian, selang kepercayaan, dan batasannya ada di <a className="text-tautan underline" href={REPO} target="_blank" rel="noreferrer">docs/EVALUATION.md</a>.</p>
+        <p className="mt-4 text-[14px] text-tinta-2">Angka dari uji akhir yang dibekukan dan dijalankan sekali. Rincian, selang kepercayaan, dan batasannya ada di <a className="font-semibold text-hijau-tua underline" href={REPO} target="_blank" rel="noreferrer">docs/EVALUATION.md</a>.</p>
       </section>
 
-      <section className="rounded-2xl bg-krem p-6">
-        <h2 className="font-display text-2xl font-bold text-hutan">Yang sengaja tidak kami lakukan</h2>
-        <ul className="mt-3 grid gap-2 md:grid-cols-2">
-          {TIDAK.map((t) => <li key={t} className="flex gap-2 text-hutan"><span aria-hidden className="text-pakis">✕</span>{t}</li>)}
+      <section className="panel">
+        <span className="eyebrow">Batasan</span>
+        <h2 className="judul-panel mt-2">Yang Sengaja Tidak Kami Lakukan.</h2>
+        <ul className="mt-5 grid gap-3 md:grid-cols-2">
+          {TIDAK.map((t) => <li key={t} className="chip-poin !justify-start !rounded-[16px] !text-left"><span aria-hidden className="ikon !bg-[#FDECEA] !text-[#B42318]">✕</span>{t}</li>)}
         </ul>
       </section>
     </div>
