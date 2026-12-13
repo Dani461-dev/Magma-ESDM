@@ -4,13 +4,14 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatWib } from "../lib/format";
 import { PageHeader, LabelTurunan } from "../components/ui";
+import { KreditFoto } from "../components/FotoGunung";
 
 const REPO = "https://github.com/Dani461-dev/Magma-ESDM/blob/main/docs/EVALUATION.md";
 
 const UJI = [
   { apa: "Pembaca angka gempa di laporan VAR", hasil: "100 dari 100 kalimat uji terbaca benar di semua kolom", catatan: "Kalimat VAR mengikuti template, jadi angka ini berarti cocok dengan template sekarang. 30 label acak ditinjau manusia: 30 setuju." },
   { apa: "Pembaca jarak dan larangan di teks rekomendasi", hasil: "32 dari 32 jarak terbaca benar pada 24 teks uji; 87 dari 87 sasaran", catatan: "Set uji didominasi pola “radius X km”. Pola sektor per sungai (Merapi) belum ada di set uji." },
-  { apa: "Pencarian kasus serupa", hasil: "BM25 dan e5 setara pada 15 pertanyaan (presisi@3 0,69 vs 0,76, selang keduanya tumpang tindih)", catatan: "Relevansi dinilai dua penilai manusia, kesepakatan kappa 0,76." },
+  { apa: "Pencarian kasus serupa", hasil: "Uji tim data: BM25 dan e5 setara pada 15 pertanyaan (presisi@3 0,69 vs 0,76, selang keduanya tumpang tindih)", catatan: "Relevansi dinilai dua penilai manusia, kesepakatan kappa 0,76. Karena hasilnya setara, aplikasi memakai cara yang lebih ringan: pencocokan kata (kemiripan kosinus atas kata dalam judul, uraian, dan rekomendasi kajian). Model e5 tidak dipasang di server." },
   { apa: "Kategori tindakan di kajian gerakan tanah", hasil: "108 dari 134 kategori yang diberikan benar; 108 dari 120 label tertangkap", catatan: "Kategori hanya pengelompokan untuk pencarian. Teks kajian selalu ditampilkan utuh." },
   { apa: "Titik desa Garut", hasil: "255 dari 442 desa punya titik", catatan: "187 desa belum punya titik dan ditandai “belum tersedia”, tidak ditebak." },
 ];
@@ -65,7 +66,7 @@ export function Metode() {
           <h2 className="judul-panel mt-2">Status Selalu Dicocokkan.</h2>
           <p className="mt-3">Setiap kali dijalankan, uji ini mengambil status langsung dari MAGMA lalu membandingkannya dengan status yang tampil di Lensa, gunung per gunung. Target kami selalu semua cocok.</p>
           <p className="mt-2">Kalau status yang tersimpan lebih tua dari 15 menit atau tidak bisa diverifikasi, Lensa menyembunyikan status dan menampilkan “Status tidak dapat diverifikasi”.</p>
-          <Link to="/app/admin/kesesuaian" className="btn-kedua mt-5 !pr-2">Lihat Rincian per Gunung <span className="btn-panah !h-9 !w-9"><ArrowRight className="h-4 w-4" /></span></Link>
+          <Link to="/app/sistem/kesesuaian" className="btn-kedua mt-5 !pr-2">Lihat Rincian per Gunung <span className="btn-panah !h-9 !w-9"><ArrowRight className="h-4 w-4" /></span></Link>
         </div>
       </section>
 
@@ -85,6 +86,16 @@ export function Metode() {
           ))}
         </div>
         <p className="mt-4 text-[14px] text-tinta-2">Angka dari uji akhir yang dibekukan dan dijalankan sekali. Rincian, selang kepercayaan, dan batasannya ada di <a className="font-semibold text-hijau-tua underline" href={REPO} target="_blank" rel="noreferrer">docs/EVALUATION.md</a>.</p>
+      </section>
+
+      <section className="panel" id="kredit-foto">
+        <span className="eyebrow">Kredit foto</span>
+        <h2 className="judul-panel mt-2">Dari Mana Foto Gunungnya.</h2>
+        <p className="mt-3 max-w-[72ch] text-[15px] leading-[24px] text-tinta-2">
+          Foto pengamatan di halaman gunung dan laporan berasal dari laporan aktivitas PVMBG (MAGMA Indonesia), diambil lewat server Lensa dan ditampilkan apa adanya beserta tanggal laporannya.
+          Foto pada kartu dan kepala halaman adalah foto ilustrasi berlisensi bebas dari Wikimedia Commons, bukan kondisi terkini. Klik nama pembuat untuk berkas aslinya.
+        </p>
+        <div className="mt-5"><KreditFoto /></div>
       </section>
 
       <section className="panel">

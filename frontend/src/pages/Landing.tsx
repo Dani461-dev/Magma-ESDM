@@ -8,7 +8,9 @@ import { api, API_BASE } from "../lib/api";
 import { formatWib, levelColor } from "../lib/format";
 import { LabelTurunan, LevelPill } from "../components/ui";
 import { FrozenBanner, NAV_BERANDA, SiteFooter, SiteHeader } from "../components/Layout";
-import { ILUSTRASI, Ilustrasi, LanskapSvg, lanskapUntuk } from "../components/Ilustrasi";
+import { ILUSTRASI, Ilustrasi } from "../components/Ilustrasi";
+import { FotoLanskap } from "../components/FotoGunung";
+import { fotoGunung } from "../lib/fotoGunung";
 
 type Latest = { code: string; nama: string; tanggal: string; rekomendasi: string; noticenumber?: string };
 
@@ -282,7 +284,7 @@ export function Landing() {
             {kartu.map((v) => (
               <Link key={v.code} to={`/app/gunung/${v.code}`} className="kartu flex w-[224px] shrink-0 snap-start flex-col p-2.5 lg:w-auto">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[16px]">
-                  <Ilustrasi src={lanskapUntuk(v.code)} className="h-full w-full object-cover" cadangan={<LanskapSvg seed={v.code} />} />
+                  <FotoLanskap kode={v.code} />
                   <div className="absolute bottom-2 left-2"><LevelPill level={statusOf(v.code)?.level ?? null} text={statusOf(v.code)?.statusText} /></div>
                 </div>
                 <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
@@ -333,8 +335,8 @@ export function Landing() {
             <span className="eyebrow">Sorotan perubahan</span>
             {sorotan?.a?.baru ? (
               <div className="mt-5 grid gap-6 md:grid-cols-[240px_1fr]">
-                <div className="aspect-[7/5] overflow-hidden rounded-[16px] md:aspect-auto md:h-[200px]">
-                  <Ilustrasi src={lanskapUntuk(sorotan.code)} className="h-full w-full object-cover" cadangan={<LanskapSvg seed={sorotan.code} />} />
+                <div className="relative aspect-[7/5] overflow-hidden rounded-[16px] md:aspect-auto md:h-[200px]">
+                  <FotoLanskap kode={sorotan.code} kredit="bawah" />
                 </div>
                 <div className="min-w-0 space-y-4">
                   <h2 className="judul-panel">{sorotan.nama}: Rekomendasi Berubah</h2>
@@ -344,7 +346,7 @@ export function Landing() {
                   </ul>
                   {(sorotan.a.baru.diff?.addedSentences ?? []).length ? (
                     <figure className="kutipan-resmi" data-verbatim="true">
-                      <figcaption className="kutipan-atribut">Kalimat baru, teks asli PVMBG · Laporan {tglPanjang(sorotan.a.berubah)}</figcaption>
+                      <figcaption className="kutipan-atribut">Kalimat baru dari PVMBG · laporan {tglPanjang(sorotan.a.berubah)}</figcaption>
                       <blockquote className="mt-2">{sorotan.a.baru.diff.addedSentences.join(" ")}</blockquote>
                     </figure>
                   ) : null}
@@ -378,8 +380,8 @@ export function Landing() {
 
         {/* Sambungkan Sistem Anda (§6.7). Seksi Suara Pengguna disembunyikan: belum ada kutipan asli berizin (§6.6). */}
         <section className="kontur-oranye overflow-hidden rounded-[32px] bg-tinta text-white shadow-[var(--shadow-lembut)]">
-          <div className="h-36 overflow-hidden opacity-80">
-            <Ilustrasi src={ILUSTRASI.lanskap[2]} className="h-full w-full object-cover" cadangan={<LanskapSvg seed="feed" kontur={false} />} />
+          <div className="relative h-36 overflow-hidden">
+            <FotoLanskap kode="BRO" kredit="bawah" className="opacity-85" />
           </div>
           <div className="grid gap-6 p-8 lg:grid-cols-[1fr_1.2fr] lg:items-center lg:p-10">
             <div>
@@ -404,10 +406,11 @@ export function Landing() {
         {/* Banner penutup (§6.8) */}
         <section className="relative overflow-hidden rounded-[32px] shadow-[var(--shadow-lembut)]">
           <div className="absolute inset-0">
-            <Ilustrasi src={ILUSTRASI.desa} className="h-full w-full object-cover" cadangan={<LanskapSvg seed="desa-banner" />} />
+            <FotoLanskap kode="MAR" kredit="tidak" />
           </div>
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(21,32,28,.92)_0%,rgba(21,32,28,.8)_45%,rgba(21,32,28,.15)_80%)]" />
           <div aria-hidden="true" className="kontur-oranye absolute inset-0" />
+          {fotoGunung("MAR") ? <span className="pointer-events-none absolute bottom-2 right-3 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[10px] leading-4 text-white/90">Foto: {fotoGunung("MAR")!.pembuat} · {fotoGunung("MAR")!.lisensi}</span> : null}
           <div className="relative grid gap-8 px-8 py-12 lg:grid-cols-[1fr_auto] lg:items-center lg:px-12 lg:py-16">
             <div className="max-w-[560px]">
               <span className="eyebrow !text-pakis">Bawa ke musyawarah desa</span>

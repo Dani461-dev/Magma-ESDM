@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MapPinned, Crosshair, Info, RefreshCw, Layers, Navigation, Hospital, AlertTriangle, ExternalLink } from "lucide-react";
-import { api, WMS_LAYERS, wmsUrl } from "../lib/api";
+import { MapPinned, Crosshair, Info, RefreshCw, Layers, Hospital, AlertTriangle, ExternalLink } from "lucide-react";
+import { api, WMS_LAYERS, wmsUrl, fotoProxy } from "../lib/api";
 import { DataMeta, StaleBanner } from "../components/Compliance";
 import { RiskMap, type FacilityVisibility, type MapPoint } from "../components/RiskMap";
 import { ErrorBox, Loading, PageHeader, Card, CardBody, SectionTitle, Badge } from "../components/ui";
@@ -29,13 +29,14 @@ type HospitalItem = { id: string; name: string; lat: number; lon: number; distan
 export function RiskMapPage() {
   const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus });
   const ground = useQuery({ queryKey: ["ground-map"], queryFn: () => api.ground(1) });
-  const quakes = useQuery({ queryKey: ["quake-map"], queryFn: () => api.earthquakes(1) });
+  // Gempa di luar cakupan Lensa (panduan); lapisan tidak dimuat.
+  const quakes = useQuery({ queryKey: ["quake-map"], queryFn: () => api.earthquakes(1), enabled: false });
   const varLatest = useQuery({ queryKey: ["var-latest"], queryFn: api.varLatest, staleTime: 300_000 });
   const facilitiesQ = useQuery({ queryKey: ["fasilitas-peta"], queryFn: () => api.fasilitasPeta({ limit: 3000 }), staleTime: 600_000 });
   const [point, setPoint] = useState<MapPoint | null>(null);
   const [showVolcanoes, setShowVolcanoes] = useState(true);
   const [showGround, setShowGround] = useState(false);
-  const [showQuakes, setShowQuakes] = useState(false);
+  const showQuakes = false;
   const [layer, setLayer] = useState(WMS_LAYERS[2].id);
   const [geoNote, setGeoNote] = useState<string | null>(null);
   const [facilityVisibility, setFacilityVisibility] = useState<FacilityVisibility>({
@@ -84,7 +85,8 @@ export function RiskMapPage() {
     for (const it of list) {
       const code = it?.gunung_api?.code || it?.gunung_api?.kode;
       const foto = it?.laporan_terakhir?.visual?.foto || it?.laporanTerakhir?.visual?.foto;
-      if (code && typeof foto === "string" && foto.trim() && !map[code]) map[code] = foto.trim();
+      const prox = typeof foto === "string" ? fotoProxy(foto) : null;
+      if (code && prox && !map[code]) map[code] = prox;
     }
     return map;
   }, [varLatest.data]);
@@ -118,7 +120,7 @@ export function RiskMapPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Peta & Cek Titik" title="Peta Risiko & Zona Resmi" description="Klik peta atau gunakan lokasi Anda untuk cek atribut zona resmi. Marker gunung memakai warna level resmi (MAGMA PVMBG). Basemap OSM publik (tanpa API key)." actions={<button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={locate}><Crosshair className="h-4 w-4" />Gunakan lokasi saya</button>} />
+      <PageHeader eyebrow="Peta & Cek Titik" title="Peta & Zona Resmi" description="Klik peta atau pakai lokasi Anda untuk melihat zona resmi PVMBG di titik itu. Warna gunung mengikuti level status resmi dari MAGMA. Lokasi Anda hanya dipakai sekali dan tidak disimpan." actions={<button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={locate}><Crosshair className="h-4 w-4" />Gunakan lokasi saya</button>} />
 
       {geoNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{geoNote}</div> : null}
       {loadErrors.length > 0 ? (
@@ -134,8 +136,7 @@ export function RiskMapPage() {
             <span className="mr-1 inline-flex items-center gap-2 text-xs font-bold tracking-normal text-muted"><Layers className="h-3.5 w-3.5" />LAYER</span>
             <ToggleChip active={showVolcanoes} color="#1F5A44" label={`Gunung api (${volcanoes.length})`} onClick={()=>setShowVolcanoes(v=>!v)} />
             <ToggleChip active={showGround} color="#D97706" label={`Gerakan tanah (${groundItems.length})`} onClick={()=>setShowGround(v=>!v)} />
-            <ToggleChip active={showQuakes} color="#2563EB" label={`Gempa (${quakeItems.length})`} onClick={()=>setShowQuakes(v=>!v)} />
-            {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
+            {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((category) => facilityCounts[category] > 0).map((category) => (
               <ToggleChip
                 key={category}
                 active={Boolean(facilityVisibility[category])}
@@ -169,7 +170,7 @@ export function RiskMapPage() {
               <span key={category} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: FACILITY_META[category].color }} />{FACILITY_META[category].label}</span>
             ))}
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-info" />Titik cek</span>
-            <span className="ml-auto text-[11px]">Basemap © OpenStreetMap/CARTO · Data MAGMA PVMBG · Fasilitas OSM (ODbL)</span>
+            <span className="ml-auto text-[11px]">Peta dasar © OpenStreetMap · Data MAGMA Indonesia, PVMBG · Fasilitas © OpenStreetMap (ODbL), mungkin tidak lengkap</span>
           </div>
         </div>
 
@@ -184,7 +185,7 @@ export function RiskMapPage() {
                   <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
                     <span className="rounded-full bg-white px-2.5 py-1 border border-line">1. Pilih titik</span>
                     <span className="rounded-full bg-white px-2.5 py-1 border border-line">2. Baca zona resmi</span>
-                    <span className="rounded-full bg-white px-2.5 py-1 border border-line">3. Cek RS & evakuasi</span>
+                    <span className="rounded-full bg-white px-2.5 py-1 border border-line">3. Lihat fasilitas sekitar</span>
                   </div>
                 </div>
               ) : risk.isLoading ? <Loading label="Memeriksa titik…" /> : risk.isError ? <ErrorBox error={risk.error} /> : locObj ? (
@@ -221,13 +222,12 @@ export function RiskMapPage() {
                             </div>
                             <div className="mt-1 text-[11px] text-muted">Jarak lurus: <span className="font-semibold text-ink">{h.distanceKm.toFixed(2)} km</span></div>
                           </div>
-                          <a className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary-soft" href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}&travelmode=driving`} target="_blank" rel="noreferrer"><Navigation className="h-3 w-3" />Rute</a>
                         </div>
                       </div>
                     ))}
                     <div className="flex items-start gap-2 rounded-xl bg-surface-dim p-3 text-[11px] leading-5 text-muted">
                       <Hospital className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span>Jarak adalah perkiraan garis lurus (bukan waktu tempuh/rute). Data dari OpenStreetMap (turunan), bukan data resmi fasilitas kesehatan.</span>
+                      <span>Jarak adalah perkiraan garis lurus, bukan jarak tempuh. Data dari OpenStreetMap, mungkin tidak lengkap, dan bukan data resmi fasilitas kesehatan. Ikuti arahan BPBD dan petugas setempat.</span>
                     </div>
                   </div>
                 ) : <div className="text-sm text-muted">{facilityPoints.length ? "Tidak ditemukan rumah sakit/klinik dalam radius 15 km dari titik ini pada data fasilitas Lensa (sumber: OpenStreetMap, mungkin tidak lengkap)." : "Data fasilitas kesehatan belum tersedia di Lensa."}</div>)}
@@ -236,7 +236,7 @@ export function RiskMapPage() {
 
           <Card>
             <CardBody className="space-y-3">
-              <SectionTitle title="Rekomendasi Evakuasi Terdekat" sub="Rekomendasi resmi PVMBG (verbatim) dari gunung terdekat titik" />
+              <SectionTitle title="Rekomendasi PVMBG dari Gunung Terdekat" sub="Dikutip langsung dari PVMBG, untuk gunung api yang paling dekat dengan titik" />
               {!point ? <div className="text-sm text-muted">Pilih titik dulu untuk melihat rekomendasi gunung terdekat.</div>
                 : !nearestVolcano ? <div className="text-sm text-muted">Data gunung belum tersedia.</div>
                 : (
@@ -262,7 +262,7 @@ export function RiskMapPage() {
                         <div className="space-y-2">
                           <div className="flex items-start gap-2 rounded-xl bg-krem border border-garis p-3 text-[11px] leading-5 text-hutan">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span>Ikuti rekomendasi resmi PVMBG/BPBD. Informasi ini ditampilkan apa adanya (verbatim) dari sumber MAGMA.</span>
+                            <span>Ikuti rekomendasi resmi PVMBG/BPBD. Informasi ini ditampilkan apa adanya dari MAGMA.</span>
                           </div>
                           {recs.length ? (
                             <ul className="space-y-2">
@@ -286,7 +286,7 @@ export function RiskMapPage() {
 
           <Card>
             <CardBody className="space-y-3">
-              <SectionTitle title="Layer WMS Resmi" sub="Legenda dari layanan WMS MAGMA/PVMBG" />
+              <SectionTitle title="Peta Zona Resmi" sub="Keterangan warna dari peta resmi PVMBG" />
               <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={layer} onChange={(e)=>setLayer(e.target.value)}>
                 {WMS_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
@@ -295,7 +295,7 @@ export function RiskMapPage() {
               </div>
               <div className="flex items-start gap-2 rounded-xl bg-[#F2F5EE] p-3 text-[11px] leading-5 text-muted">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span>GetMap raster WMS bisa ditolak WAF upstream MAGMA; legend/cek-titik tetap berfungsi. Lensa tidak menarik tile massal. Basemap peta publik (OSM/CARTO) — tanpa API key.</span>
+                <span>Gambar zona di peta kadang tidak bisa dimuat dari server PVMBG. Legenda dan cek titik tetap bisa dipakai. Peta dasar dari OpenStreetMap.</span>
               </div>
             </CardBody>
           </Card>

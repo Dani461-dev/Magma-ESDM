@@ -88,7 +88,19 @@ export const api = {
     get<Envelope<any>>(`/api/lembar-perubahan/${code}${qs({ start_date: start, end_date: end, max_pages: maxPages })}`),
   fasilitasPeta: (params: { jenis?: string; min_lat?: number; max_lat?: number; min_lon?: number; max_lon?: number; limit?: number } = {}) =>
     get<Envelope<any>>(`/api/fasilitas/peta${qs(params)}`),
-  kajianSekitar: (lat: number, lon: number, radiusKm = 10) => post<Envelope<any>>("/api/kajian-sekitar", { lat, lon, radius_km: radiusKm }),
+  /** Daftar Fasilitas untuk BPBD (CSV). POST supaya koordinat tidak masuk URL. */
+  fasilitasCsv: async (lat: number, lon: number, radiusKm: number): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/api/fasilitas/daftar.csv`, {
+      method: "POST",
+      headers: { Accept: "text/csv", "Content-Type": "application/json" },
+      body: JSON.stringify({ lat, lon, radius_km: radiusKm }),
+    });
+    if (!res.ok) throw new Error(`Daftar fasilitas gagal diunduh (HTTP ${res.status})`);
+    return res.blob();
+  },
+  fotoPengamatanInfo: (code: string) => get<Envelope<any>>(`/api/foto-pengamatan/${encodeURIComponent(code)}/info`),
+  kajianSekitar: (lat: number | null, lon: number | null, radiusKm = 10, kabupaten?: string) => post<Envelope<any>>("/api/kajian-sekitar", { lat, lon, radius_km: radiusKm, kabupaten: kabupaten || null }),
+  kajianKabupaten: () => get<Envelope<any>>("/api/kajian/kabupaten"),
   kasusMirip: (id: string) => get<Envelope<any>>(`/api/kasus-mirip/${id}`),
   desa: (q: string) => get<Envelope<any[]>>(`/api/desa${qs({ q })}`),
   kesesuaian: () => get<Envelope<any>>("/api/kesesuaian"),
@@ -120,6 +132,16 @@ export const api = {
   myLocation: (lat: number, lng: number) => post<Envelope<{ success: boolean; data: MyLocation }>>("/api/geo/my-location", { lat, lng }),
   layers: () => get<Envelope<unknown>>("/api/geo/layers"),
 };
+
+/**
+ * Foto pengamatan dari laporan VAR selalu lewat proxy Lensa: browser tidak memanggil server ESDM
+ * langsung (Panduan §8). Alamat lain dikembalikan null supaya halaman memakai gambar cadangan.
+ */
+export function fotoProxy(url?: string | null): string | null {
+  const u = (url || "").trim();
+  if (!/^https:\/\/(magma\.vsi\.esdm\.go\.id\/img\/ga\/|vsi\.esdm\.go\.id\/data\/api\/files\/)/.test(u)) return null;
+  return `${API_BASE}/api/foto-pengamatan/berkas${qs({ url: u })}`;
+}
 
 export function wmsUrl(params: Record<string, string>): string { return `${API_BASE}/api/geo/wms${qs(params as Record<string, string>)}`; }
 export const WMS_LAYERS: Array<{ id: string; label: string }> = [

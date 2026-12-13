@@ -62,7 +62,7 @@ export function QuakeDetail() {
             <p className="report-text">{description || "—"}</p>
           </div>
           <div className="card stack">
-            <h2 className="h2">Rekomendasi (verbatim)</h2>
+            <h2 className="h2">Rekomendasi PVMBG</h2>
             <p className="report-text">{recommendation || "—"}</p>
           </div>
         </div>

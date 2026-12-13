@@ -76,7 +76,7 @@ export function CapDetail() {
 
             {info.instruction ? (
               <div className="rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] p-4">
-                <div className="flex items-center gap-2 text-sm font-bold text-primary"><ShieldAlert className="h-4 w-4" />Instruksi (verbatim)</div>
+                <div className="flex items-center gap-2 text-sm font-bold text-primary"><ShieldAlert className="h-4 w-4" />Instruksi PVMBG</div>
                 <p className="mt-2 kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{info.instruction}</p>
               </div>
             ) : null}

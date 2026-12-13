@@ -134,7 +134,7 @@ function MarkerFacility({ facility }: { facility: FacilityPoint }) {
           <div className="text-[10px] font-bold tracking-normal text-[#6B7770]">{meta.label.toUpperCase()}</div>
           <div className="mt-1 text-sm font-semibold text-[#0E3B2E]">{facility.nama}</div>
           {facility.alamat ? <div className="mt-1 text-[11px] text-[#5E6B63]">{facility.alamat}</div> : null}
-          <div className="mt-1 font-mono text-[10px] text-[#6B7770]">{facility.lat.toFixed(5)}, {facility.lon.toFixed(5)}</div>
+          <div className="mt-1 text-[11px] text-[#5E6B63]">{facility.kategori === "titik_kumpul" ? "Titik kumpul tercatat di OpenStreetMap, belum tentu ditetapkan BPBD. Ikuti arahan BPBD dan petugas setempat." : "Data OpenStreetMap, mungkin tidak lengkap."}</div>
           <a className="mt-3 inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{ background: meta.color }} href={osmUrl} target="_blank" rel="noreferrer">Lihat di OpenStreetMap</a>
         </div>
       </Popup>

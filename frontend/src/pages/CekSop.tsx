@@ -128,7 +128,7 @@ export function CekSop() {
           <section className="space-y-3 text-[19px] leading-[31px] text-hutan">
             {h.berlaku_saat_sop ? (
               <p>
-                Pada <b>{tgl(h.tanggal_sop)}</b>, rekomendasi PVMBG yang berlaku untuk {nama} adalah teks yang pertama terbit di laporan no. <b>{h.berlaku_saat_sop.mulai_noticenumber}</b> ({tgl(h.berlaku_saat_sop.mulai_tanggal)}) dan tercatat dipakai sampai {tgl(h.berlaku_saat_sop.terakhir_tanggal)}.
+                Pada <b>{tgl(h.tanggal_sop)}</b>, rekomendasi PVMBG yang berlaku untuk {nama} adalah teks yang mulai dipakai <b>{tgl(h.berlaku_saat_sop.mulai_tanggal)}</b> dan tercatat dipakai sampai {tgl(h.berlaku_saat_sop.terakhir_tanggal)}.
               </p>
             ) : null}
             {h.jumlah_perubahan == null ? null : h.jumlah_perubahan === 0 ? (
@@ -146,8 +146,8 @@ export function CekSop() {
           {h.berlaku_saat_sop && !h.teks_sama_dengan_terkini ? (
             <section>
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-[22px] font-bold text-hutan">Teks saat SOP dibanding teks terkini</h3>
-                <LabelTurunan>Penanda perbedaan kata dibuat Lensa; kata-katanya asli PVMBG</LabelTurunan>
+                <h3 className="text-[22px] font-bold text-hutan">Apa yang berbeda dari teks di SOP Anda</h3>
+                <LabelTurunan>Lensa yang menandai bedanya; kata-katanya dari PVMBG</LabelTurunan>
               </div>
               <div className="mt-2 flex flex-wrap gap-4 text-[13px] text-batu">
                 <span><del className="rounded bg-beda-hapus px-1">dicoret</del> ada saat SOP, sudah tidak ada</span>
@@ -165,16 +165,28 @@ export function CekSop() {
             </section>
           ) : null}
 
-          <section className="grid gap-6 lg:grid-cols-2">
-            {h.berlaku_saat_sop ? (
-              <Kutipan atribut={`Teks asli PVMBG saat SOP · laporan ${h.berlaku_saat_sop.mulai_noticenumber}`} href={h.berlaku_saat_sop.url_sumber}>
-                {h.berlaku_saat_sop.teks}
+          {h.teks_sama_dengan_terkini || !h.berlaku_saat_sop ? (
+            <section>
+              <h3 className="mb-3 text-[22px] font-bold text-hutan">
+                {h.berlaku_saat_sop ? "Rekomendasi yang berlaku sekarang (sama dengan saat SOP Anda)" : "Rekomendasi yang berlaku sekarang"}
+              </h3>
+              <Kutipan atribut={`Dikutip langsung dari PVMBG · tercatat ${tgl(h.terkini.terakhir_tanggal)}`} href={h.terkini.url_sumber}>
+                {h.terkini.teks}
               </Kutipan>
-            ) : null}
-            <Kutipan atribut={`Teks asli PVMBG terkini · tercatat ${tgl(h.terkini.terakhir_tanggal)}`} href={h.terkini.url_sumber}>
-              {h.terkini.teks}
-            </Kutipan>
-          </section>
+            </section>
+          ) : (
+            <details className="rounded-[16px] border border-garis bg-kertas print:hidden">
+              <summary className="cursor-pointer px-5 py-4 font-semibold text-hutan">Baca rekomendasi lengkap: yang berlaku sekarang dan saat SOP Anda</summary>
+              <div className="space-y-5 border-t border-garis p-5">
+                <Kutipan atribut={`Berlaku sekarang · dikutip langsung dari PVMBG · tercatat ${tgl(h.terkini.terakhir_tanggal)}`} href={h.terkini.url_sumber}>
+                  {h.terkini.teks}
+                </Kutipan>
+                <Kutipan atribut={`Berlaku saat SOP Anda disahkan · dikutip langsung dari PVMBG · mulai ${tgl(h.berlaku_saat_sop.mulai_tanggal)}`} href={h.berlaku_saat_sop.url_sumber}>
+                  {h.berlaku_saat_sop.teks}
+                </Kutipan>
+              </div>
+            </details>
+          )}
 
           {perubahan.length ? (
             <section className="print:break-before-page">
@@ -182,7 +194,7 @@ export function CekSop() {
               <ol className="mt-3 divide-y divide-garis border-y border-garis">
                 {tampil.map((p) => (
                   <li key={`${p.versi_ke}-${p.mulai_tanggal}`} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5 text-[15px]">
-                    <span className="text-hutan">{tgl(p.mulai_tanggal)} · laporan {p.mulai_noticenumber}{p.sama_dengan_versi != null ? " · kembali ke teks sebelumnya" : ""}</span>
+                    <span className="text-hutan">{tgl(p.mulai_tanggal)}{p.sama_dengan_versi != null ? " · kembali ke teks yang pernah dipakai" : ""}</span>
                     {p.url_sumber ? <a className="font-semibold text-tautan underline underline-offset-4 print:hidden" href={p.url_sumber} target="_blank" rel="noreferrer">Laporan di MAGMA</a> : null}
                   </li>
                 ))}
@@ -200,9 +212,10 @@ export function CekSop() {
             <Link className="pill-btn kedua" to={`/app/jejak?code=${code}`}>Lihat laporan terbaru</Link>
           </div>
 
-          <div className="rounded-[16px] bg-embun p-4 text-[13px] text-batu print:hidden">
-            Untuk sistem booking atau SOP otomatis: <code className="break-all text-hutan">GET {urlApi}</code>
-          </div>
+          <details className="rounded-[16px] bg-embun p-4 text-[13px] text-batu print:hidden">
+            <summary className="cursor-pointer font-semibold">Untuk pengembang: cek SOP otomatis dari sistem lain</summary>
+            <code className="mt-2 block break-all text-hutan">GET {urlApi}</code>
+          </details>
 
           {hasilQ.data?.meta ? <DataMeta meta={hasilQ.data.meta as any} /> : null}
         </article>

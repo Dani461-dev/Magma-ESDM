@@ -16,7 +16,7 @@ export const FACILITY_META: Record<FacilityCategory, { label: string; color: str
   puskesmas_klinik: { label: "Puskesmas/Klinik", color: "#DB2777" },
   pos: { label: "Pos (Posyandu/Poskesdes)", color: "#EA580C" },
   kantor_desa: { label: "Kantor Desa", color: "#2563EB" },
-  titik_kumpul: { label: "Titik Kumpul/Evakuasi", color: "#059669" },
+  titik_kumpul: { label: "Titik Kumpul (OSM)", color: "#059669" },
 };
 
 const POS_RE = /\b(posyandu|poskesdes|pos\s*siaga|pos\s*pelayanan|pos\s*kesehatan|pustu)\b/i;

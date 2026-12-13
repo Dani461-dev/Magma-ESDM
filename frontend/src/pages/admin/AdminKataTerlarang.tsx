@@ -11,7 +11,7 @@ export function AdminKataTerlarang() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin" title="Uji Kata Terlarang" description="Memindai teks buatan Lensa (label/UI) agar tidak memuat kata yang dilarang untuk teks Lensa. Kutipan/rekomendasi resmi PVMBG dikecualikan (verbatim)." />
+      <PageHeader eyebrow="Status sistem" title="Uji Kata Terlarang" description="Memeriksa teks buatan Lensa agar tidak memuat kata seperti &quot;aman&quot; atau &quot;prediksi&quot;. Kutipan asli PVMBG tidak ikut diperiksa karena ditampilkan apa adanya." />
       {q.isLoading ? <Loading /> : q.isError ? <ErrorBox error={q.error} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">

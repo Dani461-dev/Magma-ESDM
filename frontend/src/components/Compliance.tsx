@@ -32,5 +32,5 @@ export function DataMeta({ meta, publishedAt }: { meta: Meta & { mode?: string }
 }
 
 export function DerivedNote({ label }: { label?: string | null }) {
-  return <span className="label-turunan">{label || "Informasi turunan Lensa, bukan informasi resmi PVMBG"}</span>;
+  return <span className="label-turunan" title="Artinya: bagian ini dibaca atau dihitung otomatis oleh Lensa dari teks PVMBG, jadi bisa keliru. Kalimat PVMBG-nya sendiri selalu ditampilkan tanpa diubah.">{label || "Informasi turunan Lensa, bukan informasi resmi PVMBG"}</span>;
 }

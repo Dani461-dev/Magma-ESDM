@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Volcano } from "../types";
 import { levelColor, levelName, cn } from "../lib/format";
 import { AlertTriangle, ArrowUpRight, Loader2 } from "lucide-react";
-import { Ilustrasi, LanskapSvg, lanskapUntuk } from "./Ilustrasi";
+import { FotoLanskap } from "./FotoGunung";
+import { fotoGunung } from "../lib/fotoGunung";
 
 export function Spinner() {
   return <Loader2 className="h-5 w-5 animate-spin text-lumut" aria-label="Memuat" />;
@@ -35,8 +36,11 @@ export function PageHeader({ eyebrow, title, description, actions, lensa }: { ey
           {actions ? <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div> : null}
         </div>
         {lensa ? (
-          <div className="jendela-lensa hidden h-[240px] w-[240px] shrink-0 !border-[14px] lg:block">
-            <Ilustrasi src={lanskapUntuk(lensa)} className="h-full w-full object-cover" cadangan={<LanskapSvg seed={lensa} />} />
+          <div className="hidden shrink-0 lg:block">
+            <div className="jendela-lensa relative h-[240px] w-[240px] !border-[14px]">
+              <FotoLanskap kode={lensa} kredit="tidak" />
+            </div>
+            {fotoGunung(lensa) ? <p className="mt-2 max-w-[240px] text-center text-[11px] leading-4 text-batu">Foto ilustrasi: {fotoGunung(lensa)!.pembuat} · {fotoGunung(lensa)!.lisensi}</p> : null}
           </div>
         ) : null}
       </div>
@@ -125,7 +129,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 }
 
 /** Kartu Kutipan PVMBG (desain.md §5.2). Isi tidak boleh dipotong, diringkas, atau diterjemahkan. */
-export function Kutipan({ children, atribut = "Teks asli PVMBG", href, gelap, besar, className }: {
+export function Kutipan({ children, atribut = "Dikutip langsung dari PVMBG", href, gelap, besar, className }: {
   children: ReactNode; atribut?: ReactNode; href?: string | null; gelap?: boolean; besar?: boolean; className?: string;
 }) {
   return (
@@ -143,5 +147,5 @@ export function Kutipan({ children, atribut = "Teks asli PVMBG", href, gelap, be
 
 /** Label Informasi Turunan (desain.md §5.3). */
 export function LabelTurunan({ children }: { children?: ReactNode }) {
-  return <span className="label-turunan">{children || "Informasi turunan Lensa, bukan informasi resmi PVMBG"}</span>;
+  return <span className="label-turunan" title="Artinya: bagian ini dibaca atau dihitung otomatis oleh Lensa dari teks PVMBG, jadi bisa keliru. Kalimat PVMBG-nya sendiri selalu ditampilkan tanpa diubah.">{children || "Informasi turunan Lensa, bukan informasi resmi PVMBG"}</span>;
 }

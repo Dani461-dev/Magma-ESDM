@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
-import { api } from "../lib/api";
+import { api, fotoProxy } from "../lib/api";
 import { levelColor, levelName, numberOrDash } from "../lib/format";
 import { DataMeta, StaleBanner } from "../components/Compliance";
 import { Empty, ErrorBox, LevelBadge, Loading, PageHeader, Card, CardBody } from "../components/ui";
@@ -19,8 +19,7 @@ function volcanoPhoto(item: any): string | null {
   const r = item?.laporan_terakhir || item?.laporanTerakhir || {};
   const foto = r?.visual?.foto || r?.foto || item?.foto;
   if (typeof foto !== "string") return null;
-  const clean = foto.trim();
-  return clean ? clean : null;
+  return fotoProxy(foto);
 }
 
 export function Volcanoes() {
@@ -50,7 +49,11 @@ export function Volcanoes() {
       if (!term) return true;
       return [v.name, v.nama, v.province, v.provinsi, v.kabupaten, v.statusText, v.status, v.code]
         .filter(Boolean).some((x) => String(x).toLowerCase().includes(term));
-    });
+    })
+      // Level tertinggi (Awas, Siaga, Waspada) tampil dulu; dalam satu level urut nama.
+      .sort((a: any, b: any) =>
+        Number(b.level ?? b.level_numerik ?? 0) - Number(a.level ?? a.level_numerik ?? 0)
+        || String(a.name || a.nama || "").localeCompare(String(b.name || b.nama || ""), "id"));
   }, [all, search, tab]);
 
   const counts = (lvl: number | null) => lvl == null ? all.length : all.filter((v: any) => Number(v.level ?? v.level_numerik ?? 0) === lvl).length;

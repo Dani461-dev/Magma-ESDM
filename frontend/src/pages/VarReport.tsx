@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, History } from "lucide-react";
-import { api } from "../lib/api";
+import { api, fotoProxy } from "../lib/api";
 import { formatWib } from "../lib/format";
 import { DataMeta, DerivedNote, StaleBanner } from "../components/Compliance";
 import { Empty, ErrorBox, Loading, Card, CardBody, SectionTitle, Badge } from "../components/ui";
@@ -36,7 +36,7 @@ export function VarReport() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-normal text-primary">Laporan aktivitas gunung api (VAR)</span>
+          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-normal text-primary">Laporan aktivitas harian gunung api</span>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">{name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Badge tone="amber">{report.noticenumber || noticenumber}</Badge>
@@ -63,7 +63,7 @@ export function VarReport() {
         <div className="grid gap-5 xl:grid-cols-2">
           <Card>
             <CardBody className="space-y-3">
-              <SectionTitle title="Rekomendasi (verbatim)" sub="Teks apa adanya dari laporan MAGMA/PVMBG" />
+              <SectionTitle title="Rekomendasi PVMBG" sub="Dikutip langsung dari laporan, tanpa diubah" />
               <div className="kutipan-resmi kutipan-teks !max-w-none whitespace-pre-wrap" data-verbatim="true">
                 {report.rekomendasi || "Rekomendasi tidak tersedia pada laporan ini."}
               </div>
@@ -73,12 +73,12 @@ export function VarReport() {
             <CardBody className="space-y-3">
               <SectionTitle title="Ringkasan laporan" sub="Metadata laporan" />
               <dl className="grid grid-cols-[160px_1fr] gap-x-4 gap-y-3 text-sm">
-                {[ ["Gunung", name], ["Kode", code], ["Noticenumber", report.noticenumber || noticenumber], ["Tanggal terbit", formatWib(report.tanggal)], ["Dibuat oleh", report.dibuat_oleh || "Tidak tersedia"] ].map(([k,v]) => (
+                {[ ["Gunung", name], ["Kode", code], ["Nomor laporan", report.noticenumber || noticenumber], ["Tanggal terbit", formatWib(report.tanggal)], ["Dibuat oleh", report.dibuat_oleh || "Tidak tersedia"] ].map(([k,v]) => (
                   <div key={String(k)} className="contents"><dt className="text-muted">{k}</dt><dd className="font-medium text-ink">{String(v || "Tidak tersedia")}</dd></div>
                 ))}
               </dl>
               <div className="mt-4 overflow-hidden rounded-xl border border-line bg-[#EEF2EA]">
-                <img src={report.visual?.foto || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Foto pengamatan ${name}`} className="h-48 w-full object-cover" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
+                <img src={fotoProxy(report.visual?.foto) || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Foto pengamatan ${name}`} className="h-48 w-full object-cover" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
               </div>
               <div className="mt-1 text-[11px] text-muted">Foto pengamatan terbaru (jika tersedia dari sumber MAGMA).</div>
             </CardBody>
@@ -91,7 +91,7 @@ export function VarReport() {
               <SectionTitle title="Pengamatan visual" sub="Deskripsi dari laporan sumber" />
               <p className="kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{report.visual?.deskripsi || "Tidak tersedia"}</p>
               <div className="text-sm text-muted"><span className="font-semibold text-ink">Lainnya: </span>{report.visual?.lainnya || "Tidak tersedia"}</div>
-              {report.visual?.foto ? <img src={report.visual.foto} alt={`Foto pengamatan ${name}`} className="rounded-xl border border-line bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} /> : <div className="rounded-xl border border-line bg-[#EEF2EA] p-6 text-sm text-muted">Foto pengamatan tidak tersedia.</div>}
+              {fotoProxy(report.visual?.foto) ? <img src={fotoProxy(report.visual?.foto)!} alt={`Foto pengamatan ${name}`} className="rounded-xl border border-line bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} /> : <div className="rounded-xl border border-line bg-[#EEF2EA] p-6 text-sm text-muted">Foto pengamatan tidak tersedia.</div>}
             </CardBody>
           </Card>
           <Card>
@@ -105,7 +105,7 @@ export function VarReport() {
         <div className="grid gap-5 xl:grid-cols-2">
           <Card>
             <CardBody className="space-y-3">
-              <SectionTitle title="Kegempaan (teks asli)" sub="Verbatim dari laporan" />
+              <SectionTitle title="Kegempaan" sub="Dikutip langsung dari laporan PVMBG" />
               <div className="space-y-2">
                 {gempaLines.length === 0 ? <span className="text-sm text-muted">Tidak ada catatan gempa.</span> : gempaLines.map((line: string, index: number) => (
                   <p key={index} className="text-sm leading-7 text-[#1F3D33]">• {line}</p>
@@ -116,11 +116,11 @@ export function VarReport() {
           <Card>
             <CardBody className="space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <SectionTitle title="Ekstraksi gempa" sub="Informasi turunan Lensa" />
+                <SectionTitle title="Angka gempa yang dibaca Lensa" sub="Diringkas otomatis dari teks kegempaan di atas" />
                 <DerivedNote label={derived.label || "Informasi turunan Lensa"} />
               </div>
               {(derived.gempaParsed || []).length === 0 ? (
-                <div className="text-sm text-muted">Tidak ada baris gempa terukur yang bisa diekstrak. Teks asli tetap ditampilkan.</div>
+                <div className="text-sm text-muted">Lensa tidak menemukan angka gempa yang bisa dibaca dari laporan ini. Teks laporannya tetap tampil di atas.</div>
               ) : (
                 <div className="space-y-3">
                   {(derived.gempaParsed || []).map((gempa: any, index: number) => (
@@ -136,7 +136,6 @@ export function VarReport() {
                   ))}
                 </div>
               )}
-              <div className="border-t border-line pt-3 text-xs text-muted">Panjang teks rekomendasi: {derived.rekomendasiLength ?? "Tidak tersedia"} karakter. Ekstraksi adalah informasi turunan Lensa, bukan informasi resmi PVMBG.</div>
             </CardBody>
           </Card>
         </div>

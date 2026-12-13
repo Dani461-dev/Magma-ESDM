@@ -23,7 +23,7 @@ export function AdminOverview() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin" title="Ringkasan Sistem" description="Monitoring read-only: kesehatan gateway, scheduler, kesesuaian status, dan kata terlarang. Tanpa aksi yang mengubah data." />
+      <PageHeader eyebrow="Status sistem" title="Ringkasan Sistem" description="Halaman baca-saja untuk transparansi: koneksi ke MAGMA, jadwal pengecekan otomatis, kesesuaian status, dan pemeriksaan kata. Tidak ada tombol yang mengubah data." />
       {health.isLoading ? <Loading /> : health.isError ? <ErrorBox error={health.error} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

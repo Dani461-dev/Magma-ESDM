@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowRight, FileText, Search } from "lucide-react";
-import { api } from "../lib/api";
+import { api, fotoProxy } from "../lib/api";
 import { formatWib, levelName, snippet } from "../lib/format";
 import { DataMeta, StaleBanner } from "../components/Compliance";
 import { Badge, Card, CardBody, Empty, ErrorBox, LevelPill, Loading, PageHeader } from "../components/ui";
@@ -38,7 +38,7 @@ export function Reports() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="VAR" title="Laporan Aktivitas Terbaru" description="Laporan VAR terakhir per gunung api. Teks rekomendasi ditampilkan verbatim; ekstraksi tersedia di halaman laporan." />
+      <PageHeader eyebrow="Laporan harian" title="Laporan Aktivitas Terbaru" description="Laporan harian terakhir tiap gunung api dari PVMBG. Teks rekomendasi tampil apa adanya." />
       {data ? <StaleBanner meta={data.meta as any} /> : null}
       {data ? <DataMeta meta={data.meta as any} /> : null}
 
@@ -69,7 +69,7 @@ export function Reports() {
             const volcano = item.gunung_api || item.gunungApi || {};
             const code = volcano.code || volcano.kode;
             const notice = report.noticenumber || report.notice_number;
-            const foto = report.visual?.foto;
+            const foto = fotoProxy(report.visual?.foto);
             const status = Number(volcano.status ?? volcano.level ?? 0) || null;
             return (
               <Link key={`${code}-${notice}`} to={`/app/laporan/${code}/${notice}`} className="group flex gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(14,59,46,.04)] transition hover:border-[#C3CEC0] hover:bg-[#F7F9F4]">
@@ -81,7 +81,7 @@ export function Reports() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-base font-bold text-ink group-hover:text-primary">{volcano.nama || volcano.name || code}</span>
-                        <Badge tone="amber">VAR</Badge>
+                        <Badge tone="amber">Laporan harian</Badge>
                         {status ? <LevelPill level={status} text={levelName(status)} /> : null}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -94,7 +94,7 @@ export function Reports() {
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">Buka detail <ArrowRight className="h-3.5 w-3.5" /></span>
                   </div>
                   <p className="mt-2 text-sm leading-7 text-muted">{snippet(report.rekomendasi, 300) || "Rekomendasi tidak tersedia pada laporan ini."}</p>
-                  <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-muted"><FileText className="h-3.5 w-3.5" />Teks rekomendasi verbatim dari MAGMA/PVMBG</div>
+                  <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-muted"><FileText className="h-3.5 w-3.5" />Teks rekomendasi asli dari PVMBG</div>
                 </div>
               </Link>
             );

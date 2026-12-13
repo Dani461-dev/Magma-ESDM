@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowRight, Crosshair, MapPin, X } from "lucide-react";
 import { api } from "../lib/api";
-import { formatWib } from "../lib/format";
 import { FACILITY_META, type FacilityCategory, type FacilityPoint } from "../lib/facilities";
 import { RiskMap, type FacilityVisibility, type MapPoint, type TargetTerbang } from "./RiskMap";
 import { LabelTurunan, LevelPill } from "./ui";
@@ -42,7 +41,7 @@ function Lapisan({ aktif, warna, label, onClick }: { aktif: boolean; warna: stri
 }
 
 /**
- * Peta pemantauan Ringkasan: gunung api (warna status resmi), gempa bumi terbaru, kajian gerakan tanah,
+ * Peta pemantauan Ringkasan: gunung api (warna status resmi), kajian gerakan tanah,
  * fasilitas OSM, dan Cek Lokasi yang menerbangkan peta ke posisi pengguna.
  * Koordinat pengguna hanya ada di memori halaman: tidak masuk URL, penyimpanan peramban, atau cache server.
  */
@@ -52,30 +51,15 @@ export function PetaPemantauan({
   volcanoes: any[]; facilityPoints: FacilityPoint[]; photoByCode: Record<string, string | null | undefined>;
 }) {
   const [tampilGunung, setTampilGunung] = useState(true);
-  const [tampilGempa, setTampilGempa] = useState(true);
   const [tampilTanah, setTampilTanah] = useState(false);
   const [fasilitas, setFasilitas] = useState<FacilityVisibility>({});
-  const [halamanGempa, setHalamanGempa] = useState(1);
   const [lokasi, setLokasi] = useState<Lokasi | null>(null);
   const [gps, setGps] = useState<StatusGps>("diam");
   const [terbang, setTerbang] = useState<TargetTerbang | null>(null);
 
-  const gempaQ = useQueries({
-    queries: Array.from({ length: halamanGempa }, (_, i) => ({ queryKey: ["quake-map", i + 1], queryFn: () => api.earthquakes(i + 1), staleTime: 300_000 })),
-  });
   const tanahQ = useQuery({ queryKey: ["ground-map"], queryFn: () => api.ground(1), staleTime: 300_000, enabled: tampilTanah });
 
-  const gempa = useMemo(() => {
-    const semua: any[] = gempaQ.flatMap((q) => ((q.data?.data as any)?.data ?? []) as any[]);
-    const unik = new Map<string, any>();
-    for (const g of semua) if (g?.id != null && !unik.has(String(g.id))) unik.set(String(g.id), g);
-    return [...unik.values()];
-  }, [gempaQ]);
   const tanah: any[] = (tanahQ.data?.data as any)?.data ?? [];
-  const gempaMemuat = gempaQ.some((q) => q.isLoading || q.isFetching);
-  const gempaGagal = gempaQ.some((q) => q.isError);
-  const metaGempa = gempaQ[0]?.data?.meta as any;
-  const waktuGempa = metaGempa?.fetchedAt || metaGempa?.fetched_at || metaGempa?.diambil;
 
   const hitungFasilitas = useMemo(() => {
     const out: Record<FacilityCategory, number> = { rumah_sakit: 0, puskesmas_klinik: 0, pos: 0, kantor_desa: 0, titik_kumpul: 0 };
@@ -119,20 +103,15 @@ export function PetaPemantauan({
     );
   };
   const hapusLokasi = () => { setLokasi(null); setGps("diam"); };
-  const fokusGempa = (g: any) => {
-    if (typeof g.latitude !== "number" || typeof g.longitude !== "number") return;
-    setTampilGempa(true);
-    setTerbang({ lat: g.latitude, lng: g.longitude, zoom: 8, nonce: Date.now() });
-  };
 
   return (
     <section className="panel space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="eyebrow">Peta pemantauan</span>
-          <h2 className="judul-panel mt-2">Gunung Api, Gempa Bumi, dan Lokasi Anda.</h2>
+          <h2 className="judul-panel mt-2">Gunung Api, Gerakan Tanah, dan Lokasi Anda.</h2>
           <p className="mt-2 max-w-[70ch] text-[16px] leading-[26px] text-tinta-2">
-            Status gunung api, gempa bumi terbaru, dan kajian gerakan tanah dari MAGMA PVMBG. Tekan Cek Lokasi untuk menerbangkan peta ke posisi Anda dan melihat zona resmi di sana.
+            Status gunung api dan kajian gerakan tanah dari MAGMA PVMBG. Tekan Cek Lokasi untuk menerbangkan peta ke posisi Anda dan melihat zona resmi di sana.
           </p>
         </div>
         <Link to="/app/peta" className="btn-semua">Buka Peta Lengkap <ArrowRight className="h-4 w-4" /></Link>
@@ -140,9 +119,8 @@ export function PetaPemantauan({
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lapisan peta">
         <Lapisan aktif={tampilGunung} warna="#1A7A50" label={`Gunung Api (${volcanoes.length})`} onClick={() => setTampilGunung((v) => !v)} />
-        <Lapisan aktif={tampilGempa} warna="#DC2626" label={`Gempa Bumi (${gempaMemuat && !gempa.length ? "…" : gempa.length})`} onClick={() => setTampilGempa((v) => !v)} />
         <Lapisan aktif={tampilTanah} warna="#D97706" label={`Gerakan Tanah${tampilTanah ? ` (${tanahQ.isLoading ? "…" : tanah.length})` : ""}`} onClick={() => setTampilTanah((v) => !v)} />
-        {(Object.keys(FACILITY_META) as FacilityCategory[]).map((k) => (
+        {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((k) => hitungFasilitas[k] > 0).map((k) => (
           <Lapisan key={k} aktif={Boolean(fasilitas[k])} warna={FACILITY_META[k].color} label={`${FACILITY_META[k].label} (${hitungFasilitas[k]})`} onClick={() => setFasilitas((p) => ({ ...p, [k]: !p[k] }))} />
         ))}
       </div>
@@ -153,12 +131,12 @@ export function PetaPemantauan({
             <RiskMap
               volcanoes={volcanoes}
               ground={tanah}
-              quakes={gempa}
+              quakes={[]}
               point={lokasi}
               onPick={(p) => { setLokasi({ ...p, dari: "klik" }); setGps("diam"); }}
               showVolcanoes={tampilGunung}
               showGround={tampilTanah}
-              showQuakes={tampilGempa}
+              showQuakes={false}
               facilities={facilityPoints}
               facilityVisibility={fasilitas}
               photoByCode={photoByCode}
@@ -176,7 +154,7 @@ export function PetaPemantauan({
             ))}
           </div>
           <p className="text-[13px] leading-[20px] text-tinta-2">
-            Pin gunung api diwarnai status resmi. Klik peta untuk memeriksa titik lain. Peta dasar &copy; OpenStreetMap. Gunung api, gempa bumi, dan gerakan tanah dari MAGMA PVMBG. Fasilitas dari OpenStreetMap, mungkin tidak lengkap; titik kumpul belum tentu ditetapkan BPBD.
+            Pin gunung api diwarnai status resmi. Klik peta untuk memeriksa titik lain. Peta dasar &copy; OpenStreetMap. Gunung api dan gerakan tanah dari MAGMA PVMBG. Fasilitas dari OpenStreetMap, mungkin tidak lengkap; titik kumpul belum tentu ditetapkan BPBD.
           </p>
         </div>
 
@@ -218,7 +196,7 @@ export function PetaPemantauan({
                       <div className="kutipan-atribut">Gunung api · peta resmi PVMBG</div>
                       {hasil.volcano && typeof hasil.volcano === "object" && Object.keys(hasil.volcano).length ? (
                         <div className="mt-1 space-y-0.5">{Object.entries(hasil.volcano).slice(0, 6).map(([k, v]) => <div key={k}><span className="text-tinta-2">{k}:</span> {String(v)}</div>)}</div>
-                      ) : <div className="mt-1 text-tinta-2">Titik ini tidak berada di dalam poligon layer kawasan rawan gunung api MAGMA.</div>}
+                      ) : <div className="mt-1 text-tinta-2">Titik ini tidak berada di dalam kawasan rawan gunung api pada peta resmi.</div>}
                     </div>
                     <div className="kutipan-resmi !px-4 !py-3" data-verbatim="true">
                       <div className="kutipan-atribut">Gerakan tanah · peta resmi PVMBG</div>
@@ -264,38 +242,6 @@ export function PetaPemantauan({
             </div>
           </div>
 
-          <div className="kartu p-6">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-[18px] font-extrabold text-tinta">Gempa Bumi Terbaru</h3>
-              <span className="text-[13px] text-tinta-2">{gempa.length} tercatat</span>
-            </div>
-            {gempaGagal && !gempa.length ? (
-              <p className="mt-3 rounded-[16px] bg-beku px-4 py-3 text-[14px] text-tinta" role="alert">Riwayat gempa belum bisa dimuat. Coba muat ulang halaman.</p>
-            ) : gempaMemuat && !gempa.length ? (
-              <p className="mt-3 text-[14px] text-tinta-2" role="status">Memuat riwayat gempa…</p>
-            ) : !gempa.length ? (
-              <p className="mt-3 text-[14px] text-tinta-2">Belum ada data gempa bumi dari MAGMA.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-garis">
-                {gempa.slice(0, 4).map((g) => (
-                  <li key={g.id}>
-                    <button type="button" onClick={() => fokusGempa(g)} className="flex w-full items-start gap-3 py-3 text-left hover:text-hijau-tua">
-                      <span className="grid h-10 min-w-[44px] shrink-0 place-items-center rounded-[12px] bg-[#FDECEA] px-2 text-[14px] font-extrabold text-[#B42318]">M {g.magnitude ?? "?"}</span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-semibold text-tinta">{g.lokasi || g.kota_terdekat || g.judul || "Lokasi tidak tersedia"}</span>
-                        <span className="block text-[12px] text-tinta-2">{formatWib(String(g.local_datetime || g.date || "")) || "Waktu tidak tersedia"}{g.kedalaman != null ? ` · kedalaman ${g.kedalaman}` : ""}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {halamanGempa < 5 ? <button type="button" className="btn-semua" onClick={() => setHalamanGempa((n) => n + 1)} disabled={gempaMemuat}>{gempaMemuat ? "Memuat…" : "Muat Sebelumnya"}</button> : null}
-              <Link to="/app/gempa-tsunami" className="btn-semua">Semua Gempa <ArrowRight className="h-4 w-4" /></Link>
-            </div>
-            {waktuGempa ? <p className="mt-3 text-[12px] leading-[18px] text-tinta-2">Diambil {formatWib(String(waktuGempa))} WIB. Sumber: MAGMA PVMBG.</p> : null}
-          </div>
         </div>
       </div>
     </section>

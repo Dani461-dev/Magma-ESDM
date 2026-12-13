@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { CircleMarker, MapContainer, TileLayer, useMapEvents } from "react-leaflet";
+import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { Crosshair } from "lucide-react";
 import { wmsUrl } from "../lib/api";
@@ -17,7 +17,15 @@ type Props = {
   resultHint: string;
   extra?: (data: any) => React.ReactNode;
   onPoint?: (lat: number, lon: number) => void;
+  /** Titik dari luar (mis. hasil cari desa): peta pindah ke sana dan zonanya diperiksa. */
+  titikLuar?: { lat: number; lon: number; nonce: number } | null;
 };
+
+function TerbangKe({ point }: { point: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => { if (point) map.setView(point, Math.max(map.getZoom(), 13)); }, [point, map]);
+  return null;
+}
 
 function ClickToPick({ onPick }: { onPick: (lat: number, lon: number) => void }) {
   useMapEvents({ click: (e) => onPick(Number(e.latlng.lat.toFixed(5)), Number(e.latlng.lng.toFixed(5))) });
@@ -27,13 +35,20 @@ function ClickToPick({ onPick }: { onPick: (lat: number, lon: number) => void })
 /** Hilangkan field teknis geometri; nilai lain dikutip apa adanya. */
 const TECH = /^(shape_|objectid|fid$|gid$|srs_id$)/i;
 
+/** Nama yang mudah dibaca untuk atribut yang maknanya jelas; nilainya tetap dikutip apa adanya. */
+const NAMA_ATRIBUT: Record<string, string> = {
+  unsur: "Kelas zona", keterangan: "Keterangan", tahun: "Tahun peta", wilayah: "Wilayah",
+  zona_perki: "Kelas zona (peta dasar)", namobj: "Nama", rekom: "Rekomendasi pada peta",
+  thnrek: "Tahun rekomendasi", remark: "Keterangan", thterbit: "Tahun terbit",
+};
+
 /**
  * Cek titik terhadap layer zona resmi PVMBG (desain.md §5.8, Panduan §6.9).
  * Gambar layer (GetMap) tidak dimuat: MAGMA menolaknya, dan menarik tile per
  * geser peta melanggar larangan penarikan massal. Yang dipakai hanya
  * GetLegendGraphic (legenda resmi) dan GetFeatureInfo (atribut di titik).
  */
-export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extra, onPoint }: Props) {
+export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extra, onPoint, titikLuar }: Props) {
   const [lat, setLat] = useState("");
   const [lon, setLon] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -49,6 +64,15 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
     onPoint?.(la, lo);
   };
 
+  useEffect(() => {
+    if (!titikLuar) return;
+    setLat(String(titikLuar.lat)); setLon(String(titikLuar.lon));
+    setNote(null);
+    setPoint([titikLuar.lat, titikLuar.lon]);
+    mut.mutate({ la: titikLuar.lat, lo: titikLuar.lon });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [titikLuar?.nonce]);
+
   const data: any = mut.data?.data ?? null;
   const meta: any = mut.data?.meta ?? null;
   const zona: any[] = data?.zona_resmi ?? [];
@@ -60,6 +84,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
           <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className="h-[420px] w-full">
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
             <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); run(a, b); }} />
+            <TerbangKe point={point} />
             {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#0E3B2E", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}
           </MapContainer>
         </div>
@@ -67,7 +92,6 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
           {layers.map((l) => (
             <figure key={l.id} className="kartu p-4">
               <figcaption className="text-[14px] font-semibold text-tinta">Legenda resmi: {l.label}</figcaption>
-              <div className="mt-1 font-mono text-[12px] text-batu">{l.id}</div>
               <img
                 className="mt-3 max-w-full"
                 alt={`Legenda resmi ${l.label}`}
@@ -78,7 +102,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
           ))}
         </div>
         <p className="text-[13px] leading-[20px] text-batu">
-          Gambar layer zona tidak ditampilkan di peta: layanan MAGMA menolak permintaan gambarnya, dan Lensa tidak menarik tile secara massal. Atribut zona di titik yang dipilih tetap dikutip langsung dari layer resmi.
+          Warna zona tidak bisa digambar di peta ini karena layanan peta MAGMA tidak mengizinkannya. Keterangan zona di titik yang Anda pilih tetap diambil langsung dari peta resmi PVMBG.
         </p>
       </div>
 
@@ -108,18 +132,33 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
               const attrs: any[] = z.attributes ?? [];
               return (
                 <figure key={z.layer} className="kutipan-resmi !px-4 !py-4" data-verbatim="true">
-                  <figcaption className="kutipan-atribut">Atribut peta resmi PVMBG · {label}</figcaption>
+                  <figcaption className="kutipan-atribut">Keterangan peta resmi PVMBG · {label}</figcaption>
                   {z.error ? <div className="mt-2 text-[14px] text-batu">Layer ini tidak dapat diperiksa saat ini. Lihat MAGMA.</div>
-                    : attrs.length === 0 ? <div className="mt-2 text-[14px] text-batu">Titik ini tidak berada di dalam poligon layer ini.</div>
+                    : attrs.length === 0 ? <div className="mt-2 text-[14px] text-batu">Titik ini tidak berada di dalam zona pada peta ini.</div>
                     : attrs.map((a, i) => (
-                      <dl key={i} className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
-                        {Object.entries(a).filter(([k, v]) => !TECH.test(k) && v !== null && v !== "").map(([k, v]) => (
-                          <div key={k} className="contents">
-                            <dt className="font-mono text-[12px] leading-[22px] text-batu">{k}</dt>
-                            <dd className="font-resmi leading-[22px] text-hutan">{String(v)}</dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <div key={i}>
+                        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
+                          {Object.entries(a).filter(([k, v]) => NAMA_ATRIBUT[k.toLowerCase()] && v !== null && v !== "").map(([k, v]) => (
+                            <div key={k} className="contents">
+                              <dt className="text-[13px] leading-[22px] text-batu">{NAMA_ATRIBUT[k.toLowerCase()]}</dt>
+                              <dd className="font-resmi leading-[22px] text-hutan">{String(v)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        {Object.entries(a).some(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "") ? (
+                          <details className="mt-2 text-[13px]">
+                            <summary className="cursor-pointer text-batu">Kode lain di peta (untuk petugas)</summary>
+                            <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                              {Object.entries(a).filter(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "").map(([k, v]) => (
+                                <div key={k} className="contents">
+                                  <dt className="font-mono text-[12px] text-batu">{k}</dt>
+                                  <dd className="font-resmi text-hutan">{String(v)}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </details>
+                        ) : null}
+                      </div>
                     ))}
                   {z.fetched_at ? <div className="mt-2 text-[12px] text-batu">Diambil {formatWib(new Date(Number(z.fetched_at) * 1000).toISOString())} WIB</div> : null}
                 </figure>

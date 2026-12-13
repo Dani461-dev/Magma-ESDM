@@ -1,6 +1,6 @@
 import { Metode } from "./pages/Metode";
 import { CekSop } from "./pages/CekSop";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { AppLayout } from "./components/Layout";
 import { Landing } from "./pages/Landing";
 import { Dashboard } from "./pages/Dashboard";
@@ -27,6 +27,11 @@ import { AdminSnapshot } from "./pages/admin/AdminSnapshot";
 function ToApp({ path }: { path: string }) {
   const { search } = useLocation();
   return <Navigate to={`/app/${path}${search}`} replace />;
+}
+
+function AdminRedirect() {
+  const { sub } = useParams();
+  return <Navigate to={`/app/sistem/${sub ?? ""}`} replace />;
 }
 
 function NotFound() {
@@ -59,10 +64,13 @@ export default function App() {
         <Route path="cap" element={<Cap />} />
         <Route path="cap/:kind/:ref" element={<CapDetail />} />
         <Route path="sumber" element={<Navigate to="/app" replace />} />
-        <Route path="admin" element={<AdminOverview />} />
-        <Route path="admin/kesesuaian" element={<AdminKesesuaian />} />
-        <Route path="admin/kata-terlarang" element={<AdminKataTerlarang />} />
-        <Route path="admin/snapshot" element={<AdminSnapshot />} />
+        {/* Halaman baca-saja untuk transparansi (bukan fungsi admin; tidak ada aksi yang mengubah data). */}
+        <Route path="sistem" element={<AdminOverview />} />
+        <Route path="sistem/kesesuaian" element={<AdminKesesuaian />} />
+        <Route path="sistem/kata-terlarang" element={<AdminKataTerlarang />} />
+        <Route path="sistem/snapshot" element={<AdminSnapshot />} />
+        <Route path="admin" element={<Navigate to="/app/sistem" replace />} />
+        <Route path="admin/:sub" element={<AdminRedirect />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       {/* legacy redirects */}

@@ -99,7 +99,7 @@ export function GroundDetail() {
           </div>
 
           <div className="card stack">
-            <h2 className="h2">Rekomendasi (verbatim)</h2>
+            <h2 className="h2">Rekomendasi PVMBG</h2>
             {detail.rekomendasi && detail.rekomendasi.length > 0 ? (
               <ol className="stack" style={{ gap: 8, paddingLeft: 18 }}>
                 {detail.rekomendasi.map((item, index) => (
@@ -115,7 +115,7 @@ export function GroundDetail() {
 
           {report?.kerentanan ? (
             <div className="card stack">
-              <h2 className="h2">Kerentanan (verbatim)</h2>
+              <h2 className="h2">Kerentanan gerakan tanah</h2>
               <p className="report-text">{htmlToText(report.kerentanan)}</p>
             </div>
           ) : null}

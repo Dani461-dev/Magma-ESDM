@@ -9,7 +9,7 @@ export function AdminSnapshot() {
   const runs = sched?.runs || {};
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin" title="Snapshot & Cache" description="Status snapshot/cache read-only. Snapshot dipakai untuk mode beku (fail-closed) dan dibagikan tanpa kredensial." />
+      <PageHeader eyebrow="Status sistem" title="Salinan Data" description="Lensa menyimpan salinan data terakhir dari MAGMA. Kalau MAGMA tidak bisa dihubungi, Lensa menampilkan salinan ini dengan tanggalnya dan tidak menyebutnya data terkini." />
       {health.isLoading ? <Loading /> : health.isError ? <ErrorBox error={health.error} /> : (
         <div className="grid gap-5 xl:grid-cols-2">
           <Card><CardBody>

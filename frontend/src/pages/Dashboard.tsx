@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowRight, RefreshCw, Search, ChevronRight } from "lucide-react";
-import { api } from "../lib/api";
+import { ArrowRight, RefreshCw } from "lucide-react";
+import { api, fotoProxy } from "../lib/api";
 import { formatWib, formatDate, levelColor, levelName } from "../lib/format";
 import { DataMeta, StaleBanner } from "../components/Compliance";
 import { ErrorBox, Loading, Card, CardBody, SectionTitle, LevelPill, Badge } from "../components/ui";
 import { PetaPemantauan } from "../components/PetaPemantauan";
+import { FotoLanskap } from "../components/FotoGunung";
 import { toFacilityPoints } from "../lib/facilities";
 
 export function Dashboard() {
@@ -16,8 +17,6 @@ export function Dashboard() {
   const health = useQuery({ queryKey: ["health"], queryFn: api.health });
   const varLatest = useQuery({ queryKey: ["var-latest"], queryFn: api.varLatest, staleTime: 300_000 });
   const facilitiesQ = useQuery({ queryKey: ["fasilitas-peta"], queryFn: () => api.fasilitasPeta({ limit: 2500 }), staleTime: 600_000 });
-  const [q, setQ] = useState("");
-  const [levelFilter, setLevelFilter] = useState<number | "all">("all");
 
   const meta: any = status.data?.meta;
   const payload: any = status.data?.data ?? {};
@@ -41,21 +40,11 @@ export function Dashboard() {
     for (const it of latestList) {
       const code = it?.gunung_api?.code || it?.gunung_api?.kode;
       const foto = it?.laporan_terakhir?.visual?.foto || it?.laporanTerakhir?.visual?.foto;
-      if (code && typeof foto === "string" && foto.trim() && !map[code]) map[code] = foto.trim();
+      const prox = typeof foto === "string" ? fotoProxy(foto) : null;
+      if (code && prox && !map[code]) map[code] = prox;
     }
     return map;
   }, [latestList]);
-
-  const monitoringPosts = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return volcanoes.filter((v:any) => {
-      const level = Number(v.level ?? v.level_numerik ?? 0);
-      if (levelFilter !== "all" && level !== levelFilter) return false;
-      if (!term) return true;
-      const hay = `${v.name||v.nama||""} ${v.code||v.kode||""} ${v.province||v.provinsi||""} ${v.kabupaten||""}`.toLowerCase();
-      return hay.includes(term);
-    }).sort((a:any,b:any)=>Number(b.level??b.level_numerik??0)-Number(a.level??a.level_numerik??0) || String(a.name||a.nama||"").localeCompare(String(b.name||b.nama||"")));
-  }, [volcanoes, q, levelFilter]);
 
   const recentReports = latestList.slice(0, 6);
   const h = health.data;
@@ -67,7 +56,7 @@ export function Dashboard() {
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
           <div className="max-w-[760px]">
             <span className="eyebrow">Ringkasan pemantauan</span>
-            <h1 className="judul-seksi mt-3">Gunung Api &amp; Pos Pemantauan Hari Ini.</h1>
+            <h1 className="judul-seksi mt-3">Gunung Api Hari Ini.</h1>
             <p className="mt-3 text-[16px] leading-[26px] text-tinta-2">Status dan rekomendasi ditampilkan apa adanya dari MAGMA PVMBG. Pakai sebagai konteks situasi; untuk peringatan resmi ikuti PVMBG dan BPBD.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -85,7 +74,7 @@ export function Dashboard() {
               <span className="text-[15px] text-tinta-2">gunung api terpantau</span>
             </div>
             <div className="mt-3 text-[13px] leading-[20px] text-tinta-2">
-              Laporan VAR tercatat: <span className="font-semibold text-tinta">{stats.data?.data?.var ?? (stats.isLoading ? "…" : "Belum ada")}</span>
+              Laporan Harian tercatat: <span className="font-semibold text-tinta">{stats.data?.data?.var ?? (stats.isLoading ? "…" : "Belum ada")}</span>
               {lastUpdate ? <><br />Diambil {formatWib(String(lastUpdate))} WIB</> : null}
             </div>
           </div>
@@ -115,11 +104,10 @@ export function Dashboard() {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {needAttention.slice(0, 4).map((v:any) => {
                 const code = v.code || v.kode;
-                const photo = photoByCode[code];
                 return (
                   <Link key={code} to={`/app/gunung/${code}`} className="group overflow-hidden rounded-2xl border border-line bg-[#F7F9F4] hover:border-[#C3CEC0] hover:shadow-sm transition">
-                    <div className="h-36 bg-[#EEF2EA]">
-                      <img src={photo || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={v.name || v.nama || code} className="h-full w-full object-cover bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
+                    <div className="relative h-36 overflow-hidden bg-[#EEF2EA]">
+                      <FotoLanskap kode={code} kredit="bawah" />
                     </div>
                     <div className="p-4">
                       <div className="flex items-start justify-between gap-2">
@@ -143,61 +131,10 @@ export function Dashboard() {
 
       <PetaPemantauan volcanoes={volcanoes} facilityPoints={facilityPoints} photoByCode={photoByCode} />
 
-      <div className="space-y-5">
-        <Card>
-          <CardBody>
-            <SectionTitle title="Pos Pemantauan Gunung Api" sub="Daftar titik pantau berdasarkan gunung terpantau MAGMA (filter & cari)" right={<span className="text-xs text-muted">{monitoringPosts.length} titik</span>} />
-            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Cari gunung / kode / provinsi / kabupaten..." className="w-full rounded-xl border border-line bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#C3CEC0] focus:ring-4 focus:ring-primary-soft" />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(["all",4,3,2,1] as const).map((lvl) => (
-                  <button key={String(lvl)} onClick={()=>setLevelFilter(lvl)} className={`rounded-full px-3 py-1.5 text-xs font-semibold border transition ${levelFilter===lvl ? "bg-primary text-white border-primary" : "bg-white text-muted border-line hover:border-[#C3CEC0]"}`}>
-                    {lvl === "all" ? "Semua" : levelName(lvl)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {status.isLoading ? <Loading /> : (
-              <div className="overflow-auto max-h-[420px]">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-white"><tr className="border-b border-line text-left text-[11px] font-bold tracking-normal text-muted">
-                    <th className="py-3 pr-3">Pos / Gunung</th><th className="py-3 pr-3">Wilayah</th><th className="py-3 pr-3">Level</th><th className="py-3 pr-3">Pembaruan</th><th className="py-3">Aksi</th>
-                  </tr></thead>
-                  <tbody>
-                    {monitoringPosts.slice(0, 60).map((v:any) => {
-                      const code = v.code || v.kode;
-                      const name = v.name || v.nama || code;
-                      return (
-                        <tr key={code} className="border-b border-[#EEF2EA] hover:bg-[#F7F9F4]">
-                          <td className="py-3 pr-3">
-                            <div className="font-semibold text-ink">Pos Pantau {name}</div>
-                            <div className="font-mono text-[11px] text-muted">{code}</div>
-                          </td>
-                          <td className="py-3 pr-3 text-muted">{[v.kabupaten, v.province || v.provinsi].filter(Boolean).join(", ") || "Tidak tersedia"}</td>
-                          <td className="py-3 pr-3"><LevelPill level={Number(v.level ?? v.level_numerik)} text={v.statusText || v.status_teks} /></td>
-                          <td className="py-3 pr-3 text-muted">{formatWib(v.statusDate || v.status_tanggal) || "Belum ada"}</td>
-                          <td className="py-3"><Link className="inline-flex items-center gap-1 font-semibold text-primary hover:underline" to={`/app/gunung/${code}`}>Detail <ChevronRight className="h-3.5 w-3.5" /></Link></td>
-                        </tr>
-                      );
-                    })}
-                    {monitoringPosts.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted">Tidak ada pos pantau yang cocok.</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <p className="mt-3 text-[11px] leading-5 text-muted">Daftar ini diturunkan dari data gunung terpantau MAGMA (kode/nama/wilayah/level/status). Bukan daftar resmi pos PGA/PPGA terpisah kecuali tercantum di sumber.</p>
-          </CardBody>
-        </Card>
-
-        </div>
-
       <div className="grid gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardBody>
-            <SectionTitle title="Laporan VAR Terbaru" sub="Laporan aktivitas gunung api terbaru (MAGMA)" right={<Link className="text-sm font-semibold text-primary hover:underline" to="/app/laporan">Lihat semua</Link>} />
+            <SectionTitle title="Laporan Aktivitas Terbaru" sub="Laporan harian gunung api terbaru dari PVMBG (lewat MAGMA). Foto kecil adalah foto ilustrasi." right={<Link className="text-sm font-semibold text-primary hover:underline" to="/app/laporan">Lihat semua</Link>} />
             {varLatest.isLoading ? <Loading /> : recentReports.length === 0 ? <div className="text-sm text-muted">Belum ada laporan terbaru.</div> : (
               <div className="grid gap-3 md:grid-cols-2">
                 {recentReports.map((it:any, idx:number) => {
@@ -205,16 +142,15 @@ export function Dashboard() {
                   const name = it?.gunung_api?.nama || it?.gunung_api?.name || code || "Gunung";
                   const report = it?.laporan_terakhir || it?.laporanTerakhir || {};
                   const notice = report?.noticenumber || report?.notice_number;
-                  const foto = report?.visual?.foto;
                   return (
                     <div key={`${code}-${notice || idx}`} className="flex gap-3 rounded-xl border border-line bg-[#F7F9F4] p-3">
-                      <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EEF2EA] border border-line">
-                        <img src={foto || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={name} className="h-full w-full object-cover bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
+                      <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EEF2EA] border border-line">
+                        <FotoLanskap kode={code} kredit="tidak" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] font-bold tracking-normal text-muted">{code}</span>
-                          <Badge tone="amber">VAR</Badge>
+                          <Badge tone="amber">Laporan harian</Badge>
                         </div>
                         <div className="mt-1 truncate font-semibold text-ink">{name}</div>
                         <div className="mt-1 text-[11px] text-muted">{formatWib(report?.tanggal || report?.issued_at)}</div>
@@ -231,7 +167,7 @@ export function Dashboard() {
         <div className="space-y-5">
           <Card>
             <CardBody>
-              <SectionTitle title="Sorotan resmi" sub="Dari MAGMA (verbatim)" />
+              <SectionTitle title="Kajian gerakan tanah terbaru" sub="Dari laporan PVMBG di MAGMA" />
               {highlights.isLoading ? <Loading /> : highlights.isError ? <ErrorBox error={highlights.error} /> : (
                 <div className="space-y-3">
                   {highlights.data?.data?.gerakan_tanah ? (
@@ -241,28 +177,20 @@ export function Dashboard() {
                       <div className="mt-1 text-xs text-muted">{formatWib(highlights.data.data.gerakan_tanah.date)} · {highlights.data.data.gerakan_tanah.zone}</div>
                     </a>
                   ) : null}
-                  {highlights.data?.data?.gempa_bumi ? (
-                    <a className="block rounded-xl border border-line bg-[#F7F9F4] p-4 hover:border-[#C3CEC0]" href={highlights.data.data.gempa_bumi.url} target="_blank" rel="noreferrer">
-                      <div className="text-[11px] font-bold tracking-normal text-primary">Gempa bumi</div>
-                      <div className="mt-1 font-semibold text-ink">{highlights.data.data.gempa_bumi.lokasi}</div>
-                      <div className="mt-1 text-xs text-muted">{formatWib(highlights.data.data.gempa_bumi.date)} · {highlights.data.data.gempa_bumi.zone}</div>
-                    </a>
-                  ) : null}
-                  {!highlights.data?.data?.gerakan_tanah && !highlights.data?.data?.gempa_bumi && <div className="text-sm text-muted">Belum ada sorotan.</div>}
+                  {!highlights.data?.data?.gerakan_tanah && <div className="text-sm text-muted">Belum ada sorotan.</div>}
                 </div>
               )}
             </CardBody>
           </Card>
           <Card>
             <CardBody>
-              <SectionTitle title="Status sistem" sub="Gateway backend (read-only)" />
+              <SectionTitle title="Status sistem" sub="Koneksi Lensa ke MAGMA" />
               <div className="space-y-2 text-sm">
                 <Row k="API" v={h?.ok ? "Online" : (health.isLoading ? "Memuat…" : "Tidak terjangkau")} ok={!!h?.ok} />
                 <Row k="Sumber" v={h?.source || "MAGMA PVMBG"} />
                 {(() => { const m = String((status.data?.data as any)?.mode || meta?.mode || ""); return m && m !== "live" ? <Row k="Mode" v={m} /> : null; })()}
-                <Row k="Kredensial server" v={h?.auth?.hasCredentials ? "Ada (server-side)" : "Belum ada"} />
               </div>
-              <p className="mt-3 text-[11px] leading-5 text-muted">API key MAGMA dipakai di server (`backend/.env`), bukan di browser. Peta basemap OSM tidak butuh API key.</p>
+              <p className="mt-3 text-[11px] leading-5 text-muted">Kunci akses MAGMA hanya disimpan di server Lensa, tidak pernah dikirim ke browser Anda. <a className="font-semibold text-hijau-tua underline" href="#/app/sistem">Rincian status sistem</a>.</p>
             </CardBody>
           </Card>
         </div>

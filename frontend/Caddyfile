@@ -1,5 +1,14 @@
-:80 {
-	encode gzip
+# SITE_ADDRESS kosong = HTTP biasa di :80 (lokal). Isi dengan domain (mis. lensa.example.id)
+# agar Caddy otomatis memasang HTTPS; GPS "Pakai lokasi saya" hanya jalan lewat HTTPS.
+{$SITE_ADDRESS::80} {
+	encode gzip zstd
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		# geolocation=(self): halaman Lensa sendiri boleh meminta lokasi (tombol "Pakai lokasi saya").
+		Permissions-Policy "geolocation=(self), microphone=(), camera=()"
+	}
 	root * /srv
 
 	@api path /api/* /feed/*

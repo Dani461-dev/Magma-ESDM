@@ -15,7 +15,7 @@ const NAV: NavItem[] = [
   { to: "/app/kajian", label: "Gerakan Tanah" },
   { to: "/app/lembar-desa", label: "Lembar Cetak" },
   { to: "/app/peta", label: "Peta & Cek Titik", menuSaja: true },
-  { to: "/app/laporan", label: "Laporan VAR", menuSaja: true },
+  { to: "/app/laporan", label: "Laporan Harian", menuSaja: true },
   { to: "/app/feed", label: "Untuk Pengembang", menuSaja: true },
   { to: "/app/metode", label: "Cara Kerja", menuSaja: true },
 ];
@@ -109,7 +109,7 @@ function CariDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
                 <ul aria-label="Desa">
                   {desaRows.slice(0, 6).map((r) => (
                     <li key={r.kode}>
-                      <button type="button" onClick={() => pergi(`/app/lembar-desa?${new URLSearchParams({ lat: String(r.lat), lon: String(r.lon), nama: r.nama, kabupaten: r.kabupaten || "" })}`)} className="flex min-h-[44px] w-full items-center justify-between rounded-[12px] px-3 text-left hover:bg-pasir">
+                      <button type="button" onClick={() => pergi(`/app/lembar-desa?${new URLSearchParams(r.lat != null && r.lon != null ? { lat: String(r.lat), lon: String(r.lon), nama: r.nama, kabupaten: r.kabupaten || "" } : { nama: r.nama, kabupaten: r.kabupaten || "" })}`)} className="flex min-h-[44px] w-full items-center justify-between rounded-[12px] px-3 text-left hover:bg-pasir">
                         <span><b>{r.nama}</b> <span className="text-tinta-2">· Kec. {r.kecamatan}, {r.kabupaten}</span></span>
                         <ArrowRight className="h-4 w-4 text-hijau" />
                       </button>
@@ -166,11 +166,11 @@ export function SiteHeader({ nav = NAV }: { nav?: NavItem[]; dark?: boolean }) {
 
 /** Banner data beku (desain.md v2 §5.11): pill lebar di bawah menu bar. */
 export function FrozenBanner() {
-  const { mode, fetchedAt, snapshotLabel } = useDataMode();
+  const { mode, fetchedAt } = useDataMode();
   if (!mode) return null;
   const tanggal = fetchedAt ? fetchedAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) : "";
   const text = mode === "beku"
-    ? (snapshotLabel || `Data per ${tanggal}, ${clock(fetchedAt)} WIB. Akses API kompetisi telah berakhir. Cek MAGMA untuk informasi terkini.`)
+    ? `Data per ${tanggal}, ${clock(fetchedAt)} WIB. Akses API kompetisi telah berakhir. Cek MAGMA untuk informasi terkini.`
     : "Kami belum bisa memastikan status terbaru. Status disembunyikan supaya tidak ada informasi lama yang tampak baru. Lihat MAGMA.";
   return (
     <div className="mx-auto mt-4 max-w-[1240px] px-4 print:hidden md:px-8 xl:px-0" role="status">
@@ -213,7 +213,7 @@ export function SiteFooter() {
             <Link className="hover:text-hijau-tua" to="/app/gunung">Gunung Api</Link>
             <Link className="hover:text-hijau-tua" to="/app/kajian">Gerakan Tanah</Link>
             <Link className="hover:text-hijau-tua" to="/app/peta">Peta &amp; Cek Titik</Link>
-            <Link className="hover:text-hijau-tua" to="/app/laporan">Laporan VAR</Link>
+            <Link className="hover:text-hijau-tua" to="/app/laporan">Laporan Harian</Link>
             <Link className="hover:text-hijau-tua" to="/app/metode">Cara Kerja</Link>
             <Link className="hover:text-hijau-tua" to="/app/feed">API</Link>
           </nav>

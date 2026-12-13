@@ -2,13 +2,16 @@ import { QrKode } from "../components/QrKode";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Printer, MapPinned, Crosshair, FileText, History, AlertTriangle, Phone, ExternalLink } from "lucide-react";
+import { Printer, MapPinned, Crosshair, FileText, History, AlertTriangle, Phone, ExternalLink, Download, Search } from "lucide-react";
 import { api } from "../lib/api";
-import { formatWib } from "../lib/format";
+import { formatDate, formatWib } from "../lib/format";
 import { DataMeta } from "../components/Compliance";
 import { PageHeader, Card, CardBody, Badge, Empty, Loading, ErrorBox } from "../components/ui";
 
 type Tab = "titik" | "perubahan";
+
+/** Alamat halaman ini sendiri, untuk QR: selalu benar di domain mana pun aplikasi dibuka. */
+const alamatApp = typeof window !== "undefined" ? window.location.origin + window.location.pathname : "";
 
 type PointInput = {
   lat: number;
@@ -25,7 +28,7 @@ export function LembarDesa() {
 
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>(params.get("tab") === "perubahan" ? "perubahan" : "titik");
-  const [code, setCode] = useState(params.get("code") || "SMR");
+  const [code, setCode] = useState(params.get("code") || "");
   const [nama, setNama] = useState(params.get("nama") || "");
   const [kabupaten, setKabupaten] = useState(params.get("kabupaten") || "");
   const [lat, setLat] = useState(params.get("lat") || "");
@@ -38,7 +41,11 @@ export function LembarDesa() {
     return { lat: pLat, lon: pLon, nama: params.get("nama") || "Titik dipilih", kabupaten: params.get("kabupaten") || "", radiusKajian: 10, radiusFasilitas: 5 };
   });
   const [inputNote, setInputNote] = useState<string | null>(null);
-  const [kabTouched, setKabTouched] = useState(false);
+  const [cari, setCari] = useState("");
+  const [cariQ, setCariQ] = useState("");
+  const hasilDesa = useQuery({ queryKey: ["desa", cariQ], queryFn: () => api.desa(cariQ), enabled: cariQ.length >= 3, retry: false });
+  const barisDesa: any[] = (hasilDesa.data?.data as any)?.hasil ?? [];
+  const [kabTouched, setKabTouched] = useState(Boolean(params.get("kabupaten")));
 
   const selected = useMemo(() => volcanoes.find((v) => v.code === code), [volcanoes, code]);
   const nLat = Number(lat);
@@ -98,6 +105,20 @@ export function LembarDesa() {
     );
   };
 
+  const pilihDesa = (r: any) => {
+    setNama(`Desa ${r.nama}`);
+    setKabupaten(r.kabupaten || "");
+    setKabTouched(true);
+    setCariQ("");
+    if (r.lat != null && r.lon != null) {
+      setLat(String(r.lat)); setLon(String(r.lon));
+      setInputNote(null);
+    } else {
+      setLat(""); setLon(""); setPoint(null);
+      setInputNote(`Titik acuan Desa ${r.nama} belum ada di data Lensa (Lensa tidak menebak letak desa). Tekan "Pakai lokasi saya" saat berada di desa, atau isi koordinat di pengaturan lanjutan.`);
+    }
+  };
+
   const build = () => {
     const next = makePoint();
     if (next) setPoint(next);
@@ -117,6 +138,24 @@ export function LembarDesa() {
     retry: 0,
   });
 
+  const [csvSibuk, setCsvSibuk] = useState(false);
+  const [csvGalat, setCsvGalat] = useState<string | null>(null);
+  const unduhCsv = async () => {
+    if (!point) return;
+    setCsvSibuk(true); setCsvGalat(null);
+    try {
+      const blob = await api.fasilitasCsv(point.lat, point.lon, point.radiusFasilitas);
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: `daftar-fasilitas-${(point.nama || "titik").replace(/[^\w-]+/g, "-").toLowerCase()}.csv` });
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setCsvGalat(e instanceof Error ? e.message : "Daftar fasilitas gagal diunduh.");
+    } finally {
+      setCsvSibuk(false);
+    }
+  };
+
   const d: any = (lembar.data as any)?.data;
   const zona = d?.zona_resmi || {};
   const lapisan: any[] = zona.lapisan || [];
@@ -134,12 +173,11 @@ export function LembarDesa() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Lembar Desa"
-        title="Lembar Siap Cetak"
-        description="Lembar berbasis titik (adaptasi data-science): zona resmi, gunung terdekat, kajian, fasilitas, dan kontak BPBD. Kutipan PVMBG ditampilkan verbatim. Lembar disusun otomatis setelah lokasi valid; tombol Susun lembar tetap tersedia."
+        eyebrow="Cek desa saya"
+        title="Lembar Desa"
+        description="Satu halaman tentang desa Anda, siap dicetak atau dibacakan: zona resmi PVMBG di titik desa, rekomendasi gunung api terdekat, kajian gerakan tanah di sekitarnya, fasilitas penting, dan kontak BPBD. Kutipan PVMBG tampil apa adanya."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <button className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" onClick={useMyLocation}><Crosshair className="h-4 w-4 text-primary" />Lokasi saya</button>
             <button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark" onClick={() => window.print()}><Printer className="h-4 w-4" />Cetak / PDF</button>
           </div>
         }
@@ -160,11 +198,43 @@ export function LembarDesa() {
         <>
           <Card className="print:hidden">
             <CardBody className="space-y-4">
+              <div>
+                <h2 className="text-[20px] font-bold text-tinta">Desa mana yang ingin Anda cek?</h2>
+                <p className="mt-1 text-[15px] text-tinta-2">Ketik nama desa (boleh ditambah nama kabupaten), atau pakai lokasi Anda sekarang.</p>
+              </div>
+              <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setCariQ(cari.trim()); }}>
+                <label htmlFor="cari-desa" className="sr-only">Nama desa</label>
+                <input id="cari-desa" type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Contoh: Kota Kulon Garut" className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2.5 text-[16px]" />
+                <button type="submit" className="btn-utama"><Search className="h-4 w-4" />Cari desa</button>
+                <button type="button" className="btn-kedua" onClick={useMyLocation}><Crosshair className="h-4 w-4 text-hijau" />Pakai lokasi saya</button>
+              </form>
+              {cariQ.length >= 3 ? (
+                hasilDesa.isLoading ? <Loading label="Mencari desa…" />
+                : hasilDesa.isError ? <div className="text-[14px] text-tinta-2">Pencarian desa belum bisa dipakai saat ini. Pakai lokasi Anda, atau isi titik di pengaturan lanjutan.</div>
+                : barisDesa.length === 0 ? <div className="text-[14px] text-tinta-2">Desa "{cariQ}" belum ditemukan. Periksa ejaannya atau tambahkan nama kecamatan.</div>
+                : (
+                  <ul className="divide-y divide-garis rounded-xl border border-line bg-white">
+                    {barisDesa.slice(0, 8).map((r: any) => (
+                      <li key={r.kode}>
+                        <button type="button" onClick={() => pilihDesa(r)} className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-pasir">
+                          <span><span className="font-semibold text-tinta">{r.nama}</span> <span className="text-[14px] text-tinta-2">Kec. {r.kecamatan}, {r.kabupaten}</span></span>
+                          <span className="shrink-0 text-[12px] text-batu">{r.lat != null ? "Pilih" : "Titik belum tersedia"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : cariQ ? <div className="text-[14px] text-tinta-2">Ketik minimal 3 huruf.</div> : null}
+              {inputNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{inputNote}</div> : null}
+              <details className="rounded-xl border border-line bg-[#F7F9F4]">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Pengaturan lanjutan (koordinat, jarak pencarian)</summary>
+                <div className="space-y-4 border-t border-line p-4">
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <label className="block">
-                  <div className="mb-1 text-xs font-semibold text-muted">Gunung (isi cepat)</div>
+                  <div className="mb-1 text-xs font-semibold text-muted">Isi titik dari puncak gunung api</div>
                   <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={code} onChange={(e) => applyVolcano(e.target.value)}>
-                    {volcanoes.map((v) => <option key={v.code} value={v.code}>{v.name || v.nama} ({v.code})</option>)}
+                    <option value="">Tidak dipakai</option>
+                    {volcanoes.map((v) => <option key={v.code} value={v.code}>{v.name || v.nama}</option>)}
                     {volcanoes.length === 0 ? <option value={code}>{code}</option> : null}
                   </select>
                 </label>
@@ -200,14 +270,15 @@ export function LembarDesa() {
                   <button onClick={build} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark"><FileText className="h-4 w-4" />Susun lembar</button>
                 </div>
               </div>
-              {selected ? <div className="text-xs text-muted">Status gunung terpilih (verbatim): <span className="font-semibold text-ink">{selected.statusText || selected.status || "Tidak tersedia"}</span></div> : null}
+              {selected ? <div className="text-xs text-muted">Status gunung terpilih: <span className="font-semibold text-ink">{selected.statusText || selected.status || "Tidak tersedia"}</span></div> : null}
               <div className="text-[11px] text-muted">Kabupaten terisi otomatis dari koordinat bila belum diubah manual. Lembar diperbarui otomatis sekitar 1 detik setelah input berubah.</div>
-              {inputNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{inputNote}</div> : null}
+                </div>
+              </details>
             </CardBody>
           </Card>
 
           {!point ? (
-            <Empty>Isi lokasi (atau pilih gunung) lalu tekan “Susun lembar”. Lembar mengikuti panduan Lembar Desa v3.5.</Empty>
+            <Empty>Cari nama desa Anda atau tekan “Pakai lokasi saya”. Lembar akan tersusun otomatis.</Empty>
           ) : lembar.isLoading ? <Loading label="Menyusun lembar…" /> : lembar.isError ? <ErrorBox error={lembar.error} /> : d ? (
             <div className="space-y-4">
               {lembar.data?.meta ? <DataMeta meta={lembar.data.meta as any} /> : null}
@@ -223,7 +294,7 @@ export function LembarDesa() {
                     <div className="font-semibold text-ink">Sumber: MAGMA PVMBG</div>
                     <div className="mt-1 text-muted">Dicetak: {formatWib(d.tanggal_cetak)}</div>
                     <div className="mt-1 font-mono text-[10px] text-muted">{Number(d.lat).toFixed(5)}, {Number(d.lon).toFixed(5)}</div>
-                    {d.tautan_versi_terkini ? <div className="mt-3"><QrKode url={d.tautan_versi_terkini} /></div> : null}
+                    <div className="mt-3"><QrKode url={`${alamatApp}#/app/lembar-desa?${new URLSearchParams({ lat: String(d.lat), lon: String(d.lon), nama: d.nama || "", kabupaten: kabupaten || "" })}`} /></div>
                   </div>
                 </div>
 
@@ -235,8 +306,8 @@ export function LembarDesa() {
                     <div className="mt-2 text-[11px] text-muted">Radius kajian {d.radius_kajian_km} km · fasilitas {fas.radius_km ?? "-"} km</div>
                   </div>
                   <div className="rounded-xl border border-line bg-[#F7F9F4] p-4 md:col-span-2">
-                    <div className="text-[10px] font-bold tracking-normal text-muted">Zona resmi (PVMBG, apa adanya)</div>
-                    {lapisan.length === 0 ? <div className="mt-2 text-sm text-muted">Tidak ada atribut zona.</div> : (
+                    <div className="text-[10px] font-bold tracking-normal text-muted">Zona resmi PVMBG di titik ini</div>
+                    {lapisan.length === 0 ? <div className="mt-2 text-sm text-muted">Titik ini tidak masuk zona mana pun di peta resmi.</div> : (
                       <div className="mt-2 space-y-3">
                         {lapisan.map((l: any) => (
                           <div key={l.lapisan}>
@@ -261,7 +332,7 @@ export function LembarDesa() {
                 </div>
 
                 <div className="mt-5">
-                  <div className="text-[10px] font-bold tracking-normal text-muted">Gunung api terdekat & rekomendasi (verbatim)</div>
+                  <div className="text-[10px] font-bold tracking-normal text-muted">Gunung api terdekat dan rekomendasi PVMBG-nya</div>
                   {daftarGunung.length === 0 ? <div className="mt-2 text-sm text-muted">Tidak ada gunung api terpantau dalam radius {gunung.radius_km ?? 50} km.</div> : (
                     <div className="mt-2 space-y-3">
                       {daftarGunung.map((g: any) => (
@@ -274,7 +345,7 @@ export function LembarDesa() {
                             <Badge tone="neutral">Rekomendasi resmi</Badge>
                           </div>
                           <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#0E3B2E]">{g.rekomendasi || "Rekomendasi tidak tersedia. Rujuk magma.esdm.go.id."}</div>
-                          <div className="mt-2 text-[10px] text-muted">Noticenumber: {g.noticenumber || "-"} · Teks ditampilkan apa adanya (tidak diubah).</div>
+                          <div className="mt-2 text-[10px] text-muted">Nomor laporan: {g.noticenumber || "-"} · Dikutip langsung, tidak diubah Lensa.</div>
                         </div>
                       ))}
                     </div>
@@ -289,7 +360,7 @@ export function LembarDesa() {
                         {hasilKajian.slice(0, 6).map((k: any) => (
                           <div key={k.id} className="rounded-lg border border-line bg-white p-3">
                             <div className="text-sm font-semibold text-ink">{k.judul}</div>
-                            <div className="mt-1 text-[11px] text-muted">{k.tanggal || "-"} · {Number(k.jarak_km).toFixed(1)} km · {[k.kecamatan, k.kabupaten_kota].filter(Boolean).join(", ")}</div>
+                            <div className="mt-1 text-[11px] text-muted">{k.tanggal ? formatDate(k.tanggal) : "-"} · {k.jarak_km != null ? `${Number(k.jarak_km).toFixed(1)} km dari titik` : "di kabupaten yang sama"} · {[k.kecamatan, k.kabupaten_kota].filter(Boolean).join(", ")}</div>
                             {k.rekomendasi_tampil ? <div className="mt-1 text-[11px] text-muted">{k.rekomendasi_catatan}</div> : null}
                           </div>
                         ))}
@@ -304,14 +375,23 @@ export function LembarDesa() {
                         {perJenis.map((j: any) => (
                           <div key={j.jenis} className="rounded-lg border border-line bg-white p-3">
                             <div className="text-xs font-bold capitalize text-ink">{j.nama_jenis} <span className="font-normal text-muted">({j.total_dalam_radius} dalam radius)</span></div>
-                            <div className="mt-1 flex flex-wrap gap-1.5">
-                              {j.hasil.map((h: any) => <span key={h.id} className="rounded-full bg-surface-dim px-2 py-0.5 text-[11px] text-ink">{h.nama || "Tanpa nama"} · {Number(h.jarak_km).toFixed(1)} km</span>)}
-                            </div>
+                            <ul className="mt-1 space-y-1">
+                              {j.hasil.map((h: any) => (
+                                <li key={h.id} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[12px] text-ink">
+                                  <span>{h.nama || "Tanpa nama"} <span className="text-muted">· {Number(h.jarak_km).toFixed(1)} km</span></span>
+                                  <span className="text-[11px] text-muted">Zona gerakan tanah: <b className="font-semibold text-ink">{h.zona?.kelas || "belum diperiksa"}</b></span>
+                                </li>
+                              ))}
+                            </ul>
+                            {j.jenis === "titik_kumpul" ? <div className="mt-1 text-[11px] text-muted">Titik kumpul tercatat di OpenStreetMap, belum tentu ditetapkan BPBD. Ikuti arahan BPBD dan petugas setempat.</div> : null}
                           </div>
                         ))}
                       </div>
                     )}
-                    <div className="mt-2 text-[10px] leading-4 text-muted">{fas.label} {fas.lisensi}</div>
+                    <div className="mt-2 text-[10px] leading-4 text-muted">{fas.label} {fas.lisensi} Kelas zona dikutip dari peta zona kerentanan gerakan tanah PVMBG di lokasi tiap fasilitas.</div>
+                    <button type="button" onClick={unduhCsv} disabled={csvSibuk} className="btn-semua mt-3 print:hidden"><Download className="h-4 w-4" />{csvSibuk ? "Menyiapkan…" : "Unduh Daftar Fasilitas (CSV)"}</button>
+                    <p className="mt-1 text-[10px] leading-4 text-muted print:hidden">Untuk BPBD: semua fasilitas dalam radius {fas.radius_km ?? radiusFasilitas} km. BPBD yang memutuskan dan menghubungi fasilitas lewat jalur resminya.</p>
+                    {csvGalat ? <p className="mt-1 text-[11px] text-hutan print:hidden">{csvGalat}</p> : null}
                   </div>
                 </div>
 
@@ -327,7 +407,7 @@ export function LembarDesa() {
                     ) : <div className="mt-2 text-sm text-muted">Kontak BPBD belum diisi untuk kabupaten ini. Hubungi jalur resmi setempat.</div>}
                   </div>
                   <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
-                    <div className="text-[10px] font-bold tracking-normal text-muted">Tindakan terbanyak (turunan)</div>
+                    <div className="text-[10px] font-bold tracking-normal text-muted">Jenis tindakan yang paling sering diminta PVMBG (dihitung Lensa)</div>
                     {kategori.length === 0 ? <div className="mt-2 text-sm text-muted">Belum tersedia.</div> : (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {kategori.slice(0, 6).map((k: any) => <span key={k.kategori} className="rounded-full bg-surface-dim px-2.5 py-1 text-[11px] text-ink">{k.kategori} · {k.jumlah}/{k.dari}</span>)}
@@ -354,7 +434,8 @@ export function LembarDesa() {
                 <label className="block">
                   <div className="mb-1 text-xs font-semibold text-muted">Gunung api</div>
                   <select className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm" value={code} onChange={(e) => setCode(e.target.value)}>
-                    {volcanoes.map((v) => <option key={v.code} value={v.code}>{v.name || v.nama} ({v.code})</option>)}
+                    <option value="">Pilih gunung api…</option>
+                    {volcanoes.map((v) => <option key={v.code} value={v.code}>{v.name || v.nama}</option>)}
                     {volcanoes.length === 0 ? <option value={code}>{code}</option> : null}
                   </select>
                 </label>
@@ -362,7 +443,7 @@ export function LembarDesa() {
                   <button onClick={() => perubahan.refetch()} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]"><History className="h-4 w-4 text-primary" />Muat ulang</button>
                 </div>
               </div>
-              <div className="text-xs text-muted">Membandingkan versi rekomendasi terbaru dengan versi sebelumnya (turunan Lensa).</div>
+              <div className="text-xs text-muted">Membandingkan teks rekomendasi yang berlaku sekarang dengan teks sebelum pergantian terakhir.</div>
             </CardBody>
           </Card>
 
@@ -381,45 +462,32 @@ export function LembarDesa() {
                     <div>
                       <div className="text-[11px] font-bold tracking-normal text-primary">Lensa MAGMA</div>
                       <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">Lembar perubahan rekomendasi</h2>
-                      <p className="mt-1 text-sm text-muted">{p.nama_gunung || code} · {p.jumlah_versi} versi tercatat</p>
+                      <p className="mt-1 text-sm text-muted">{p.nama_gunung || code} · {p.jumlah_versi} teks rekomendasi berbeda tercatat{p.riwayat_dari ? ` sejak ${formatDate(p.riwayat_dari)}` : ""}</p>
                     </div>
                     <div className="rounded-xl border border-[#D5DDD3] bg-[#F2F5EE] px-4 py-3 text-right text-xs">
                       <div className="font-semibold text-ink">Sumber: MAGMA PVMBG</div>
                       <div className="mt-1 text-muted">Dicetak: {formatWib(p.tanggal_cetak)}</div>
-                      {p.tautan_versi_terkini ? <div className="mt-3"><QrKode url={p.tautan_versi_terkini} /></div> : null}
+                      <div className="mt-3"><QrKode url={`${alamatApp}#/app/jejak?code=${encodeURIComponent(p.code || code)}`} /></div>
                     </div>
                   </div>
 
                   <div className="mt-5 space-y-3">
                     <div className="rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] p-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="red">Terbaru</Badge>
-                        <span className="font-mono text-xs text-muted">{baru.noticenumber || "-"}</span>
-                        <span className="text-xs text-muted">{baru.tanggal || "-"}</span>
+                        <Badge tone="green">Berlaku sekarang</Badge>
+                        <span className="text-xs text-muted">sejak {baru.tanggal ? formatDate(baru.tanggal) : "-"}</span>
                       </div>
                       <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#0E3B2E]">{baru.teks_verbatim || "Rekomendasi tidak tersedia."}</div>
                     </div>
 
-                    {lama ? (
-                      <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge tone="neutral">Sebelumnya</Badge>
-                          <span className="font-mono text-xs text-muted">{lama.noticenumber || "-"}</span>
-                          <span className="text-xs text-muted">{lama.tanggal || "-"}</span>
-                        </div>
-                        <div className="mt-3 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-[13px] leading-6 text-[#1F3D33]">{lama.teks_verbatim || "Rekomendasi tidak tersedia."}</div>
-                      </div>
-                    ) : null}
-
                     <div className="rounded-xl border border-line bg-[#F7F9F4] p-4">
-                      <div className="text-[10px] font-bold tracking-normal text-muted">Perubahan teks (turunan)</div>
+                      <div className="text-[12px] font-bold tracking-normal text-muted">{lama ? `Yang berubah dari teks sebelumnya (dipakai sejak ${lama.tanggal ? formatDate(lama.tanggal) : "-"}), ditandai Lensa` : "Yang berubah (ditandai Lensa)"}</div>
                       {diff.changed ? (
                         <div className="mt-2 space-y-2">
-                          {(diff.addedSentences || []).map((s: string, i: number) => <div key={`a-${i}`} className="rounded-lg border border-[#B7D0E6] bg-beda-tambah px-3 py-2 text-sm font-bold text-hutan resmi-teks"><span className="mr-2 font-mono font-bold">+</span>{s}</div>)}
-                          {(diff.removedSentences || []).map((s: string, i: number) => <div key={`r-${i}`} className="rounded-lg border border-[#EBC79A] bg-beda-hapus px-3 py-2 text-sm text-hutan line-through resmi-teks"><span className="mr-2 font-mono font-bold">-</span>{s}</div>)}
+                          {(diff.addedSentences || []).map((s: string, i: number) => <div key={`a-${i}`} className="rounded-lg border border-[#B7D0E6] bg-beda-tambah px-3 py-2 text-sm font-bold text-hutan resmi-teks"><span className="mr-2 text-[12px] font-bold">Kalimat baru</span>{s}</div>)}
+                          {(diff.removedSentences || []).map((s: string, i: number) => <div key={`r-${i}`} className="rounded-lg border border-[#EBC79A] bg-beda-hapus px-3 py-2 text-sm text-hutan resmi-teks"><span className="mr-2 text-[12px] font-bold">Dihapus</span><span className="line-through">{s}</span></div>)}
                         </div>
                       ) : <div className="mt-2 text-sm text-muted">Tidak ada perubahan teks dibanding versi sebelumnya.</div>}
-                      <div className="mt-2 text-[10px] text-muted">Kemiripan: {Math.round((diff.similarity ?? 1) * 100)}%</div>
                     </div>
                   </div>
 
