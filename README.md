@@ -1,375 +1,212 @@
 # Lensa MAGMA
 
-Repositori ini berisi dua bagian yang dikerjakan bersama:
+**Rekomendasi resmi PVMBG, lebih mudah dipakai.**
 
-- **[Bagian 1 — Aplikasi (backend, frontend, deploy)](#bagian-1--aplikasi-backend-frontend-deploy)**: folder `backend/`, `frontend/`, `docker-compose.yml`.
-- **[Bagian 2 — Data science (Lensa)](#bagian-2--data-science-lensa)**: folder `lensa/`, `gunungapi/`, `gerakantanah/`, `data/`, `tests/`.
+Lensa MAGMA mengambil status, laporan, rekomendasi, dan kajian dari MAGMA Indonesia (PVMBG), lalu membantu warga, perangkat desa, BPBD, dan pengelola jalur pendakian menjawab tiga pertanyaan yang sulit dijawab dari teks panjang:
 
-Docker Compose menjalankan `backend`, `web` (frontend), dan `lensa` (API modul data science, port 8000).
+1. **Apa yang berubah** dari rekomendasi sebuah gunung api, dan sejak kapan?
+2. **Apa yang berlaku di sekitar desa saya**: zona resmi, kajian gerakan tanah, rekomendasi gunung terdekat?
+3. **Bagaimana membawanya ke warga**: satu lembar yang bisa dicetak, ditempel, dibacakan, atau dibagikan.
 
----
+Teks resmi PVMBG selalu dikutip apa adanya. Lensa tidak membuat status, tidak memprediksi, dan tidak menyatakan sebuah tempat aman atau tidak aman.
 
-# Bagian 1 — Aplikasi (backend, frontend, deploy)
+> Lensa MAGMA **bukan kanal peringatan resmi PVMBG**. Untuk informasi terkini dan keputusan darurat, rujuk [magma.esdm.go.id](https://magma.esdm.go.id).
 
-**Rekomendasi sebagai data.** Lensa MAGMA mengubah rekomendasi resmi PVMBG dari teks
-panjang menjadi data terstruktur yang **dilacak perubahannya**, **dicari berdasarkan
-lokasi**, dan **dibaca sistem lain** — tanpa mengubah isi resminya.
-
-> Aplikasi ini **bukan** kanal peringatan resmi PVMBG. Selalu rujuk
-> [magma.esdm.go.id](https://magma.esdm.go.id).
-
-## Masalah → fitur
-
-| Bukti | Fitur Lensa |
+| | |
 |---|---|
-| Marapi 2023: larangan 3 km tidak masuk SOP pendakian | Jejak Rekomendasi + Lembar Perubahan + feed |
-| Raung 2015: rekomendasi 3 km vs rencana daerah 20 km | Jejak Rekomendasi (angka resmi terkini + riwayat) |
-| Garut/Cianjur/Bandung Barat: pemda kehilangan jejak kajian | Peta Kajian Sekitar + kasus mirip + Lembar Desa |
-
-## Rantai dampak ke ketangguhan masyarakat
-
-```
-Rekomendasi & zona resmi PVMBG (teks panjang, tersebar, mudah terlupa)
-        ▼
-Lensa: jejak perubahan · zona resmi di satu titik · kajian sekitar · kasus mirip
-        ├─► BPBD/pemda ──────────► keputusan relokasi ke lahan yang sudah dikaji
-        ├─► pengelola wisata ────► SOP memuat larangan PVMBG terbaru
-        └─► perangkat desa/Destana ► Lembar Desa dibacakan & ditempel
-        ▼
-Warga calon relokasi, pendaki & wisatawan, warga bantaran sungai terlindungi
-```
-
-## Suara pengguna
-
-<!-- Isi dari docs/UJI_PENGGUNA.md. Hanya hasil uji sungguhan; jangan diisi dari perkiraan. -->
-
-Per 13 Desember 2026 belum ada uji dengan pengguna sasaran (BPBD, perangkat desa, pengelola pendakian). Naskah uji 10 menit, pesan ajakan, dan lembar hasilnya ada di [`docs/UJI_PENGGUNA.md`](docs/UJI_PENGGUNA.md).
-
-## Jalur adopsi
-
-Lensa tidak menggantikan kanal PVMBG. Lensa memakai data yang sama dan dapat diambil alih atau dihubungkan ke sistem yang sudah ada.
-
-| Waktu | Langkah | Siapa |
-|---|---|---|
-| 30 hari | Uji coba dengan satu BPBD kabupaten (misalnya Garut, yang punya 18 kajian gerakan tanah): Lembar Desa dicetak untuk desa yang sedang dikaji relokasinya, masukan dicatat | Tim + BPBD |
-| 60 hari | Pengelola pendakian berlangganan feed Atom "perubahan rekomendasi" atau memakai Cek SOP sebelum memperbarui SOP jalur | Tim + pengelola jalur |
-| 90 hari | Usulan ke PVMBG: menyimpan riwayat versi rekomendasi dan field terstruktur (jarak, sektor, sungai, sasaran) langsung di API MAGMA ([`docs/SCHEMA_PROPOSAL.md`](docs/SCHEMA_PROPOSAL.md)), supaya aplikasi lain bisa memakainya | Tim + PVMBG |
-
-## Teknologi
-
-- **Backend (Peran A)**: Python, FastAPI, httpx, SQLite, Docker, Caddy.
-- **Frontend**: Vite + React + TypeScript + TanStack Query + Leaflet (+ Capacitor Android/iOS).
-- **Data science (Peran B)**: analisis rekomendasi & kajian (versi, diff, ekstraksi,
-  haversine, kasus mirip, kategori).
-
-## Peran A — Backend & Infrastruktur (bagian ini)
-
-- **Gerbang API MAGMA**: token tunggal (1 login/jam), throttle 40/menit, kuota 5000/hari,
-  `Retry-After`, allowlist endpoint, cache SQLite (`raw_json`, `source_endpoint`,
-  `fetched_at`).
-- **Status resmi**: `/api/status`, gagal-tertutup 15 menit, **mode snapshot beku** otomatis.
-- **Rekomendasi sebagai data**: `/api/rekomendasi/{kode}`, `terkini.json`, Atom feed,
-  Lembar Perubahan.
-- **Zona resmi & cek titik**: `POST /api/cek-titik`, `POST /api/zona-resmi` (GetFeatureInfo
-  `ga_rek`, `KRB_GA_2023_KSP`, `zkgt_indonesia`, `prakiraan_{tahun}_{bulan}`) — atribut
-  dikutip apa adanya.
-- **Kajian**: `/api/kajian-sekitar` (haversine + flag relokasi), `/api/kasus-mirip/{id}`.
-- **Desa/fasilitas/lembar**: `/api/desa`, `/api/fasilitas` + CSV, `POST /api/lembar-desa/titik`.
-- **Proxy WMS** `/api/peta/wms` (cache 24 jam, tanpa tarikan massal).
-- **Kesesuaian**: `/api/kesesuaian` ("N/N cocok").
-
-Detail endpoint: [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md) · Operasional:
-[`docs/RUNBOOK.md`](docs/RUNBOOK.md) · Keamanan: [`docs/SECURITY.md`](docs/SECURITY.md) ·
-Data & lisensi: [`docs/DATA.md`](docs/DATA.md). Komponen perangkat lunak (nama, versi, sumber, lisensi): [`docs/KOMPONEN.md`](docs/KOMPONEN.md). Hasil pemindaian kerentanan dependensi: [`docs/AUDIT_DEPENDENSI.md`](docs/AUDIT_DEPENDENSI.md). Penggunaan asisten AI: [`AI_USAGE.md`](AI_USAGE.md).
-
-## Instalasi (dev)
-
-```bash
-# Backend
-cd backend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env          # isi MAGMA_APP_ID / MAGMA_SECRET_KEY
-.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8787 --loop asyncio
-
-# Frontend
-cd ../frontend
-npm install
-cp .env.example .env          # VITE_API_BASE_URL=http://localhost:8787
-npm run dev
-```
-
-Jika resolver lokal gagal untuk `vsi.esdm.go.id`, set `MAGMA_RESOLVE_IP` (IP terverifikasi)
-dan jalankan uvicorn dengan `--loop asyncio`.
-
-## Menarik data
-
-```bash
-cd backend
-.venv/bin/python scripts/pull_priority.py
-.venv/bin/python scripts/sync_kajian.py --search Garut --max-pages 5 --with-details
-.venv/bin/python scripts/pull_history.py --semeru-pages 20 --other-pages 8
-.venv/bin/python scripts/fetch_osm_facilities.py --area both      # OSM (ODbL)
-.venv/bin/python scripts/import_desa.py path/desa.csv             # gazetir Kemendagri
-.venv/bin/python scripts/export_snapshot.py                       # snapshot per jam (tanpa token)
-```
-
-## Deploy (Docker + Caddy)
-
-Yang dipakai aplikasi web adalah `backend/` (FastAPI, port 8787) dan `frontend/` (React, disajikan
-Caddy). Modul `lensa/` (port 8000) adalah alat tim data; web tidak memanggilnya.
-
-```bash
-cp .env.example .env      # MAGMA_APP_ID, MAGMA_SECRET_KEY, PUBLIC_BASE_URL, SITE_ADDRESS
-# salin juga folder data/ (berisi data/snapshot.sqlite dari tim data); folder ini tidak ada di git
-docker compose -f docker-compose.prod.yml up -d --build    # publik: HTTPS otomatis di SITE_ADDRESS
-docker compose up -d --build                               # lokal: http://localhost
-```
-
-- Saat start, backend mengisi tabel kajian, desa, dan fasilitas yang masih kosong dari
-  `data/snapshot.sqlite`. Untuk menimpa ulang: `python scripts/import_snapshot.py`.
-- Jejak, Lembar Perubahan, dan Cek SOP membaca riwayat versi rekomendasi dari arsip yang sama.
-- Tombol "Pakai lokasi saya" butuh HTTPS; Caddy mengizinkan geolokasi untuk halaman Lensa sendiri.
-- QR di lembar cetak dibuat dari alamat yang sedang dibuka di browser, jadi selalu mengarah ke
-  domain deploy.
-
-Uji koneksi dari server deploy: `.venv/bin/python scripts/check_deploy.py`.
-Catatan: WMS `GetMap` saat ini ditolak WAF upstream (403); gunakan legenda + GetFeatureInfo
-+ tabel (lihat RUNBOOK).
-
-## Uji
-
-```bash
-cd backend && .venv/bin/python -m pytest -q      # 23 tes
-cd ../frontend && npm run build && npm run lint
-```
-
-## Android / iOS
-
-```bash
-cd frontend && npm run build && npx cap sync
-npx cap open android     # Android Studio
-npx cap open ios         # Xcode (macOS)
-```
-
-## Kepatuhan
-
-- Kredensial hanya di server; frontend hanya memanggil API Lensa.
-- Status/rekomendasi **verbatim**; informasi turunan diberi label
-  "Informasi turunan Lensa, bukan informasi resmi PVMBG".
-- Setiap tampilan data bencana memuat sumber, waktu, dan disclaimer.
-- Data kedaluwarsa ditandai; mode beku tidak menampilkan data sebagai kondisi terkini.
-- Teks MAGMA di-escape; koordinat "Lokasi saya sekarang" tidak disimpan.
-- Ringkasan: [`docs/compliance.md`](docs/compliance.md).
-
-## Struktur
-
-```
-backend/   FastAPI gateway, cache SQLite, tabel domain, WMS proxy, scripts, tests
-frontend/  Vite React app (+ Capacitor android/ios)
-docs/      ENDPOINTS, RUNBOOK, SECURITY, DATA, compliance, kontrak JSON, demo
-docker-compose.yml, frontend/Caddyfile, .github/workflows/ci.yml, .gitleaks.toml
-```
-
-Prototipe untuk MAGMA API Hackathon 2026. Sumber data: MAGMA Indonesia, PVMBG.
+| Aplikasi (demo) | _diisi saat deploy selesai_ |
+| Video demo | _diisi setelah video diunggah_ |
+| Kode sumber | [github.com/Dani461-dev/Magma-ESDM](https://github.com/Dani461-dev/Magma-ESDM) |
+| Kompetisi | MAGMA API Hackathon 2026, PVMBG – Badan Geologi |
 
 ---
 
-# Bagian 2 — Data science (Lensa)
+## Masalah yang diselesaikan
 
-**Ingatan per kabupaten atas kajian dan rekomendasi resmi PVMBG, dari MAGMA API.**
+PVMBG sudah menerbitkan rekomendasi yang rinci. Kesulitannya muncul setelah rekomendasi itu terbit:
 
-MAGMA API Hackathon 2026 · PVMBG – Badan Geologi · Repo: [github.com/Dani461-dev/Magma-ESDM](https://github.com/Dani461-dev/Magma-ESDM)
+| Kejadian nyata | Masalahnya |
+|---|---|
+| **Marapi 2023**: larangan 3 km tidak masuk SOP pendakian | Rekomendasi berubah, tetapi pengelola jalur tidak tahu bahwa angkanya sudah berganti |
+| **Raung 2015**: rekomendasi 3 km, rencana daerah 20 km | Angka resmi dan rencana di lapangan tidak pernah dibandingkan |
+| **Garut, Cianjur, Bandung Barat**: pemda kehilangan jejak kajian | Kajian gerakan tanah tersimpan sebagai laporan panjang yang sulit ditemukan lagi, termasuk kajian lahan relokasi |
 
-> Lensa bukan kanal peringatan resmi PVMBG. Lensa tidak memprediksi bencana, tidak membuat status sendiri, dan tidak menulis ulang rekomendasi. Semua informasi resmi dikutip apa adanya, lengkap dengan sumber dan waktu terbit.
+Akibatnya, keputusan di lapangan (SOP pendakian, lokasi relokasi, materi sosialisasi desa) bisa memakai informasi lama.
 
----
+## Fitur utama
 
-## Masalah
-
-PVMBG sudah mengirim status dan rekomendasi ke daerah lewat surat, telepon, SMS, dan grup WhatsApp. Masalahnya muncul **setelah** informasi itu sampai:
-
-- Kajian lama tersimpan sebagai laporan panjang yang terpisah-pisah, sehingga sulit **ditemukan kembali**.
-- Rekomendasi berubah dari waktu ke waktu (radius, sektor, sungai), dan perubahannya sulit **dibandingkan**.
-- Laporan ditulis dalam bahasa teknis. Angka gempa, misalnya, ditulis sebagai kalimat panjang yang sulit **dipakai** saat keputusan harus diambil.
-
-Pengguna utama Lensa adalah staf BPBD kabupaten. Pengguna kedua adalah perangkat desa dan relawan.
-
-## Fitur
-
-| Fitur | Isi | Status |
+| Fitur | Untuk siapa | Isinya |
 |---|---|---|
-| **Kartu gunung api** | Kalimat gempa asli dari laporan PVMBG terbaru, penjelasan istilah, dan rekomendasi PVMBG apa adanya | Data selesai · tampilan oleh D |
-| **Riwayat perubahan rekomendasi** | Setiap versi teks rekomendasi, perubahan jarak/arah/sungai yang disorot, dan penanda teks yang berganti-ganti | Data selesai · tampilan oleh D |
-| **Rekomendasi terstruktur** | Jarak dari rekomendasi beserta bentuk wilayahnya (radius, sektoral, sempadan sungai) dan maknanya (larangan, potensi bahaya, pembolehan), serta pihak yang disapa; butir yang tidak yakin disembunyikan | Data selesai · tampilan oleh D |
-| **Feed rekomendasi** | `terkini.json` per gunung dan feed Atom perubahan rekomendasi, berisi teks asli, field terstruktur, sumber, waktu, dan label turunan; dibaca sistem lain, bukan notifikasi (lihat [docs/FEED.md](docs/FEED.md)) | Isi selesai · endpoint oleh A · halaman oleh D |
-| **Jejak Rekomendasi tujuh gunung** | Riwayat versi rekomendasi dan perubahan jarak/arah/sungai untuk Semeru, Merapi, Marapi, Awu, Ili Lewotolok, Guntur, dan Papandayan, dengan batas arsip yang selalu terlihat | Data dan ringkasan selesai · halaman oleh D |
-| **Cek titik** | Satu koordinat dicek terhadap peta resmi PVMBG (Zona Kerentanan Gerakan Tanah, KRB Gunung Api, Zona Rekomendasi), dengan atribut ditampilkan apa adanya | Selesai (modul); sudah menyertakan rekomendasi gunung dalam 50 km, menunggu disambungkan oleh A |
-| **Kajian gerakan tanah** | 214 kajian PVMBG: wilayah dinormalisasi, tanda lahan relokasi, kajian terdekat dari satu titik, zona resmi (ZKGT + prakiraan bulan berjalan), dan sebaran per kabupaten | Data dan fungsi selesai (B) · endpoint oleh A |
-| **Kasus mirip** | Tiga kajian dari kabupaten lain dengan kejadian serupa, rekomendasi PVMBG apa adanya (BM25 vs e5) | Kode selesai · presisi@3 diukur dua penilai: BM25 0,69 dan e5 0,76 pada 15 kueri, selang tumpang tindih sehingga setara |
-| **Gazetir desa** | Pencarian desa dengan kode wilayah Kemendagri (83.762 desa) | Nama dan kode selesai · titik acuan 255 dari 442 desa Garut dari OpenStreetMap (B) |
-| **Kategori tindakan** | Jenis tindakan yang paling sering diminta PVMBG per kabupaten, dihitung per butir rekomendasi (x dari N), berlabel kategori bantu | Kode dan uji selesai · label ganda 45 butir: kappa 0,92 atas keputusan biner (lihat batasan di docs/EVALUATION.md §9c) |
-| **Status resmi + uji kesesuaian** | Satu fungsi status yang selalu sama dengan MAGMA, gagal-tertutup | Dikerjakan A |
-| **Halaman web, lembar cetak** | FastAPI + Jinja2 | Dikerjakan D |
-
-Contoh keluaran kartu, dari data asli 11 Des 2026:
-
-```
-Gunung Semeru — [status resmi dari MAGMA]
-Laporan 6 Jam 2026-12-11 pukul 12:00-18:00 WIB
-
-Yang diminta PVMBG (kutipan asli):
-1. Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan,
-   sejauh 13 km dari puncak (pusat erupsi). ...
-
-Jarak dalam rekomendasi (informasi turunan Lensa):
-  13 km  sektoral (sektor tenggara, sepanjang Besuk Kobokan)
-  500 m  dari tepi sungai (sempadan Besuk Kobokan)
-  17 km  jangkauan bahaya
-  5 km   radius dari kawah/puncak
-
-Kegempaan (kutipan asli laporan):
-- 29 kali gempa Letusan/Erupsi dengan amplitudo 11.0-25.0 mm, dan lama gempa 64.0-137.0 detik.
-  Letusan/Erupsi: Getaran yang tercatat saat gunung melontarkan material (abu, batu, gas) dari kawah.
-
-Informasi turunan Lensa, bukan informasi resmi PVMBG.
-Sumber: MAGMA Indonesia, PVMBG · Aplikasi ini bukan kanal peringatan resmi PVMBG.
-```
+| **Apa yang Berubah** | Warga, pengelola jalur | Kapan rekomendasi sebuah gunung berubah, dalam satu kalimat ("Jarak 3 km menjadi 2,5 km"), plus teks resmi PVMBG. Riwayat dari 2020 untuk gunung yang arsipnya tersedia |
+| **Cek SOP** | Pengelola pendakian, BPBD | Masukkan gunung dan tanggal SOP disahkan: Lensa menunjukkan rekomendasi yang berlaku saat itu, yang berlaku sekarang, dan apa yang berubah di antaranya |
+| **Gerakan Tanah** | BPBD, perangkat desa | Cari desa → peta pindah ke desa itu → zona kerentanan dan prakiraan bulan ini dari peta resmi PVMBG → kajian PVMBG di sekitarnya, dengan tanda **kajian lahan relokasi** dan **kasus serupa** dari daerah lain |
+| **Lembar Desa / Lembar Perubahan** | Perangkat desa, Destana | Satu halaman A4 untuk ditempel atau dibacakan: tanggal cetak, QR ke versi terkini, sumber, dan keterangan "bukan kanal peringatan resmi". Bisa diunduh sebagai CSV daftar fasilitas, atau dibagikan lewat tombol WhatsApp |
+| **Gunung Api & Ringkasan** | Umum | Status 69 gunung api, diurutkan dari level tertinggi, dengan laporan harian dan foto |
+| **Peta & Cek Titik** | Umum | Zona resmi PVMBG di satu titik, fasilitas penting (OpenStreetMap), tanpa rute evakuasi |
+| **Feed dan API** | Sistem lain | Atom feed perubahan rekomendasi dan `terkini.json` per gunung, supaya SOP atau aplikasi lain bisa berlangganan |
+| **Status Sistem** | Juri, pengembang | Uji kesesuaian: status yang tampil dibandingkan dengan MAGMA, gunung per gunung (saat ini 69/69 cocok) |
 
 ## Cara kerja
 
 ```
-MAGMA API ──► lensa/gateway.py  (satu pintu: token dipakai ulang, ≤40 permintaan/menit,
-                 │                 kuota harian, cache SQLite, daftar endpoint yang diizinkan)
-                 ▼
-          data/snapshot.sqlite   (respons mentah + endpoint + waktu ambil)
-                 │
-   ┌─────────────┼──────────────────────┬──────────────────────┐
-   ▼             ▼                      ▼                      ▼
- parse_var   rekomendasi_versi     gerakantanah/kajian    lensa/cek_titik,
- + glosarium (versi teks, diff)    (wilayah, relokasi,    gerakantanah/lokasi
-   │             │                  rekomendasi)          (WMS GetFeatureInfo,
-   ▼             ▼                      │                  atribut apa adanya)
- build_kartu  ekstraksi_rekomendasi     ▼
-   │          (jarak + bentuk + makna,     tabel kajian → kajian_sekitar(), sebaran_kabupaten()
-   ▼           sasaran)
- gunung_kartu, rekomendasi_versi(_unik), rekomendasi_field
+MAGMA API ──► Backend Lensa (FastAPI)            ──► Frontend (React)
+              • satu token, 1 login/jam               • hanya memanggil API Lensa
+              • batas 40 permintaan/menit             • tidak memegang kredensial
+              • cache + waktu ambil                   • label sumber, waktu, disclaimer
+              • daftar endpoint yang diizinkan
+                      │
+        arsip versi rekomendasi + kajian + desa (SQLite, dari tim data)
 ```
 
-Prinsip yang dijaga di kode dan diuji otomatis:
-- **Kutipan apa adanya.** Rekomendasi dan atribut peta tidak diubah. Penjelasan buatan Lensa selalu diberi label.
-- **Gagal-aman.** Kalau parser tidak yakin, yang tampil adalah kalimat aslinya. Kalau API tidak dapat dihubungi, yang tampil "belum dapat diperiksa", bukan "tidak ada zona".
-- **Status hanya dari satu sumber.** Angka level yang terselip di data lain, misalnya di layer peta, tidak pernah ditampilkan.
-- **Tanpa kata penilaian.** Teks buatan Lensa tidak memakai kata seperti "aman", "tinggi", "meningkat", atau "prediksi".
+Aturan yang dijaga di kode dan diuji otomatis:
 
-## Pemanfaatan MAGMA API
+- **Status hanya dari MAGMA.** Kalau status tidak bisa diverifikasi (data lebih dari 15 menit, atau API tidak terjangkau), status disembunyikan dan muncul "tidak dapat diverifikasi". Kalau akses API kompetisi berakhir, aplikasi masuk **mode beku**: menampilkan data terakhir dengan banner tanggal, bukan sebagai kondisi terkini.
+- **Teks PVMBG tidak diubah.** Kalimat ringkasan perubahan, kasus serupa, dan jarak yang dibaca otomatis selalu diberi label *"Informasi turunan Lensa, bukan informasi resmi PVMBG"*.
+- **Tanpa penilaian.** Teks buatan Lensa tidak memakai kata seperti "aman", "berisiko", atau "prediksi". Pemeriksa kata terlarang berjalan di CI.
+- **Lokasi pengguna tidak disimpan.** Koordinat dikirim lewat badan permintaan (POST), tidak masuk URL, log, database, maupun penyimpanan browser.
+- **Fasilitas dan titik kumpul** berlabel "OpenStreetMap, mungkin tidak lengkap, belum tentu ditetapkan BPBD".
 
-| Endpoint | Dipakai untuk |
+## Pemanfaatan API MAGMA
+
+| Endpoint MAGMA | Dipakai untuk |
 |---|---|
-| `POST /api/login/stakeholder` | Token, sekali per hari dan dipakai ulang |
-| `GET /api/v2/volcano/list`, `/list/status-date` | Daftar gunung dan status resmi |
-| `GET /api/v2/volcano/var/{code}`, `/var/filter` | Arsip laporan aktivitas: kalimat gempa, rekomendasi, status historis |
-| `GET /api/v2/volcano/ven/latest` | Laporan letusan terbaru |
-| `GET /api/v2/ground-movement`, `/{id}` | 214 kajian gerakan tanah beserta detailnya |
-| `GET /api/v2/area/provinces`, `/cities`, `/districts` | Kode wilayah untuk filter |
-| `GET /api/public/cap/feed`, `/cap/ven/{uuid}` | Deteksi laporan letusan baru, instruksi, dan poligon zona |
-| `GET /api/public/geohazard/map-layer/wms` (GetFeatureInfo) | Cek titik terhadap ZKGT, prakiraan gerakan tanah bulanan, KRB GA, dan Zona Rekomendasi |
+| `POST /api/login/stakeholder` | Satu token, dipakai ulang (maksimal 1 login per jam) |
+| `GET /api/v2/volcano/list`, `/list/status-date` | Daftar dan status resmi 69 gunung api |
+| `GET /api/v2/volcano/var/...` | Laporan aktivitas: rekomendasi terbaru dan riwayat teks |
+| `GET /api/v2/ground-movement`, `/{id}` | 214 kajian gerakan tanah beserta detail dan lokasi |
+| `GET /api/v2/area/...` | Kode wilayah untuk pencocokan kabupaten |
+| `GET /api/public/geohazard/map-layer/wms` | Zona resmi di satu titik (GetFeatureInfo), legenda, dan lapisan peta |
+| `GET /api/public/geohazard/my-location` | Cek titik: kawasan rawan dan zona |
+| `GET /api/public/cap/...` | Deteksi laporan letusan baru |
 
-Temuan dari pemakaian API dan usulan field terstruktur untuk PVMBG ada di [docs/SCHEMA_PROPOSAL.md](docs/SCHEMA_PROPOSAL.md). Contohnya, tanggal mulai berlakunya status belum tersedia di API, dan angka gempa hanya ada dalam bentuk kalimat.
+Semua panggilan dari sisi server. Detail: [docs/ENDPOINTS.md](docs/ENDPOINTS.md). Temuan dan usulan field terstruktur untuk PVMBG: [docs/SCHEMA_PROPOSAL.md](docs/SCHEMA_PROPOSAL.md).
 
-## Akurasi
+## Seberapa dapat dipercaya
 
-Rincian dan batasannya ada di [docs/EVALUATION.md](docs/EVALUATION.md).
+Angka di bawah dari uji tim data (set uji dibekukan dengan hash sebelum parser dijalankan). Batasannya ada di [docs/EVALUATION.md](docs/EVALUATION.md).
 
-| Yang diuji | Data | Hasil (set uji beku, dijalankan sekali) |
-|---|---|---|
-| Parser kalimat gempa | 150 kalimat dari 6 gunung, 2016–2026 (50 pengembangan + 100 uji) | 100 dari 100 kalimat benar di semua kolom; 0 salah baca diam-diam |
-| Parser pada seluruh arsip | 13.000 kalimat unik | 0 kalimat tidak terbaca; tidak ada jenis gempa baru |
-| Ekstraksi jarak/arah/sungai | 32 teks rekomendasi (uji: 17 teks dari 3 gunung yang tidak dipakai saat menyetel) | 16 dari 17 teks tepat |
-| Bentuk + makna jarak | 84 butir pengembangan dari 32 teks; uji beku 32 butir dari 24 teks dan 23 gunung baru | 32 dari 32 benar di uji beku (CI 95% 89–100%). Uji ini mudah (25 butir `radius`+`larangan`); pola sektor-per-sungai Merapi hanya diuji di set pengembangan |
-| Sasaran rekomendasi | 32 teks pengembangan + 24 teks uji | 87 dari 87 benar di set uji |
+| Yang diuji | Hasil |
+|---|---|
+| Status tampil vs MAGMA | 69 dari 69 cocok (halaman Status Sistem) |
+| Parser angka gempa di laporan | 100 dari 100 kalimat uji benar |
+| Pembaca jarak dan arah di rekomendasi | 16 dari 17 teks uji tepat; 32 dari 32 butir bentuk dan makna benar di uji beku |
+| Kasus serupa (BM25 vs model e5) | Presisi@3: 0,69 vs 0,76 pada 15 kueri; selang kepercayaan tumpang tindih, jadi **tidak disebut lebih akurat**. Aplikasi memakai e5 untuk 115 kajian yang punya uraian kejadian, sisanya pencocokan kata |
+| Titik acuan desa | 255 dari 442 desa Garut punya titik; desa lain ditandai "belum tersedia", tidak ditebak |
 
-Label dibuat dengan bantuan AI dan sedang ditinjau tim (lihat [AI_USAGE.md](AI_USAGE.md)).
+**Batasan yang jujur**
+
+- Belum ada uji dengan pengguna sasaran. Naskah uji dan lembar hasil ada di [docs/UJI_PENGGUNA.md](docs/UJI_PENGGUNA.md); hasilnya akan ditulis di sini setelah ada.
+- Kalimat ringkasan perubahan ("Jarak 3 km menjadi 2,5 km") dibaca otomatis dari teks dan bisa keliru; teks resmi selalu ada di sebelahnya.
+- Riwayat panjang tersedia untuk gunung yang arsipnya sudah dikumpulkan; gunung lain hanya 30 hari terakhir, dan halaman menyebutnya.
+- Ketiadaan kajian atau zona di Lensa **tidak berarti tidak ada bahaya**.
+- Penjelasan istilah gempa ditulis tim dan belum berupa kutipan glosarium resmi.
+
+## Dampak terhadap ketangguhan masyarakat
+
+```
+Rekomendasi dan zona resmi PVMBG (teks panjang, tersebar, mudah terlupa)
+        ▼
+Lensa: jejak perubahan · Cek SOP · zona resmi di satu titik · kajian sekitar · Lembar Desa
+        ├─► BPBD / pemda ────────► keputusan relokasi ke lahan yang sudah dikaji
+        ├─► pengelola wisata ────► SOP memuat larangan PVMBG terbaru
+        └─► perangkat desa ──────► lembar dibacakan dan ditempel di balai desa
+        ▼
+Warga calon relokasi, pendaki dan wisatawan, warga bantaran sungai
+```
+
+### Jalur adopsi
+
+| Waktu | Langkah |
+|---|---|
+| 30 hari | Uji coba dengan satu BPBD kabupaten (misalnya Garut, 18 kajian): Lembar Desa dicetak untuk desa yang sedang dikaji relokasinya |
+| 60 hari | Pengelola pendakian berlangganan feed Atom atau memakai Cek SOP sebelum memperbarui SOP jalur |
+| 90 hari | Usulan ke PVMBG: riwayat versi dan field terstruktur (jarak, sektor, sungai, sasaran) disediakan di API MAGMA sendiri |
+
+### Sengaja tidak dibuat
+
+Rute evakuasi, skor risiko, prediksi, notifikasi atau siaran massal ke warga, penyimpanan nomor HP, pelacakan lokasi, dan halaman admin. Cakupan dibuat sempit supaya yang ada bisa dipertanggungjawabkan. "Ikuti tempat" dengan notifikasi setelah persetujuan BPBD adalah rencana lanjutan, karena membutuhkan sistem admin dengan login dan log audit.
 
 ## Teknologi
 
-Python 3.11 · httpx · SQLite · defusedxml · python-dotenv · pytest · GitHub Actions.
-Direncanakan untuk tampilan: FastAPI, Jinja2, MapLibre + OpenFreeMap, Docker.
-AI tidak dipakai saat aplikasi berjalan.
+| Lapisan | Yang dipakai |
+|---|---|
+| Backend | Python 3.12, FastAPI, httpx, SQLite |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Leaflet, Recharts |
+| Peta | OpenStreetMap, WMS PVMBG lewat proxy Lensa |
+| Data science | Python (parser, ekstraksi, evaluasi); embedding multilingual-e5-small dihitung sekali di luar server |
+| Deploy | Docker Compose, Caddy (HTTPS otomatis) |
+| Kualitas | pytest (57 tes backend, 409 tes modul data), GitHub Actions, gitleaks, pip-audit, npm audit |
 
-## Instalasi
-
-```bash
-git clone https://github.com/Dani461-dev/Magma-ESDM.git
-cd Magma-ESDM
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-```
-
-Buat `.env` di folder utama. Kredensial dari panitia hanya dipegang peran A dan **jangan pernah di-commit**:
-
-```
-MAGMA_APP_ID=...
-MAGMA_SECRET_KEY=...
-```
+Daftar lengkap komponen (nama, versi, sumber, lisensi): [docs/KOMPONEN.md](docs/KOMPONEN.md). Hasil pemindaian kerentanan: [docs/AUDIT_DEPENDENSI.md](docs/AUDIT_DEPENDENSI.md).
 
 ## Menjalankan
 
+**Prasyarat:** Python 3.12, Node.js 20, dan kredensial MAGMA dari panitia (hanya di server, jangan di-commit).
+
 ```bash
-# Uji (tanpa jaringan, tanpa .env)
-python -m pytest tests -q
+# 1. Backend
+cd backend
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip
+cp .env.example .env                               # isi MAGMA_APP_ID dan MAGMA_SECRET_KEY
+.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8787 --loop asyncio
 
-# Tarik data (ter-cache; aman dijalankan ulang)
-python -m gunungapi.pull_var arsip SMR 2024-07-01
-python -m gunungapi.pull_var arsip GUN 2025-12-01
-python -m gunungapi.pull_var arsip PAP 2025-12-01
-python -m gerakantanah.pull_gt
-
-# Bangun tabel kartu dan riwayat rekomendasi
-python -m gunungapi.build_kartu
-python -m gunungapi.rekomendasi_versi SMR GUN PAP
-python -m gunungapi.ekstraksi_rekomendasi
-python -m gerakantanah.kajian
-
-# Cek titik
-python -m lensa.cek_titik -8.15 112.95
-python -m gerakantanah.lokasi -7.40 107.85 25
-
-# Evaluasi
-python -m gunungapi.evaluate
-python -m gunungapi.evaluate_entitas
-python -m gunungapi.evaluate_konteks semua
-python -m gunungapi.audit_arsip
+# 2. Frontend (terminal lain)
+cd frontend
+npm install
+cp .env.example .env                               # VITE_API_BASE_URL=http://localhost:8787
+npm run dev                                        # http://localhost:5173
 ```
 
-## Struktur folder
+Kajian, desa, dan riwayat versi dibaca dari `data/snapshot.sqlite` (dari tim data; folder `data/` tidak ada di git). Backend mengisinya otomatis saat start; untuk menimpa ulang: `python scripts/import_snapshot.py`.
 
-```
-lensa/          gerbang API, cek titik, feed CAP
-gunungapi/      parser, kartu gunung, riwayat dan ekstraksi rekomendasi, evaluasi (README: kontrak data)
-gerakantanah/   tabel kajian, kajian_sekitar, zona_resmi, sebaran per kabupaten
-tests/          285 uji + fixture respons asli MAGMA
-data/labels/    label manual dan hash set uji beku
-data/evaluation.json   angka evaluasi
-docs/           EVALUATION.md, DATA.md (gerakan tanah), SCHEMA_PROPOSAL.md
-scripts/        penarik dan peringkas sampel awal
+**Deploy dengan HTTPS**
+
+```bash
+cp .env.example .env     # MAGMA_APP_ID, MAGMA_SECRET_KEY, PUBLIC_BASE_URL, SITE_ADDRESS
+# salin folder data/ (berisi data/snapshot.sqlite) ke server
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-## Atribusi dan batasan
+Panduan operasional: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-- Data: **MAGMA Indonesia, PVMBG – Badan Geologi**, melalui MAGMA API (akses hackathon).
-- Aplikasi ini tidak memakai logo PVMBG, Badan Geologi, atau ESDM.
-- Penjelasan istilah gempa ditulis oleh tim Lensa dan **belum** berupa kutipan glosarium resmi, karena glosarium MAGMA tidak dapat diakses saat pengembangan. Setiap penjelasan diberi label "perlu verifikasi".
-- Arsip laporan aktivitas di API untuk gunung yang dipakai Lensa baru tersedia mulai 2016–2021. Statistik dihitung hanya dari arsip yang berhasil ditarik, dan jendelanya selalu disebutkan.
-- Ketiadaan kajian atau zona di Lensa **tidak berarti tidak ada bahaya**.
+**Uji**
+
+```bash
+cd backend && .venv/bin/python -m pytest -q        # tes backend
+python -m pytest tests -q                          # tes modul data (dari folder utama)
+cd frontend && npm run build && npm run lint
+python -m lensa.forbidden_words frontend/src       # pemeriksa kata terlarang
+```
+
+## Keamanan dan kepatuhan
+
+- Kredensial hanya di server (variabel lingkungan); `.env.example` tersedia; tidak ada rahasia di kode maupun riwayat git (dipindai gitleaks).
+- Frontend hanya memanggil API Lensa; permintaan ke MAGMA dibatasi, di-cache, dan hanya ke endpoint yang diizinkan.
+- Semua masukan divalidasi (koordinat, kode gunung, parameter peta); tidak ada fitur unggah berkas atau fungsi admin.
+- Setiap tampilan data bencana memuat sumber ("MAGMA Indonesia, PVMBG"), waktu, dan keterangan bukan kanal resmi.
+- Aplikasi tidak memakai logo PVMBG, Badan Geologi, atau ESDM.
+- Foto gunung dari Wikimedia Commons berlisensi bebas dengan kredit per foto ([docs/DATA.md](docs/DATA.md)); foto pengamatan PVMBG diambil lewat server Lensa dan dicantumkan tanggalnya.
+- Detail: [docs/SECURITY.md](docs/SECURITY.md), [docs/compliance.md](docs/compliance.md).
+
+## Penggunaan asisten AI
+
+Asisten AI dipakai selama pengembangan (penulisan kode, pelabelan data uji, audit tampilan) dan dicatat per peran di [AI_USAGE.md](AI_USAGE.md). **AI tidak dipakai saat aplikasi berjalan**: tidak ada model yang meringkas, menulis ulang, atau menafsirkan status maupun rekomendasi.
+
+## Struktur repositori
+
+```
+backend/        Backend FastAPI: gerbang API MAGMA, cache, endpoint, skrip, tes
+frontend/       Aplikasi web React (+ Capacitor untuk Android/iOS)
+lensa/, gunungapi/, gerakantanah/   Modul data science (parser, kajian, evaluasi)
+data/           Arsip data tim (tidak di git) dan label evaluasi
+docs/           Endpoint, runbook, keamanan, data, evaluasi, komponen, audit, uji pengguna
+```
+
+Catatan teknis modul data science: [docs/DATA_SCIENCE.md](docs/DATA_SCIENCE.md).
 
 ## Tim
 
-| Peran | Fokus |
-|---|---|
-| A — API & Infrastruktur | Gerbang API, status resmi, keamanan, deploy |
-| B — Data Science Gunung Api | Parser, kartu gunung, riwayat rekomendasi, cek titik, feed |
-| C — Data Science Gerakan Tanah | Buku besar kajian, kategori rekomendasi, pencarian |
-| D — Produk | Halaman web, uji pengguna, video |
+Dibuat untuk MAGMA API Hackathon 2026. Pembagian peran dan penggunaan AI per anggota ada di [AI_USAGE.md](AI_USAGE.md).
 
-Penggunaan asisten AI dicatat di [AI_USAGE.md](AI_USAGE.md).
+**Sumber data:** MAGMA Indonesia, PVMBG – Badan Geologi, melalui MAGMA API (akses hackathon). Data fasilitas © kontributor OpenStreetMap (ODbL).
