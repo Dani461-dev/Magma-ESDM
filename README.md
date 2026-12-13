@@ -39,6 +39,22 @@ Lensa: jejak perubahan · zona resmi di satu titik · kajian sekitar · kasus mi
 Warga calon relokasi, pendaki & wisatawan, warga bantaran sungai terlindungi
 ```
 
+## Suara pengguna
+
+<!-- Isi dari docs/UJI_PENGGUNA.md. Hanya hasil uji sungguhan; jangan diisi dari perkiraan. -->
+
+Per 13 Desember 2026 belum ada uji dengan pengguna sasaran (BPBD, perangkat desa, pengelola pendakian). Naskah uji 10 menit, pesan ajakan, dan lembar hasilnya ada di [`docs/UJI_PENGGUNA.md`](docs/UJI_PENGGUNA.md).
+
+## Jalur adopsi
+
+Lensa tidak menggantikan kanal PVMBG. Lensa memakai data yang sama dan dapat diambil alih atau dihubungkan ke sistem yang sudah ada.
+
+| Waktu | Langkah | Siapa |
+|---|---|---|
+| 30 hari | Uji coba dengan satu BPBD kabupaten (misalnya Garut, yang punya 18 kajian gerakan tanah): Lembar Desa dicetak untuk desa yang sedang dikaji relokasinya, masukan dicatat | Tim + BPBD |
+| 60 hari | Pengelola pendakian berlangganan feed Atom "perubahan rekomendasi" atau memakai Cek SOP sebelum memperbarui SOP jalur | Tim + pengelola jalur |
+| 90 hari | Usulan ke PVMBG: menyimpan riwayat versi rekomendasi dan field terstruktur (jarak, sektor, sungai, sasaran) langsung di API MAGMA ([`docs/SCHEMA_PROPOSAL.md`](docs/SCHEMA_PROPOSAL.md)), supaya aplikasi lain bisa memakainya | Tim + PVMBG |
+
 ## Teknologi
 
 - **Backend (Peran A)**: Python, FastAPI, httpx, SQLite, Docker, Caddy.
@@ -64,7 +80,7 @@ Warga calon relokasi, pendaki & wisatawan, warga bantaran sungai terlindungi
 
 Detail endpoint: [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md) · Operasional:
 [`docs/RUNBOOK.md`](docs/RUNBOOK.md) · Keamanan: [`docs/SECURITY.md`](docs/SECURITY.md) ·
-Data & lisensi: [`docs/DATA.md`](docs/DATA.md).
+Data & lisensi: [`docs/DATA.md`](docs/DATA.md). Komponen perangkat lunak (nama, versi, sumber, lisensi): [`docs/KOMPONEN.md`](docs/KOMPONEN.md). Hasil pemindaian kerentanan dependensi: [`docs/AUDIT_DEPENDENSI.md`](docs/AUDIT_DEPENDENSI.md). Penggunaan asisten AI: [`AI_USAGE.md`](AI_USAGE.md).
 
 ## Instalasi (dev)
 
