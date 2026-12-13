@@ -100,10 +100,22 @@ cd backend
 
 ## Deploy (Docker + Caddy)
 
+Yang dipakai aplikasi web adalah `backend/` (FastAPI, port 8787) dan `frontend/` (React, disajikan
+Caddy). Modul `lensa/` (port 8000) adalah alat tim data; web tidak memanggilnya.
+
 ```bash
-cp .env.example .env      # MAGMA_APP_ID / MAGMA_SECRET_KEY / PUBLIC_BASE_URL
-docker compose up -d --build
+cp .env.example .env      # MAGMA_APP_ID, MAGMA_SECRET_KEY, PUBLIC_BASE_URL, SITE_ADDRESS
+# salin juga folder data/ (berisi data/snapshot.sqlite dari tim data); folder ini tidak ada di git
+docker compose -f docker-compose.prod.yml up -d --build    # publik: HTTPS otomatis di SITE_ADDRESS
+docker compose up -d --build                               # lokal: http://localhost
 ```
+
+- Saat start, backend mengisi tabel kajian, desa, dan fasilitas yang masih kosong dari
+  `data/snapshot.sqlite`. Untuk menimpa ulang: `python scripts/import_snapshot.py`.
+- Jejak, Lembar Perubahan, dan Cek SOP membaca riwayat versi rekomendasi dari arsip yang sama.
+- Tombol "Pakai lokasi saya" butuh HTTPS; Caddy mengizinkan geolokasi untuk halaman Lensa sendiri.
+- QR di lembar cetak dibuat dari alamat yang sedang dibuka di browser, jadi selalu mengarah ke
+  domain deploy.
 
 Uji koneksi dari server deploy: `.venv/bin/python scripts/check_deploy.py`.
 Catatan: WMS `GetMap` saat ini ditolak WAF upstream (403); gunakan legenda + GetFeatureInfo

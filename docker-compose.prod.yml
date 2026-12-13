@@ -1,28 +1,45 @@
+# Deploy publik: web (React + Caddy, HTTPS otomatis) dan backend (FastAPI).
+#   cp .env.example .env    # isi MAGMA_APP_ID, MAGMA_SECRET_KEY, SITE_ADDRESS, PUBLIC_BASE_URL
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Folder ./data (arsip tim data: data/snapshot.sqlite) harus disalin ke server; folder ini
+# tidak ada di git. Backend mengimpor kajian, desa, dan fasilitas darinya saat start.
 services:
-  lensa:
-    build: .
+  backend:
+    build: ./backend
     env_file:
       - .env
     environment:
-      - LENSA_DB_PATH=/app/data/lensa.sqlite
+      MAGMA_BASE_URL: ${MAGMA_BASE_URL:-https://vsi.esdm.go.id/data}
+      ALLOW_ORIGINS: ${PUBLIC_BASE_URL:?isi PUBLIC_BASE_URL di .env, mis. https://lensa.example.id}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      LENSA_VERSI_DB_PATH: /lensa-data/snapshot.sqlite
+      FREEZE_MAX_AGE_MIN: ${FREEZE_MAX_AGE_MIN:-15}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-1}
     volumes:
-      - ./data:/app/data
-      - ./.token.json:/app/.token.json
+      - magma-data:/app/data
+      - magma-cache:/app/.cache
+      - ./data:/lensa-data:ro
     restart: unless-stopped
 
-  caddy:
-    image: caddy:2-alpine
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?isi SITE_ADDRESS di .env dengan domain, mis. lensa.example.id}
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - lensa
+      - backend
     restart: unless-stopped
 
 volumes:
+  magma-data:
+  magma-cache:
   caddy_data:
   caddy_config:

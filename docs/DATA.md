@@ -6,6 +6,44 @@
 | **MAGMA WMS publik** (`pmbgi:*`) | Zona rekomendasi, KRB, ZKGT, prakiraan gerakan tanah | MAGMA Indonesia, PVMBG | Ditampilkan apa adanya, cache harian |
 | **Kemendagri (gazetir desa)** | Pencarian desa | Perlu verifikasi lisensi; **tidak dibundel** | Impor via `scripts/import_desa.py` |
 | **OpenStreetMap** | Fasilitas penting, titik kumpul, peta dasar | © OpenStreetMap contributors — **ODbL** | Disimpan terpisah (`backend/data/osm/`), label "mungkin tidak lengkap" |
+| **Foto pengamatan PVMBG** (laporan VAR) | Foto di halaman gunung, laporan, peta | MAGMA Indonesia, PVMBG; tanggal laporan ditampilkan | Lewat proxy `/api/foto-pengamatan/*`, disimpan di `backend/data/foto_pengamatan/`; browser tidak memanggil server ESDM |
+| **Wikimedia Commons** | Foto ilustrasi lanskap gunung (kartu, kepala halaman) | Per berkas: CC0, domain publik, CC BY 2.0, CC BY-SA 3.0/4.0 (tabel di bawah) | Disimpan lokal di `frontend/public/foto/gunung/`, diperkecil (maks 900 px); label "foto ilustrasi, bukan kondisi terkini" |
+
+## Kredit foto ilustrasi (Wikimedia Commons)
+Foto diambil dari gambar utama artikel Wikipedia tiap gunung, dicek lisensinya di Commons, lalu diperkecil.
+Perubahan: hanya ukuran (dan titik potong tampilan lewat CSS). Ili Lewotolok tidak punya gambar di artikel Wikipedia, jadi fotonya dicari langsung di Commons.
+Foto BRO (panorama Bromo) dan MAR (Marapi dari sawah) juga dipakai untuk banner beranda.
+Daftar yang sama tampil di aplikasi: halaman Cara Kerja → Kredit foto.
+
+| Kode | Pembuat (berkas sumber) | Lisensi |
+|---|---|---|
+| AWU | [Kristianto (VSI)](https://commons.wikimedia.org/wiki/File:Mount_Awu_Crater.jpg) | Domain publik |
+| BAN | [Tom Casadevall, USGS](https://commons.wikimedia.org/wiki/File:Banda_Api.jpg) | Domain publik |
+| BRO | [Riza Nugraha](https://commons.wikimedia.org/wiki/File:Bromo-Semeru-Batok-Widodaren.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| DEM | [Febi andika valendra](https://commons.wikimedia.org/wiki/File:Gunung_dempo_(cropped).jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| DUK | [Grant Davey](https://commons.wikimedia.org/wiki/File:Mt_Dukono.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| GMK | [A. Solihin (VSI)](https://commons.wikimedia.org/wiki/File:Gamkonora.jpg) | Domain publik |
+| GML | [Fabio Achilli](https://commons.wikimedia.org/wiki/File:Pulau_Ternate_and_Gamalama_Volcano_from_the_North-west_Coast_of_Pulau_Tidore_(Tidore_Island),_The_Moluccas_(Maluku)_(15199602802).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| IBU | [Agus Karim (VSI)](https://commons.wikimedia.org/wiki/File:Gunung_Ibu.jpg) | Domain publik |
+| IYA | [Felix Dance](https://commons.wikimedia.org/wiki/File:Iya_(25546756414).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| KAR | [Marwan Mohamad](https://commons.wikimedia.org/wiki/File:Puncak_Gunung_Karangetang.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| KER | [Uprising](https://commons.wikimedia.org/wiki/File:Uprising-mount_kerinci.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| KRA | [Adhari Arief](https://commons.wikimedia.org/wiki/File:Anak_krakatau_sebelum_tsunami.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| LEW | [Flaviana Sogen](https://commons.wikimedia.org/wiki/File:PADANG_KASANG_DAN_GUNUNG_LEWOTOLOK-LEMBATA_NTT.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| LOK | [Heidi Soosalu](https://commons.wikimedia.org/wiki/File:Tompaluan130910.JPG) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| LWK | [A.I. van Aernsbergen, Tropenmuseum](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_Gezicht_op_het_eiland_Konga_en_de_dubbele_vulkaan_Lewotobi_die_bestaat_uit_de_Perampuan_en_de_Laki-Laki_TMnr_60007249.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| MAR | [Dody.bukittinggi](https://commons.wikimedia.org/wiki/File:Gunung_Marapi_dalam_sensasi_Dua_Warna_(cropped).jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| MER | [Fahmi Widayat](https://commons.wikimedia.org/wiki/File:Pendidikan_Karakter_Dan_Nasionalisme.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| RAN | [Willem Rohi (VSI)](https://commons.wikimedia.org/wiki/File:Anak_Ranakah.jpg) | Domain publik |
+| RAU | [Adri45an](https://commons.wikimedia.org/wiki/File:G.Raung%2713.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| RIN | [Suryanata budi](https://commons.wikimedia.org/wiki/File:KAGAGAHAN_RIJANI.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| SAN | [lasthib](https://commons.wikimedia.org/wiki/File:Pulau_sangeang.jpg) | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| SIN | [Kenrick95](https://commons.wikimedia.org/wiki/File:Sinabung-Gundaling-20100913.JPG) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| SLA | [Fajarbanyumas](https://commons.wikimedia.org/wiki/File:Gunung_Slamet_dari_Sawah_Limpakuwus.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| SMR | [Pambudiyoga](https://commons.wikimedia.org/wiki/File:Mount_Semeru.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| SOP | [Agus Solihin (VSI)](https://commons.wikimedia.org/wiki/File:Soputan.jpg) | Domain publik |
+| SOR | [Tom Casadevall, USGS](https://commons.wikimedia.org/wiki/File:Sorikmarapi.jpg) | Domain publik |
+| TAM | [NASA Expedition 20](https://commons.wikimedia.org/wiki/File:Mount_Tambora_Volcano,_Sumbawa_Island,_Indonesia.jpg) | Domain publik |
 
 ## Aturan yang dijaga
 - Data potensi/kerentanan (KRB, ZKGT, prakiraan) **tidak** dimodelkan ulang; hanya dibaca & ditampilkan.

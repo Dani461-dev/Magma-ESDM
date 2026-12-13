@@ -12,9 +12,12 @@ services:
       SCHEDULER_STATUS_SEC: ${SCHEDULER_STATUS_SEC:-300}
       SCHEDULER_KESESUAIAN_SEC: ${SCHEDULER_KESESUAIAN_SEC:-900}
       SCHEDULER_SNAPSHOT_SEC: ${SCHEDULER_SNAPSHOT_SEC:-3600}
+      # Arsip tim data (kajian, desa, fasilitas, riwayat versi rekomendasi).
+      LENSA_VERSI_DB_PATH: /lensa-data/snapshot.sqlite
     volumes:
       - magma-data:/app/data
       - magma-cache:/app/.cache
+      - ./data:/lensa-data:ro
     restart: unless-stopped
 
   web:

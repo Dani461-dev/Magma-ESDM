@@ -4,7 +4,7 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		X-Frame-Options DENY
-		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Permissions-Policy "geolocation=(self), microphone=(), camera=()"
 	}
 	reverse_proxy lensa:8000
 }
