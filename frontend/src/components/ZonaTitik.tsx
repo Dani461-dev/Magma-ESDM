@@ -85,7 +85,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
             <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); run(a, b); }} />
             <TerbangKe point={point} />
-            {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#0E3B2E", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}
+            {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#10263E", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}
           </MapContainer>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

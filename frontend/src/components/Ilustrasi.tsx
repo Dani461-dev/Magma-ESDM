@@ -38,15 +38,15 @@ export function LanskapSvg({ seed, kontur = true }: { seed: string; kontur?: boo
   let h = 0;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0;
   h = Math.abs(h);
-  const langit = ["#DDEFE4", "#E6F1F4", "#EEF0DD", "#E4F3EA"][h % 4];
+  const langit = ["#DCE6F1", "#E6EEF6", "#EEF1F6", "#E5ECF4"][h % 4];
   return (
     <svg viewBox="0 0 300 225" className="h-full w-full" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <rect width="300" height="225" fill={langit} />
       <circle cx={60 + (h % 180)} cy="46" r="16" fill="#FFFFFF" opacity=".8" />
-      <g transform="translate(0 40)"><path d={PUNCAK[h % PUNCAK.length]} fill="#5E9C78" /></g>
-      {kontur ? <g fill="none" stroke="#13573A" strokeOpacity=".25" strokeWidth="1.2"><path d="M40 170 C100 150 200 150 260 170" /><path d="M70 150 C120 135 180 135 230 150" /></g> : null}
-      <path d="M0 192 C60 172 120 187 180 177 S270 172 300 182 L300 225 L0 225 Z" fill="#3F7F5C" />
-      <path d="M0 210 C80 198 160 206 300 198 L300 225 L0 225 Z" fill="#2F6A4B" />
+      <g transform="translate(0 40)"><path d={PUNCAK[h % PUNCAK.length]} fill="#5C86B5" /></g>
+      {kontur ? <g fill="none" stroke="#0A1B30" strokeOpacity=".25" strokeWidth="1.2"><path d="M40 170 C100 150 200 150 260 170" /><path d="M70 150 C120 135 180 135 230 150" /></g> : null}
+      <path d="M0 192 C60 172 120 187 180 177 S270 172 300 182 L300 225 L0 225 Z" fill="#3B6491" />
+      <path d="M0 210 C80 198 160 206 300 198 L300 225 L0 225 Z" fill="#274C75" />
       <path d="M120 225 C140 205 150 200 175 190" stroke="#9CC8DE" strokeWidth="5" fill="none" opacity=".8" />
     </svg>
   );

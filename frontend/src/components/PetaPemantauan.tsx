@@ -118,7 +118,7 @@ export function PetaPemantauan({
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lapisan peta">
-        <Lapisan aktif={tampilGunung} warna="#1A7A50" label={`Gunung Api (${volcanoes.length})`} onClick={() => setTampilGunung((v) => !v)} />
+        <Lapisan aktif={tampilGunung} warna="#10263E" label={`Gunung Api (${volcanoes.length})`} onClick={() => setTampilGunung((v) => !v)} />
         <Lapisan aktif={tampilTanah} warna="#D97706" label={`Gerakan Tanah${tampilTanah ? ` (${tanahQ.isLoading ? "…" : tanah.length})` : ""}`} onClick={() => setTampilTanah((v) => !v)} />
         {(Object.keys(FACILITY_META) as FacilityCategory[]).filter((k) => hitungFasilitas[k] > 0).map((k) => (
           <Lapisan key={k} aktif={Boolean(fasilitas[k])} warna={FACILITY_META[k].color} label={`${FACILITY_META[k].label} (${hitungFasilitas[k]})`} onClick={() => setFasilitas((p) => ({ ...p, [k]: !p[k] }))} />

@@ -105,8 +105,8 @@ export function Dashboard() {
               {needAttention.slice(0, 4).map((v:any) => {
                 const code = v.code || v.kode;
                 return (
-                  <Link key={code} to={`/app/gunung/${code}`} className="group overflow-hidden rounded-2xl border border-line bg-[#F7F9F4] hover:border-[#C3CEC0] hover:shadow-sm transition">
-                    <div className="relative h-36 overflow-hidden bg-[#EEF2EA]">
+                  <Link key={code} to={`/app/gunung/${code}`} className="group overflow-hidden rounded-2xl border border-line bg-[#F5F8FB] hover:border-[#C4CFDC] hover:shadow-sm transition">
+                    <div className="relative h-36 overflow-hidden bg-[#ECF0F5]">
                       <FotoLanskap kode={code} kredit="bawah" />
                     </div>
                     <div className="p-4">
@@ -143,8 +143,8 @@ export function Dashboard() {
                   const report = it?.laporan_terakhir || it?.laporanTerakhir || {};
                   const notice = report?.noticenumber || report?.notice_number;
                   return (
-                    <div key={`${code}-${notice || idx}`} className="flex gap-3 rounded-xl border border-line bg-[#F7F9F4] p-3">
-                      <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EEF2EA] border border-line">
+                    <div key={`${code}-${notice || idx}`} className="flex gap-3 rounded-xl border border-line bg-[#F5F8FB] p-3">
+                      <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#ECF0F5] border border-line">
                         <FotoLanskap kode={code} kredit="tidak" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export function Dashboard() {
               {highlights.isLoading ? <Loading /> : highlights.isError ? <ErrorBox error={highlights.error} /> : (
                 <div className="space-y-3">
                   {highlights.data?.data?.gerakan_tanah ? (
-                    <a className="block rounded-xl border border-line bg-[#F7F9F4] p-4 hover:border-[#C3CEC0]" href={highlights.data.data.gerakan_tanah.url} target="_blank" rel="noreferrer">
+                    <a className="block rounded-xl border border-line bg-[#F5F8FB] p-4 hover:border-[#C4CFDC]" href={highlights.data.data.gerakan_tanah.url} target="_blank" rel="noreferrer">
                       <div className="text-[11px] font-bold tracking-normal text-primary">Gerakan tanah</div>
                       <div className="mt-1 font-semibold text-ink">{highlights.data.data.gerakan_tanah.lokasi}</div>
                       <div className="mt-1 text-xs text-muted">{formatWib(highlights.data.data.gerakan_tanah.date)} · {highlights.data.data.gerakan_tanah.zone}</div>
@@ -200,5 +200,5 @@ export function Dashboard() {
 }
 
 function Row({k,v,ok}:{k:string;v:string;ok?:boolean}) {
-  return <div className="flex items-center justify-between gap-3 border-b border-[#EEF2EA] py-2 last:border-0"><span className="text-muted">{k}</span><span className={`font-medium ${ok ? "text-normal" : "text-ink"}`}>{v}</span></div>;
+  return <div className="flex items-center justify-between gap-3 border-b border-[#ECF0F5] py-2 last:border-0"><span className="text-muted">{k}</span><span className={`font-medium ${ok ? "text-normal" : "text-ink"}`}>{v}</span></div>;
 }

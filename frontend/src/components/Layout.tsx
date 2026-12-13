@@ -192,7 +192,7 @@ export function TimeRail(_: { dark?: boolean }) {
 export function ContourDivider({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 1200 40" preserveAspectRatio="none" className={cn("h-10 w-full", className)} aria-hidden="true">
-      <g fill="none" stroke="#1A7A50" strokeOpacity=".25" strokeWidth="1.5" strokeLinecap="round">
+      <g fill="none" stroke="#10263E" strokeOpacity=".25" strokeWidth="1.5" strokeLinecap="round">
         <path d="M0 14 C150 2 300 26 450 14 S750 2 900 14 S1100 26 1200 14" />
         <path d="M0 26 C150 14 300 38 450 26 S750 14 900 26 S1100 38 1200 26" />
       </g>

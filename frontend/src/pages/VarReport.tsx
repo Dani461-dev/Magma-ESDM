@@ -45,17 +45,17 @@ export function VarReport() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" to={`/app/jejak?code=${encodeURIComponent(code)}`}><History className="h-4 w-4 text-primary" />Jejak rekomendasi</Link>
-          {url ? <a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber MAGMA</a> : null}
+          <Link className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF3F8]" to={`/app/jejak?code=${encodeURIComponent(code)}`}><History className="h-4 w-4 text-primary" />Jejak rekomendasi</Link>
+          {url ? <a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF3F8]" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber MAGMA</a> : null}
         </div>
       </div>
 
       {(data as any).meta ? <StaleBanner meta={(data as any).meta} /> : null}
       {(data as any).meta ? <DataMeta meta={(data as any).meta} /> : null}
 
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(14,59,46,.04)]">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_1px_2px_rgba(16,38,62,.04)]">
         {([["ringkasan","Ringkasan"],["visual","Visual & Iklim"],["gempa","Kegempaan"]] as const).map(([id,label]) => (
-          <button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab===id?"bg-primary text-white shadow-[0_6px_16px_rgba(14,59,46,.2)]":"text-muted hover:bg-[#F2F5EE] hover:text-ink"}`}>{label}</button>
+          <button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab===id?"bg-primary text-white shadow-[0_6px_16px_rgba(16,38,62,.2)]":"text-muted hover:bg-[#EFF3F8] hover:text-ink"}`}>{label}</button>
         ))}
       </div>
 
@@ -77,7 +77,7 @@ export function VarReport() {
                   <div key={String(k)} className="contents"><dt className="text-muted">{k}</dt><dd className="font-medium text-ink">{String(v || "Tidak tersedia")}</dd></div>
                 ))}
               </dl>
-              <div className="mt-4 overflow-hidden rounded-xl border border-line bg-[#EEF2EA]">
+              <div className="mt-4 overflow-hidden rounded-xl border border-line bg-[#ECF0F5]">
                 <img src={fotoProxy(report.visual?.foto) || `${import.meta.env.BASE_URL}volcano-fallback.svg`} alt={`Foto pengamatan ${name}`} className="h-48 w-full object-cover" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} />
               </div>
               <div className="mt-1 text-[11px] text-muted">Foto pengamatan terbaru (jika tersedia dari sumber MAGMA).</div>
@@ -91,7 +91,7 @@ export function VarReport() {
               <SectionTitle title="Pengamatan visual" sub="Deskripsi dari laporan sumber" />
               <p className="kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{report.visual?.deskripsi || "Tidak tersedia"}</p>
               <div className="text-sm text-muted"><span className="font-semibold text-ink">Lainnya: </span>{report.visual?.lainnya || "Tidak tersedia"}</div>
-              {fotoProxy(report.visual?.foto) ? <img src={fotoProxy(report.visual?.foto)!} alt={`Foto pengamatan ${name}`} className="rounded-xl border border-line bg-[#EEF2EA]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} /> : <div className="rounded-xl border border-line bg-[#EEF2EA] p-6 text-sm text-muted">Foto pengamatan tidak tersedia.</div>}
+              {fotoProxy(report.visual?.foto) ? <img src={fotoProxy(report.visual?.foto)!} alt={`Foto pengamatan ${name}`} className="rounded-xl border border-line bg-[#ECF0F5]" loading="lazy" onError={(e)=>{ const img=e.currentTarget as HTMLImageElement; const fb=`${import.meta.env.BASE_URL}volcano-fallback.svg`; if(img.src!==fb) img.src=fb; }} /> : <div className="rounded-xl border border-line bg-[#ECF0F5] p-6 text-sm text-muted">Foto pengamatan tidak tersedia.</div>}
             </CardBody>
           </Card>
           <Card>
@@ -108,7 +108,7 @@ export function VarReport() {
               <SectionTitle title="Kegempaan" sub="Dikutip langsung dari laporan PVMBG" />
               <div className="space-y-2">
                 {gempaLines.length === 0 ? <span className="text-sm text-muted">Tidak ada catatan gempa.</span> : gempaLines.map((line: string, index: number) => (
-                  <p key={index} className="text-sm leading-7 text-[#1F3D33]">• {line}</p>
+                  <p key={index} className="text-sm leading-7 text-[#1B3350]">• {line}</p>
                 ))}
               </div>
             </CardBody>
@@ -124,7 +124,7 @@ export function VarReport() {
               ) : (
                 <div className="space-y-3">
                   {(derived.gempaParsed || []).map((gempa: any, index: number) => (
-                    <div key={index} className="rounded-xl border border-line bg-[#F7F9F4] p-4">
+                    <div key={index} className="rounded-xl border border-line bg-[#F5F8FB] p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-semibold text-ink">{gempa.type}</div>
                         <Badge tone="neutral">{gempa.count}×</Badge>

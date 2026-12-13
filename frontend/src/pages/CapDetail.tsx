@@ -54,7 +54,7 @@ export function CapDetail() {
             {cap.sender ? <Badge tone="neutral">Dari {cap.sender}</Badge> : null}
           </div>
         </div>
-        <a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#F2F5EE]" href={isVona ? `https://vsi.esdm.go.id/data/api/public/cap/vona/${ref}` : `https://vsi.esdm.go.id/data/api/public/cap/ven/${ref}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber CAP</a>
+        <a className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#EFF3F8]" href={isVona ? `https://vsi.esdm.go.id/data/api/public/cap/vona/${ref}` : `https://vsi.esdm.go.id/data/api/public/cap/ven/${ref}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4 text-primary" />Sumber CAP</a>
       </div>
 
       <StaleBanner meta={data.meta} />
@@ -75,7 +75,7 @@ export function CapDetail() {
             {info.description ? <p className="kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{info.description}</p> : null}
 
             {info.instruction ? (
-              <div className="rounded-xl border border-[#D5DDD3] bg-[#F7F9F4] p-4">
+              <div className="rounded-xl border border-[#D3DCE7] bg-[#F5F8FB] p-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-primary"><ShieldAlert className="h-4 w-4" />Instruksi PVMBG</div>
                 <p className="mt-2 kutipan-teks !text-[16px] !leading-7" data-verbatim="true">{info.instruction}</p>
               </div>
@@ -91,7 +91,7 @@ export function CapDetail() {
               <div className="space-y-2">
                 <div className="text-[10px] font-bold tracking-normal text-muted">AREA</div>
                 {(info.areas || []).map((area, areaIndex) => (
-                  <div key={areaIndex} className="rounded-xl border border-line bg-[#F7F9F4] p-3">
+                  <div key={areaIndex} className="rounded-xl border border-line bg-[#F5F8FB] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-2 text-sm font-semibold text-ink"><MapPinned className="h-4 w-4 text-primary" />{area.areaDesc || "Area tidak dinamai"}</div>
                       <span className="text-[11px] text-muted">Polygon: {area.polygons?.length ?? 0} · Lingkaran: {area.circles?.length ?? 0}</span>
@@ -112,7 +112,7 @@ export function CapDetail() {
         <CardBody>
           <SectionTitle title="Catatan kepatuhan" sub="Lensa hanya membaca CAP" />
           <p className="text-sm leading-6 text-muted">{cap.note || "Lensa hanya membaca CAP; tidak menerbitkan ulang peringatan."}</p>
-          <p className="mt-2 text-xs text-[#1F5A44]">Aplikasi ini bukan kanal peringatan resmi PVMBG.</p>
+          <p className="mt-2 text-xs text-[#1B3F66]">Aplikasi ini bukan kanal peringatan resmi PVMBG.</p>
         </CardBody>
       </Card>
     </div>
