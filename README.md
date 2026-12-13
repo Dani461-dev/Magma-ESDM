@@ -124,7 +124,17 @@ Warga calon relokasi, pendaki dan wisatawan, warga bantaran sungai
 
 ### Sengaja tidak dibuat
 
-Rute evakuasi, skor risiko, prediksi, notifikasi atau siaran massal ke warga, penyimpanan nomor HP, pelacakan lokasi, dan halaman admin. Cakupan dibuat sempit supaya yang ada bisa dipertanggungjawabkan. "Ikuti tempat" dengan notifikasi setelah persetujuan BPBD adalah rencana lanjutan, karena membutuhkan sistem admin dengan login dan log audit.
+Rute evakuasi, skor risiko, prediksi, siaran massal ke warga, notifikasi otomatis dari data PVMBG, penyimpanan nomor HP, dan pelacakan lokasi. Cakupan dibuat sempit supaya yang ada bisa dipertanggungjawabkan.
+
+### Ikuti tempat dan Admin BPBD
+
+Warga bisa mengikuti hingga 5 tempat dari Lembar Desa (`/app/ikuti`). Notifikasi hanya dibuat setelah petugas BPBD masuk ke `/app/bpbd` dan menyetujui Lembar Desa tempat itu. Riwayat notifikasi selalu bisa dibaca di aplikasi. Web Push menyusul kalau warga mengizinkannya dan server punya kunci VAPID. Server hanya menyimpan endpoint push dan kode desa, tanpa nama, nomor HP, atau lokasi. **Draf otomatis untuk BPBD.** Saat rekomendasi atau status PVMBG berubah, Lensa menyusun draf berisi kutipan PVMBG apa adanya, teks sebelumnya, ringkasan perubahan, dan usulan desa terdampak (desa dalam radius dari puncak, desa yang diikuti warga di kabupaten yang sama, atau desa yang ditambahkan petugas). Draf masuk ke kotak "Menunggu tinjauan" di `/app/bpbd`. Petugas menulis Catatan BPBD (misalnya titik kumpul yang ditetapkan BPBD, posko, dan nomor kontak), memilih desa, lalu menyetujui. Baru setelah itu pengikut desa tersebut menerima notifikasi, dan laporan publik terbuka di `/app/laporan-bpbd/{id}` dengan tombol "Bagikan ke WhatsApp" untuk grup kepala desa atau rumah sakit. Tidak ada yang terkirim tanpa persetujuan petugas.
+
+**Rencana setelah lomba:** meneruskan laporan yang disetujui ke kanal SMS atau WhatsApp resmi BPBD untuk kepala desa dan fasilitas kesehatan. Ini belum dibangun karena butuh API berbayar, verifikasi nomor, dan pengelolaan data kontak sesuai UU PDP.
+
+**Akun petugas.** Satu akun per pegawai, satu dashboard per instansi (misalnya BPBD Garut). Koordinator instansi menambah, menonaktifkan, dan mereset akun pegawainya dari dashboard; petugas meninjau dan menyetujui laporan. Petugas hanya melihat dan mengirim ke desa di kabupaten instansinya, dan setiap tindakan tercatat atas nama pegawai yang melakukannya. Tidak ada pendaftaran mandiri, supaya tidak ada yang bisa mengaku sebagai BPBD.
+
+Cara menyalakan: buat koordinator pertama dengan `python backend/scripts/buat_akun.py --instansi "BPBD Garut" --kabupaten "Kabupaten Garut" --username nama --nama "Nama Lengkap"`, lalu `python backend/scripts/buat_vapid.py` untuk kunci Web Push dan salin hasilnya ke `.env`.
 
 ## Teknologi
 
@@ -183,7 +193,7 @@ python -m lensa.forbidden_words frontend/src       # pemeriksa kata terlarang
 
 - Kredensial hanya di server (variabel lingkungan); `.env.example` tersedia; tidak ada rahasia di kode maupun riwayat git (dipindai gitleaks).
 - Frontend hanya memanggil API Lensa; permintaan ke MAGMA dibatasi, di-cache, dan hanya ke endpoint yang diizinkan.
-- Semua masukan divalidasi (koordinat, kode gunung, parameter peta); tidak ada fitur unggah berkas atau fungsi admin.
+- Semua masukan divalidasi (koordinat, kode gunung, parameter peta); tidak ada fitur unggah berkas. Fungsi admin BPBD wajib login (akun per pegawai, kata sandi ter-hash, sesi berbatas waktu, batas percobaan, batas wilayah per instansi, log audit).
 - Setiap tampilan data bencana memuat sumber ("MAGMA Indonesia, PVMBG"), waktu, dan keterangan bukan kanal resmi.
 - Aplikasi tidak memakai logo PVMBG, Badan Geologi, atau ESDM.
 - Foto gunung dari Wikimedia Commons berlisensi bebas dengan kredit per foto ([docs/DATA.md](docs/DATA.md)); foto pengamatan PVMBG diambil lewat server Lensa dan dicantumkan tanggalnya.

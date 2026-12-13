@@ -14,7 +14,7 @@
 - Produksi: HTTPS via Caddy (sertifikat otomatis).
 - Middleware menambahkan `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`.
-- CORS `*` hanya aman karena API read-only tanpa cookie/kredensial klien.
+- CORS `*` aman karena API tidak memakai cookie. Admin BPBD memakai header `Authorization: Bearer`, jadi tidak rentan CSRF.
 
 ## Input & penyalahgunaan
 - Validasi koordinat (`-90..90`, `-180..180`), `radius_km` (0–50), `max_pages` (1–25).
@@ -27,6 +27,24 @@
   (bukan URL), tidak ditulis ke log/database. Cache GFI memakai titik dibulatkan 3 desimal
   yang di-hash, dan hanya menyimpan atribut (bukan geometri/koordinat mentah).
 - "Lokasi saya sekarang" tidak menyimpan koordinat; QR tidak memuat koordinat.
+
+## Admin BPBD
+- **Satu akun per pegawai, satu dashboard per instansi.** Admin mati sampai ada minimal satu akun aktif. Koordinator pertama dibuat pengelola server dengan `python scripts/buat_akun.py`; setelah itu koordinator menambah pegawai dari dashboard. Tidak ada pendaftaran mandiri, karena siapa pun bisa mengaku "BPBD Garut".
+- Kata sandi disimpan sebagai hash scrypt (salt acak) di database; tidak pernah ada kata sandi asli di env, kode, atau log. Akun baru dan akun yang di-reset memakai kata sandi sementara acak (12 karakter, ditampilkan sekali) dan wajib menggantinya sebelum dashboard terbuka (minimal 10 karakter, bukan angka semua).
+- Peran: **koordinator** (mengelola akun instansinya) dan **petugas** (meninjau, menyetujui, menolak). Setiap permintaan memeriksa ulang akun dan instansinya masih aktif, jadi akun yang dinonaktifkan langsung kehilangan akses, termasuk sesi yang sedang berjalan. Reset kata sandi dan ganti kata sandi mengeluarkan perangkat lain.
+- **Batas wilayah.** Petugas hanya melihat draf yang wilayahnya terdampak, hanya bisa mengirim ke desa di kabupaten instansinya (dicek di server, bukan hanya di tampilan), dan hanya melihat log audit serta tinjauan instansinya sendiri. Nama instansi pada notifikasi diambil dari akun di server, bukan dari isian petugas, sehingga tidak bisa mengaku sebagai instansi lain. Data instansi lain dijawab "tidak ditemukan".
+- Nama pengguna yang tidak dikenal dan kata sandi salah dijawab dengan pesan yang sama, dan hash tiruan tetap dihitung supaya lama respons tidak membocorkan nama pengguna yang terdaftar.
+- Login mengembalikan token acak 256-bit. Database hanya menyimpan SHA-256 token. Sesi berakhir setelah `ADMIN_SESSION_HOURS` (default 8) dan dicabut saat keluar. Frontend menyimpan token di `sessionStorage`.
+- 5 percobaan gagal per 15 menit per IP, lalu HTTP 429. Di belakang Caddy, IP dibaca dari entri paling kanan `X-Forwarded-For` (`TRUST_PROXY=1`).
+- Log audit (`admin_audit`): masuk, gagal masuk, ditolak karena terkunci, keluar, setujui lembar (dengan hasil pengiriman push), tambah/nonaktifkan/reset akun, ganti kata sandi. Catatan masuk/keluar dan alamat IP tetap disimpan di server tetapi tidak ditampilkan di dashboard. Kata sandi tidak pernah dicatat. Tidak ada endpoint untuk mengubah atau menghapus log.
+- Tidak ada siaran massal: satu persetujuan hanya memberi tahu perangkat yang mengikuti desa yang dipilih petugas (opt-in), satu notifikasi per perangkat.
+- Draf otomatis tidak pernah terkirim sendiri. Draf yang belum disetujui atau ditolak tidak bisa dibaca publik (`/api/laporan-bpbd/{id}` → 404). Persetujuan bersifat sekali: draf yang sudah ditinjau ditolak dengan 409, termasuk saat dua petugas menekan bersamaan. Setujui, tolak, dan "periksa perubahan" tercatat di log audit.
+
+## Ikuti tempat dan Web Push
+- Server menyimpan endpoint push browser, kunci enkripsinya, dan kode desa yang diikuti (maks. 5). Tanpa nama, nomor HP, atau koordinat. Nama tempat buatan warga ada di `localStorage` perangkat.
+- Endpoint langganan dibatasi ke layanan push yang dikenal (FCM, Mozilla, Apple, Windows) lewat HTTPS, supaya server tidak bisa dipakai memanggil alamat sembarang (SSRF).
+- Langganan yang ditolak layanan push (HTTP 404/410) dihapus otomatis. Warga bisa berhenti kapan saja; daftar kosong menghapus langganan.
+- Kunci VAPID dibuat dengan `python scripts/buat_vapid.py`; kunci privat hanya di `.env` server.
 
 ## Informasi turunan
 - Field/kategori/kasus mirip dihitung Lensa dan diberi label

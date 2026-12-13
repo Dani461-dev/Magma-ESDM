@@ -7,14 +7,13 @@ import { ZonaTitik } from "../components/ZonaTitik";
 import { PemilihGunung } from "../components/PemilihGunung";
 import { formatDate, formatWib } from "../lib/format";
 import { DataMeta, DerivedNote, StaleBanner } from "../components/Compliance";
-import { Empty, ErrorBox, Loading, PageHeader, Card, CardBody, LevelPill, Badge, Kutipan, LabelTurunan } from "../components/ui";
+import { Empty, ErrorBox, Loading, PageHeader, LevelPill, Kutipan, LabelTurunan } from "../components/ui";
 
 export function Jejak() {
   const [params, setParams] = useSearchParams();
   const status = useQuery({ queryKey: ["volcano-status"], queryFn: api.volcanoStatus });
 
   const [code, setCode] = useState(params.get("code") || "");
-  const [semua, setSemua] = useState(false);
 
   const volcanoes: any[] = (status.data?.data as any)?.volcanoes ?? (status.data?.data as any)?.gunung ?? [];
 
@@ -41,15 +40,15 @@ export function Jejak() {
   const riwayat: any = payload.riwayat ?? {};
   const daftarVersi: any[] = Array.isArray(riwayat.versi) ? riwayat.versi : [];
   const ringkas: any = riwayat.ringkasan ?? {};
-  // Warga cukup melihat teks yang berlaku dan perubahan isi (jarak, arah, sungai, sasaran).
-  // Perubahan susunan kalimat saja disembunyikan dulu, tetap bisa dibuka.
-  const pentingUntukWarga = (v: any) => v.berlaku_sekarang || !v.perubahan || (v.perubahan.ringkasan || []).length > 0;
-  const tampil = semua ? daftarVersi : daftarVersi.filter(pentingUntukWarga).slice(0, 5);
-  const jumlahUbahIsi = daftarVersi.filter((v: any) => (v.perubahan?.ringkasan || []).length > 0).length;
+  // Kesimpulan satu kalimat: perubahan isi (jarak, arah, sungai, sasaran) yang paling baru.
+  // Daftar versi diurutkan dari yang terbaru.
+  const ubahIsi = daftarVersi.filter((v: any) => (v.perubahan?.ringkasan || []).length > 0);
+  const terakhirUbah: any = ubahIsi[0];
+  const sekarang: any = daftarVersi.find((v: any) => v.berlaku_sekarang);
+  const gabung = (r: string[]) => r.join("; ");
 
   const onPickCode = (next: string) => {
     setCode(next);
-    setSemua(false);
     setParams((p) => { const n = new URLSearchParams(p); if (next) n.set("code", next); else n.delete("code"); return n; }, { replace: true });
   };
 
@@ -98,62 +97,48 @@ export function Jejak() {
 
           <section className="panel space-y-5">
             <div>
-              <span className="eyebrow">Riwayat teks rekomendasi</span>
+              <span className="eyebrow">Perubahan rekomendasi</span>
               <h2 className="judul-panel mt-2">Apa yang Berubah?</h2>
-              {daftarVersi.length === 0 ? <p className="mt-2 text-[15px] text-tinta-2">Belum ada riwayat untuk gunung ini.</p> : jumlahUbahIsi > 0 ? <p className="mt-2 text-[15px] text-tinta-2">Berubah <b>{jumlahUbahIsi} kali</b> sejak {formatDate(ringkas.dari_tanggal)}.</p> : null}
-              {riwayat.sumber === "laporan" && daftarVersi.length > 0 ? (
-                <p className="mt-2 text-[14px] text-batu">Untuk gunung ini, Lensa baru menyimpan laporan 30 hari terakhir, jadi perubahan yang lebih lama belum terlihat.</p>
-              ) : null}
             </div>
-            <DerivedNote />
+            {daftarVersi.length === 0 ? (
+              <p className="text-[16px] leading-[26px] text-tinta-2">Belum ada riwayat teks rekomendasi untuk gunung ini.</p>
+            ) : (
+              <div className="rounded-[20px] bg-embun p-6">
+                {terakhirUbah ? (
+                  <>
+                    <div className="text-[14px] font-semibold text-tinta-2">
+                      {terakhirUbah.berlaku_sekarang ? `Sejak ${formatDate(terakhirUbah.mulai_tanggal)}, rekomendasi berubah:` : `Perubahan isi terakhir, ${formatDate(terakhirUbah.mulai_tanggal)}:`}
+                    </div>
+                    <p className="mt-2 text-[26px] font-extrabold leading-9 text-tinta">{gabung(terakhirUbah.perubahan.ringkasan)}.</p>
+                    {!terakhirUbah.berlaku_sekarang && sekarang ? (
+                      <p className="mt-3 text-[15px] leading-6 text-tinta-2">Teks diperbarui lagi pada {formatDate(sekarang.mulai_tanggal)}, tetapi jarak, arah, dan sungai yang disebut sama dengan sebelumnya.</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="text-[20px] font-bold leading-8 text-tinta">Belum ada perubahan jarak atau arah yang tercatat sejak {formatDate(ringkas.dari_tanggal)}.</p>
+                )}
+                <p className="mt-4 text-[14px] leading-6 text-batu">
+                  Pastikan papan informasi atau SOP Anda memakai angka ini. Teks lengkapnya ada di bagian "Yang Diminta PVMBG Saat Ini" di atas.
+                </p>
+              </div>
+            )}
+            <DerivedNote label="Kalimat perubahan dibaca otomatis oleh Lensa dari teks PVMBG, jadi baca juga teks resminya." />
+            {riwayat.sumber === "laporan" && daftarVersi.length > 0 ? (
+              <p className="text-[14px] text-batu">Untuk gunung ini, Lensa baru menyimpan laporan 30 hari terakhir, jadi perubahan yang lebih lama belum terlihat.</p>
+            ) : null}
 
-            <ol className="space-y-3">
-              {tampil.map((v: any) => (
-                <li key={v.ke}>
-                  <Card className={v.berlaku_sekarang ? "border-hijau" : ""}>
-                    <CardBody className="space-y-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {v.berlaku_sekarang ? <Badge tone="green">Berlaku sekarang</Badge> : null}
-                          <span className="text-[17px] font-bold text-tinta">
-                            {v.berlaku_sekarang ? `Sejak ${formatDate(v.mulai_tanggal)}` : `${formatDate(v.mulai_tanggal)} sampai ${formatDate(v.sampai_tanggal)}`}
-                          </span>
-                        </div>
-                        {v.dipakai_bergantian ? <p className="mt-1 text-[13px] text-batu">Teks ini sempat diganti lalu dipakai lagi.</p> : null}
-                        {v.celah_sebelum ? <p className="mt-1 text-[13px] text-batu">Ada laporan sebelum masa ini yang tidak tersimpan di arsip.</p> : null}
-                      </div>
-
-                      {v.perubahan ? (
-                        <>
-                          <div className="rounded-xl bg-embun p-4">
-                            <div className="text-[13px] font-semibold text-tinta-2">Yang berubah dari teks sebelumnya</div>
-                            {(v.perubahan.ringkasan || []).length ? (
-                              <ul className="mt-2 space-y-1">
-                                {v.perubahan.ringkasan.map((r: string) => <li key={r} className="text-[17px] font-bold leading-7 text-tinta">{r}</li>)}
-                              </ul>
-                            ) : (v.perubahan.ditambah?.length || v.perubahan.dihapus?.length) ? (
-                              <p className="mt-1 text-[15px] leading-6 text-tinta">Susunan kalimatnya berubah. Jarak, arah, dan sungai yang disebut tetap sama.</p>
-                            ) : (
-                              <p className="mt-1 text-[15px] leading-6 text-tinta">Hanya penulisan (tanda baca atau huruf besar) yang berubah. Isinya sama.</p>
-                            )}
-                          </div>
-                        </>
-                      ) : <p className="text-[14px] text-batu">Teks paling awal yang tercatat.</p>}
-
-                      <details className="rounded-xl border border-line bg-white">
-                        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Baca teks rekomendasi PVMBG ini</summary>
-                        <div className="whitespace-pre-wrap border-t border-line px-4 py-4 text-[15px] leading-7 text-hutan" data-verbatim="true">{v.teks}</div>
-                        {v.tautan ? <a className="block px-4 pb-4 text-[13px] font-semibold text-tautan underline" href={v.tautan} target="_blank" rel="noreferrer">Buka laporan aslinya di MAGMA</a> : null}
-                      </details>
-                    </CardBody>
-                  </Card>
-                </li>
-              ))}
-            </ol>
-            {daftarVersi.length > tampil.length || semua ? (
-              <button type="button" className="btn-semua" onClick={() => setSemua((x) => !x)}>
-                {semua ? "Tampilkan perubahan isi saja" : `Tampilkan semua ${daftarVersi.length} teks, termasuk yang hanya berubah susunan kalimatnya`}
-              </button>
+            {ubahIsi.length > 1 ? (
+              <details className="rounded-xl border border-line bg-white">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Perubahan sebelumnya ({ubahIsi.length - 1})</summary>
+                <ul className="divide-y divide-line border-t border-line">
+                  {ubahIsi.slice(1).map((v: any) => (
+                    <li key={v.ke} className="px-4 py-3">
+                      <div className="text-[13px] font-semibold text-tinta-2">{formatDate(v.mulai_tanggal)}</div>
+                      <div className="text-[16px] font-bold leading-6 text-tinta">{gabung(v.perubahan.ringkasan)}</div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
           </section>
         </div>

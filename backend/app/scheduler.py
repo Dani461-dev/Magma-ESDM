@@ -29,6 +29,9 @@ class ServerScheduler:
         from .status import status_payload
         payload = await status_payload()
         log.info("status diperbarui: mode=%s terverifikasi=%s", payload.get("mode"), payload.get("terverifikasi"))
+        # Susun draf laporan untuk petugas BPBD bila ada perubahan. Tidak mengirim apa pun.
+        from .services import deteksi
+        await asyncio.to_thread(deteksi.periksa, terverifikasi=bool(payload.get("terverifikasi")))
 
     async def _run_kesesuaian(self) -> None:
         from .routers.kesesuaian import kesesuaian

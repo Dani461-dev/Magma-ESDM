@@ -22,6 +22,9 @@ import { AdminOverview } from "./pages/admin/AdminOverview";
 import { AdminKesesuaian } from "./pages/admin/AdminKesesuaian";
 import { AdminKataTerlarang } from "./pages/admin/AdminKataTerlarang";
 import { AdminSnapshot } from "./pages/admin/AdminSnapshot";
+import { AdminBpbd } from "./pages/admin/AdminBpbd";
+import { TempatSaya } from "./pages/TempatSaya";
+import { LaporanBpbd } from "./pages/LaporanBpbd";
 
 /** Tautan lama/cetak (mis. QR "/#/jejak?code=SMR") diarahkan ke /app/..., query tetap. */
 function ToApp({ path }: { path: string }) {
@@ -57,6 +60,10 @@ export default function App() {
         <Route path="peta" element={<RiskMapPage />} />
         <Route path="kajian" element={<Kajian />} />
         <Route path="lembar-desa" element={<LembarDesa />} />
+        <Route path="ikuti" element={<TempatSaya />} />
+        {/* Fungsi admin: wajib login (token sesi dari /api/admin/masuk). */}
+        <Route path="bpbd" element={<AdminBpbd />} />
+        <Route path="laporan-bpbd/:id" element={<LaporanBpbd />} />
         <Route path="metode" element={<Metode />} />
         <Route path="cek-sop" element={<CekSop />} />
         <Route path="feed" element={<Cap />} />

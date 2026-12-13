@@ -122,8 +122,124 @@ def _init(conn: sqlite3.Connection) -> None:
             matched INTEGER,
             detail TEXT
         );
+
+        -- Instansi (mis. BPBD Garut) dan akun pegawainya. Satu dashboard per instansi.
+        CREATE TABLE IF NOT EXISTS instansi (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            kabupaten TEXT NOT NULL,
+            aktif INTEGER DEFAULT 1,
+            dibuat_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS petugas_akun (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            instansi_id INTEGER NOT NULL,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            nama TEXT NOT NULL,
+            peran TEXT NOT NULL DEFAULT 'petugas',
+            password_hash TEXT NOT NULL,
+            wajib_ganti INTEGER DEFAULT 1,
+            aktif INTEGER DEFAULT 1,
+            dibuat_at REAL NOT NULL,
+            terakhir_masuk_at REAL
+        );
+
+        -- Admin BPBD: sesi (hanya hash token), log audit, persetujuan lembar.
+        CREATE TABLE IF NOT EXISTS admin_sesi (
+            token_hash TEXT PRIMARY KEY,
+            petugas TEXT NOT NULL,
+            dibuat_at REAL NOT NULL,
+            kedaluwarsa_at REAL NOT NULL,
+            dicabut INTEGER DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS admin_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            waktu REAL NOT NULL,
+            petugas TEXT,
+            aksi TEXT NOT NULL,
+            sasaran TEXT,
+            detail TEXT,
+            ip TEXT
+        );
+        CREATE TABLE IF NOT EXISTS lembar_tinjauan (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            desa_kode TEXT NOT NULL,
+            desa_nama TEXT,
+            kecamatan TEXT,
+            kabupaten TEXT,
+            lat REAL,
+            lon REAL,
+            catatan TEXT,
+            petugas TEXT NOT NULL,
+            disetujui_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_tinjauan_desa ON lembar_tinjauan(desa_kode, disetujui_at);
+
+        -- Ikuti tempat: notifikasi di aplikasi + langganan Web Push.
+        -- Langganan hanya menyimpan endpoint push browser dan kode desa yang diikuti:
+        -- tanpa nama, nomor HP, atau lokasi pengguna.
+        CREATE TABLE IF NOT EXISTS notifikasi (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tinjauan_id INTEGER,
+            desa_kode TEXT NOT NULL,
+            judul TEXT NOT NULL,
+            isi TEXT NOT NULL,
+            url TEXT,
+            dibuat_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_notifikasi_desa ON notifikasi(desa_kode, dibuat_at);
+        CREATE TABLE IF NOT EXISTS push_langganan (
+            endpoint TEXT PRIMARY KEY,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            dibuat_at REAL NOT NULL,
+            diperbarui_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS push_ikuti (
+            endpoint TEXT NOT NULL,
+            desa_kode TEXT NOT NULL,
+            PRIMARY KEY (endpoint, desa_kode)
+        );
+        CREATE INDEX IF NOT EXISTS idx_push_ikuti_desa ON push_ikuti(desa_kode);
+
+        -- Draf laporan otomatis: dibuat sistem saat data PVMBG berubah, dikirim
+        -- ke pengikut hanya setelah petugas BPBD menyetujui.
+        CREATE TABLE IF NOT EXISTS laporan_draf (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kunci TEXT NOT NULL UNIQUE,
+            jenis TEXT NOT NULL,
+            kode_gunung TEXT,
+            nama_gunung TEXT,
+            kabupaten_gunung TEXT,
+            judul TEXT NOT NULL,
+            kutipan_pvmbg TEXT,
+            kutipan_lama TEXT,
+            ringkasan_json TEXT,
+            tanggal_sumber TEXT,
+            desa_json TEXT,
+            status TEXT NOT NULL DEFAULT 'menunggu',
+            dibuat_at REAL NOT NULL,
+            ditinjau_at REAL,
+            petugas TEXT,
+            instansi TEXT,
+            catatan_bpbd TEXT,
+            desa_dikirim_json TEXT,
+            alasan_tolak TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_draf_status ON laporan_draf(status, dibuat_at);
         """
     )
+    # Kolom tambahan untuk tabel yang sudah ada di database lama.
+    for tabel, kolom in (
+        ("admin_sesi", "akun_id INTEGER"),
+        ("admin_audit", "instansi_id INTEGER"),
+        ("lembar_tinjauan", "instansi_id INTEGER"),
+        ("laporan_draf", "instansi_id INTEGER"),
+    ):
+        try:
+            conn.execute(f"ALTER TABLE {tabel} ADD COLUMN {kolom}")
+        except sqlite3.OperationalError:
+            pass
     conn.commit()
 
 
@@ -583,3 +699,455 @@ def bump_daily_counter() -> int:
         )
         conn.commit()
     return count
+
+
+# ---------------------------------------------------------------- desa (satu)
+def get_desa(kode: str) -> dict[str, Any] | None:
+    with _lock:
+        row = _connection().execute(
+            "SELECT kode, nama, provinsi, kabupaten, kecamatan, lat, lon FROM desa WHERE kode = ?",
+            (kode,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def desa_by_nama(nama: str, kabupaten: str) -> list[dict[str, Any]]:
+    with _lock:
+        rows = _connection().execute(
+            "SELECT kode, nama, provinsi, kabupaten, kecamatan, lat, lon FROM desa "
+            "WHERE lower(nama) = lower(?) AND lower(kabupaten) LIKE lower(?) LIMIT 5",
+            (nama, f"%{kabupaten}%"),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def desa_berkoordinat() -> list[dict[str, Any]]:
+    with _lock:
+        rows = _connection().execute(
+            "SELECT kode, nama, provinsi, kabupaten, kecamatan, lat, lon FROM desa "
+            "WHERE lat IS NOT NULL AND lon IS NOT NULL"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+# ---------------------------------------------------------------- admin sesi
+def simpan_sesi(token_hash: str, akun_id: int, petugas: str, kedaluwarsa_at: float) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute(
+            "INSERT INTO admin_sesi(token_hash, akun_id, petugas, dibuat_at, kedaluwarsa_at) VALUES (?,?,?,?,?)",
+            (token_hash, akun_id, petugas, time.time(), kedaluwarsa_at),
+        )
+        conn.execute("DELETE FROM admin_sesi WHERE kedaluwarsa_at < ?", (time.time() - 86400,))
+        conn.commit()
+
+
+def ambil_sesi(token_hash: str) -> dict[str, Any] | None:
+    with _lock:
+        row = _connection().execute(
+            "SELECT s.token_hash, s.dibuat_at, s.kedaluwarsa_at, s.dicabut, s.akun_id, "
+            "a.username, a.nama, a.peran, a.wajib_ganti, a.aktif AS akun_aktif, "
+            "i.id AS instansi_id, i.nama AS instansi, i.kabupaten, i.aktif AS instansi_aktif "
+            "FROM admin_sesi s JOIN petugas_akun a ON a.id = s.akun_id "
+            "JOIN instansi i ON i.id = a.instansi_id WHERE s.token_hash = ?",
+            (token_hash,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def cabut_sesi(token_hash: str) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute("UPDATE admin_sesi SET dicabut = 1 WHERE token_hash = ?", (token_hash,))
+        conn.commit()
+
+
+# --------------------------------------------------------------- admin audit
+def catat_audit(
+    aksi: str,
+    petugas: str | None = None,
+    sasaran: str | None = None,
+    detail: Any = None,
+    ip: str | None = None,
+    instansi_id: int | None = None,
+) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute(
+            "INSERT INTO admin_audit(waktu, petugas, aksi, sasaran, detail, ip, instansi_id) VALUES (?,?,?,?,?,?,?)",
+            (
+                time.time(),
+                petugas,
+                aksi,
+                sasaran,
+                json.dumps(detail, ensure_ascii=False) if detail is not None else None,
+                ip,
+                instansi_id,
+            ),
+        )
+        conn.commit()
+
+
+def daftar_audit(limit: int = 100, instansi_id: int | None = None) -> list[dict[str, Any]]:
+    with _lock:
+        if instansi_id is None:
+            rows = _connection().execute(
+                "SELECT id, waktu, petugas, aksi, sasaran, detail, ip, instansi_id FROM admin_audit "
+                "ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        else:
+            rows = _connection().execute(
+                "SELECT id, waktu, petugas, aksi, sasaran, detail, ip, instansi_id FROM admin_audit "
+                "WHERE instansi_id = ? ORDER BY id DESC LIMIT ?",
+                (instansi_id, limit),
+            ).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["detail"] = _loads(item.get("detail"), None)
+        result.append(item)
+    return result
+
+
+# ------------------------------------------------------------ lembar tinjauan
+def simpan_tinjauan(
+    desa: dict[str, Any], lat: float | None, lon: float | None, catatan: str | None, petugas: str,
+    instansi_id: int | None = None,
+) -> dict[str, Any]:
+    with _lock:
+        conn = _connection()
+        cur = conn.execute(
+            "INSERT INTO lembar_tinjauan(desa_kode, desa_nama, kecamatan, kabupaten, lat, lon, "
+            "catatan, petugas, disetujui_at, instansi_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (
+                desa["kode"],
+                desa.get("nama"),
+                desa.get("kecamatan"),
+                desa.get("kabupaten"),
+                lat,
+                lon,
+                catatan,
+                petugas,
+                time.time(),
+                instansi_id,
+            ),
+        )
+        row = conn.execute("SELECT * FROM lembar_tinjauan WHERE id = ?", (cur.lastrowid,)).fetchone()
+        conn.commit()
+    return dict(row)
+
+
+def daftar_tinjauan(limit: int = 50, instansi_id: int | None = None) -> list[dict[str, Any]]:
+    with _lock:
+        if instansi_id is None:
+            rows = _connection().execute("SELECT * FROM lembar_tinjauan ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        else:
+            rows = _connection().execute(
+                "SELECT * FROM lembar_tinjauan WHERE instansi_id = ? ORDER BY id DESC LIMIT ?", (instansi_id, limit)
+            ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def tinjauan_terakhir(kode_list: list[str]) -> dict[str, dict[str, Any]]:
+    if not kode_list:
+        return {}
+    tanda = ",".join("?" for _ in kode_list)
+    with _lock:
+        rows = _connection().execute(
+            f"SELECT * FROM lembar_tinjauan WHERE desa_kode IN ({tanda}) ORDER BY id ASC",
+            tuple(kode_list),
+        ).fetchall()
+    return {row["desa_kode"]: dict(row) for row in rows}
+
+
+# ----------------------------------------------------------------- notifikasi
+def simpan_notifikasi(tinjauan_id: int, desa_kode: str, judul: str, isi: str, url: str) -> dict[str, Any]:
+    with _lock:
+        conn = _connection()
+        cur = conn.execute(
+            "INSERT INTO notifikasi(tinjauan_id, desa_kode, judul, isi, url, dibuat_at) VALUES (?,?,?,?,?,?)",
+            (tinjauan_id, desa_kode, judul, isi, url, time.time()),
+        )
+        row = conn.execute("SELECT * FROM notifikasi WHERE id = ?", (cur.lastrowid,)).fetchone()
+        conn.commit()
+    return dict(row)
+
+
+def daftar_notifikasi(kode_list: list[str], limit: int = 50) -> list[dict[str, Any]]:
+    if not kode_list:
+        return []
+    tanda = ",".join("?" for _ in kode_list)
+    with _lock:
+        rows = _connection().execute(
+            f"SELECT id, desa_kode, judul, isi, url, dibuat_at FROM notifikasi "
+            f"WHERE desa_kode IN ({tanda}) ORDER BY id DESC LIMIT ?",
+            (*kode_list, limit),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+# ------------------------------------------------------------------ web push
+def simpan_langganan(endpoint: str, p256dh: str, auth: str, kode_list: list[str]) -> None:
+    sekarang = time.time()
+    with _lock:
+        conn = _connection()
+        conn.execute(
+            "INSERT INTO push_langganan(endpoint, p256dh, auth, dibuat_at, diperbarui_at) "
+            "VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET "
+            "p256dh=excluded.p256dh, auth=excluded.auth, diperbarui_at=excluded.diperbarui_at",
+            (endpoint, p256dh, auth, sekarang, sekarang),
+        )
+        conn.execute("DELETE FROM push_ikuti WHERE endpoint = ?", (endpoint,))
+        conn.executemany(
+            "INSERT OR IGNORE INTO push_ikuti(endpoint, desa_kode) VALUES (?,?)",
+            [(endpoint, kode) for kode in kode_list],
+        )
+        conn.commit()
+
+
+def hapus_langganan(endpoint: str) -> bool:
+    with _lock:
+        conn = _connection()
+        conn.execute("DELETE FROM push_ikuti WHERE endpoint = ?", (endpoint,))
+        cur = conn.execute("DELETE FROM push_langganan WHERE endpoint = ?", (endpoint,))
+        conn.commit()
+    return cur.rowcount > 0
+
+
+def langganan_untuk_desa(desa_kode: str) -> list[dict[str, Any]]:
+    with _lock:
+        rows = _connection().execute(
+            "SELECT l.endpoint, l.p256dh, l.auth FROM push_langganan l "
+            "JOIN push_ikuti i ON i.endpoint = l.endpoint WHERE i.desa_kode = ?",
+            (desa_kode,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def hitung_langganan() -> int:
+    with _lock:
+        row = _connection().execute("SELECT COUNT(*) AS n FROM push_langganan").fetchone()
+    return int(row["n"]) if row else 0
+
+
+def desa_diikuti() -> list[str]:
+    """Kode desa yang punya pengikut push (tanpa data pengikutnya)."""
+    with _lock:
+        rows = _connection().execute("SELECT DISTINCT desa_kode FROM push_ikuti").fetchall()
+    return [row["desa_kode"] for row in rows]
+
+
+def langganan_untuk_banyak_desa(kode_list: list[str]) -> list[dict[str, Any]]:
+    """Satu baris per perangkat, walau perangkat itu mengikuti beberapa desa terdampak."""
+    if not kode_list:
+        return []
+    tanda = ",".join("?" for _ in kode_list)
+    with _lock:
+        rows = _connection().execute(
+            "SELECT l.endpoint, l.p256dh, l.auth, MIN(i.desa_kode) AS desa_kode FROM push_langganan l "
+            f"JOIN push_ikuti i ON i.endpoint = l.endpoint WHERE i.desa_kode IN ({tanda}) "
+            "GROUP BY l.endpoint",
+            tuple(kode_list),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+# ------------------------------------------------------------- laporan draf
+def _draf_keluar(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    item["ringkasan"] = _loads(item.pop("ringkasan_json"), [])
+    item["desa"] = _loads(item.pop("desa_json"), [])
+    item["desa_dikirim"] = _loads(item.pop("desa_dikirim_json"), [])
+    return item
+
+
+def simpan_draf(draf: dict[str, Any]) -> bool:
+    """Simpan draf baru; False kalau kejadian yang sama sudah pernah dibuatkan draf."""
+    with _lock:
+        conn = _connection()
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO laporan_draf(kunci, jenis, kode_gunung, nama_gunung, kabupaten_gunung, "
+            "judul, kutipan_pvmbg, kutipan_lama, ringkasan_json, tanggal_sumber, desa_json, dibuat_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                draf["kunci"],
+                draf["jenis"],
+                draf.get("kode_gunung"),
+                draf.get("nama_gunung"),
+                draf.get("kabupaten_gunung"),
+                draf["judul"],
+                draf.get("kutipan_pvmbg"),
+                draf.get("kutipan_lama"),
+                json.dumps(draf.get("ringkasan") or [], ensure_ascii=False),
+                draf.get("tanggal_sumber"),
+                json.dumps(draf.get("desa") or [], ensure_ascii=False),
+                time.time(),
+            ),
+        )
+        conn.commit()
+    return cur.rowcount > 0
+
+
+def daftar_draf(status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    with _lock:
+        if status:
+            rows = _connection().execute(
+                "SELECT * FROM laporan_draf WHERE status = ? ORDER BY tanggal_sumber DESC, id DESC LIMIT ?",
+                (status, limit),
+            ).fetchall()
+        else:
+            rows = _connection().execute(
+                "SELECT * FROM laporan_draf ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()
+    return [_draf_keluar(row) for row in rows]
+
+
+def ambil_draf(draf_id: int) -> dict[str, Any] | None:
+    with _lock:
+        row = _connection().execute("SELECT * FROM laporan_draf WHERE id = ?", (draf_id,)).fetchone()
+    return _draf_keluar(row) if row else None
+
+
+def tutup_draf(
+    draf_id: int,
+    status: str,
+    petugas: str,
+    *,
+    instansi: str | None = None,
+    catatan: str | None = None,
+    desa_dikirim: list[dict[str, Any]] | None = None,
+    alasan_tolak: str | None = None,
+    instansi_id: int | None = None,
+) -> bool:
+    """Ubah draf 'menunggu' menjadi 'dikirim' atau 'ditolak'. False kalau sudah ditinjau petugas lain."""
+    with _lock:
+        conn = _connection()
+        cur = conn.execute(
+            "UPDATE laporan_draf SET status = ?, ditinjau_at = ?, petugas = ?, instansi = ?, "
+            "catatan_bpbd = ?, desa_dikirim_json = ?, alasan_tolak = ?, instansi_id = ? "
+            "WHERE id = ? AND status = 'menunggu'",
+            (
+                status,
+                time.time(),
+                petugas,
+                instansi,
+                catatan,
+                json.dumps(desa_dikirim or [], ensure_ascii=False),
+                alasan_tolak,
+                instansi_id,
+                draf_id,
+            ),
+        )
+        conn.commit()
+    return cur.rowcount > 0
+
+
+def notifikasi_laporan(desa_kode: str, judul: str, isi: str, url: str) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute(
+            "INSERT INTO notifikasi(tinjauan_id, desa_kode, judul, isi, url, dibuat_at) VALUES (NULL,?,?,?,?,?)",
+            (desa_kode, judul, isi, url, time.time()),
+        )
+        conn.commit()
+
+
+
+# ------------------------------------------------------------ instansi & akun
+def buat_instansi(nama: str, kabupaten: str) -> int:
+    with _lock:
+        conn = _connection()
+        row = conn.execute("SELECT id FROM instansi WHERE nama = ?", (nama,)).fetchone()
+        if row:
+            return int(row["id"])
+        cur = conn.execute(
+            "INSERT INTO instansi(nama, kabupaten, dibuat_at) VALUES (?,?,?)", (nama, kabupaten, time.time())
+        )
+        conn.commit()
+    return int(cur.lastrowid)
+
+
+_AKUN_SQL = (
+    "SELECT a.id, a.instansi_id, a.username, a.nama, a.peran, a.password_hash, a.wajib_ganti, a.aktif, "
+    "a.dibuat_at, a.terakhir_masuk_at, i.nama AS instansi, i.kabupaten, i.aktif AS instansi_aktif "
+    "FROM petugas_akun a JOIN instansi i ON i.id = a.instansi_id "
+)
+
+
+def buat_akun(
+    instansi_id: int, username: str, nama: str, peran: str, password_hash: str, wajib_ganti: bool = True
+) -> int:
+    """sqlite3.IntegrityError kalau nama pengguna sudah dipakai."""
+    with _lock:
+        conn = _connection()
+        cur = conn.execute(
+            "INSERT INTO petugas_akun(instansi_id, username, nama, peran, password_hash, wajib_ganti, dibuat_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (instansi_id, username, nama, peran, password_hash, 1 if wajib_ganti else 0, time.time()),
+        )
+        conn.commit()
+    return int(cur.lastrowid)
+
+
+def get_akun_by_username(username: str) -> dict[str, Any] | None:
+    with _lock:
+        row = _connection().execute(_AKUN_SQL + "WHERE a.username = ?", (username,)).fetchone()
+    return dict(row) if row else None
+
+
+def get_akun(akun_id: int) -> dict[str, Any] | None:
+    with _lock:
+        row = _connection().execute(_AKUN_SQL + "WHERE a.id = ?", (akun_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def daftar_akun(instansi_id: int) -> list[dict[str, Any]]:
+    with _lock:
+        rows = _connection().execute(
+            _AKUN_SQL + "WHERE a.instansi_id = ? ORDER BY a.peran = 'koordinator' DESC, a.nama", (instansi_id,)
+        ).fetchall()
+    return [{k: v for k, v in dict(row).items() if k != "password_hash"} for row in rows]
+
+
+def set_akun_aktif(akun_id: int, aktif: bool) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute("UPDATE petugas_akun SET aktif = ? WHERE id = ?", (1 if aktif else 0, akun_id))
+        conn.commit()
+
+
+def set_akun_sandi(akun_id: int, password_hash: str, wajib_ganti: bool) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute(
+            "UPDATE petugas_akun SET password_hash = ?, wajib_ganti = ? WHERE id = ?",
+            (password_hash, 1 if wajib_ganti else 0, akun_id),
+        )
+        conn.commit()
+
+
+def catat_masuk_terakhir(akun_id: int) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute("UPDATE petugas_akun SET terakhir_masuk_at = ? WHERE id = ?", (time.time(), akun_id))
+        conn.commit()
+
+
+def hitung_akun_aktif() -> int:
+    with _lock:
+        row = _connection().execute(
+            "SELECT COUNT(*) AS n FROM petugas_akun a JOIN instansi i ON i.id = a.instansi_id "
+            "WHERE a.aktif = 1 AND i.aktif = 1"
+        ).fetchone()
+    return int(row["n"]) if row else 0
+
+
+def cabut_sesi_akun(akun_id: int, kecuali_hash: str | None = None) -> None:
+    with _lock:
+        conn = _connection()
+        conn.execute(
+            "UPDATE admin_sesi SET dicabut = 1 WHERE akun_id = ? AND token_hash != ?",
+            (akun_id, kecuali_hash or ""),
+        )
+        conn.commit()

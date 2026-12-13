@@ -1,5 +1,6 @@
 import { QrKode } from "../components/QrKode";
 import { BagikanWhatsApp, PENUTUP_PESAN } from "../components/BagikanWhatsApp";
+import { IkutiTempat } from "../components/IkutiTempat";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -286,6 +287,7 @@ export function LembarDesa() {
           ) : lembar.isLoading ? <Loading label="Menyusun lembar…" /> : lembar.isError ? <ErrorBox error={lembar.error} /> : d ? (
             <div className="space-y-4">
               {lembar.data?.meta ? <DataMeta meta={lembar.data.meta as any} /> : null}
+              <IkutiTempat lat={Number(d.lat)} lon={Number(d.lon)} nama={d.nama || point.nama} kabupaten={kabupaten} />
               <BagikanWhatsApp
                 pesan={[
                   `Lembar Desa ${d.nama || "titik terpilih"}${kabupaten ? ` (${kabupaten})` : ""} dari Lensa MAGMA: zona resmi PVMBG di titik desa, rekomendasi gunung api terdekat, kajian gerakan tanah, dan fasilitas penting. Bisa dicetak untuk balai desa.`,

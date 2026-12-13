@@ -8,26 +8,27 @@ import { api, API_BASE } from "../lib/api";
 type NavItem = { to: string; label: string; end?: boolean; menuSaja?: boolean };
 
 const NAV: NavItem[] = [
-  // Fitur yang tidak ada di MAGMA didahulukan; status semua gunung tetap satu klik.
+  { to: "/app/kajian", label: "Gerakan Tanah" },
+  { to: "/app/gunung", label: "Gunung Api" },
+  { to: "/app/lembar-desa", label: "Lembar Cetak" },
   { to: "/app/jejak", label: "Apa yang Berubah" },
   { to: "/app/cek-sop", label: "Cek SOP" },
-  { to: "/app/kajian", label: "Gerakan Tanah" },
-  { to: "/app/lembar-desa", label: "Lembar Cetak" },
-  { to: "/app/gunung", label: "Gunung Api" },
   { to: "/app", label: "Ringkasan", end: true },
+  { to: "/app/ikuti", label: "Tempat yang Saya Ikuti", menuSaja: true },
   { to: "/app/peta", label: "Peta & Cek Titik", menuSaja: true },
   { to: "/app/laporan", label: "Laporan Harian", menuSaja: true },
   { to: "/app/gerakan-tanah", label: "Laporan Gerakan Tanah", menuSaja: true },
   { to: "/app/feed", label: "Untuk Pengembang", menuSaja: true },
   { to: "/app/metode", label: "Cara Kerja", menuSaja: true },
+  { to: "/app/bpbd", label: "Petugas BPBD", menuSaja: true },
 ];
 
 /** Menu beranda (desain.md v2 §6). */
 export const NAV_BERANDA: NavItem[] = [
-  { to: "/app/jejak", label: "Apa yang Berubah" },
   { to: "/app/kajian", label: "Gerakan Tanah" },
-  { to: "/app/lembar-desa", label: "Lembar Cetak" },
   { to: "/app/gunung", label: "Gunung Api" },
+  { to: "/app/lembar-desa", label: "Lembar Cetak" },
+  { to: "/app/jejak", label: "Apa yang Berubah" },
 ];
 
 function useDataMode() {
@@ -218,6 +219,8 @@ export function SiteFooter() {
             <Link className="hover:text-hijau-tua" to="/app/laporan">Laporan Harian</Link>
             <Link className="hover:text-hijau-tua" to="/app/metode">Cara Kerja</Link>
             <Link className="hover:text-hijau-tua" to="/app/feed">API</Link>
+            <Link className="hover:text-hijau-tua" to="/app/ikuti">Tempat Saya</Link>
+            <Link className="hover:text-hijau-tua" to="/app/bpbd">Masuk Petugas BPBD</Link>
           </nav>
           <div className="flex gap-2">
             <a className="kaca grid h-11 w-11 place-items-center rounded-full" href="https://github.com/Dani461-dev/Magma-ESDM" target="_blank" rel="noreferrer" aria-label="Kode sumber di GitHub"><Code2 className="h-5 w-5" /></a>

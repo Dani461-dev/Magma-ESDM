@@ -69,9 +69,15 @@ SCHEDULER_STATUS_SEC = _int("SCHEDULER_STATUS_SEC", 300)
 SCHEDULER_KESESUAIAN_SEC = _int("SCHEDULER_KESESUAIAN_SEC", 900)
 SCHEDULER_SNAPSHOT_SEC = _int("SCHEDULER_SNAPSHOT_SEC", 3600)
 
-# Optional admin (BPBD) and Web Push. Off unless configured.
-ADMIN_PASSWORD_HASH = _get("ADMIN_PASSWORD_HASH")
-ADMIN_SESSION_SECRET = _get("ADMIN_SESSION_SECRET")
+# Admin BPBD dan Web Push. Mati sampai dikonfigurasi.
+# Akun petugas disimpan di database; buat akun pertama dengan: python scripts/buat_akun.py
+ADMIN_SESSION_HOURS = _int("ADMIN_SESSION_HOURS", 8)
+# Di belakang reverse proxy (Caddy), alamat IP klien dibaca dari X-Forwarded-For
+# (entri paling kanan, yang ditulis proxy sendiri) untuk batas percobaan login.
+TRUST_PROXY = _get("TRUST_PROXY", "0").lower() in ("1", "true", "yes", "on")
+# Draf otomatis untuk BPBD: perubahan rekomendasi PVMBG sejak sekian hari lalu.
+DETEKSI_HARI = _int("DETEKSI_HARI", 45)
+# Kunci VAPID dibuat dengan: python scripts/buat_vapid.py
 VAPID_PUBLIC_KEY = _get("VAPID_PUBLIC_KEY")
 VAPID_PRIVATE_KEY = _get("VAPID_PRIVATE_KEY")
 VAPID_SUBJECT = _get("VAPID_SUBJECT", "mailto:lensa@example.org")

@@ -139,7 +139,7 @@ Setelah lembar disetujui BPBD, informasinya sampai ke warga lewat tiga jalur, **
 | Kebutuhan warga | Solusi | Tingkat |
 |---|---|---|
 | Sedang berada di suatu tempat dan ingin tahu informasi resmi di situ | **"Lihat untuk lokasi saya sekarang"**: GPS dibaca sekali saat tombol ditekan → Lembar Desa untuk titik itu (zona resmi, rekomendasi berlaku, kajian sekitar, fasilitas). Koordinat tidak disimpan dan tidak dikirim lewat URL | **Pembeda** |
-| Tempat yang rutin dipedulikan (rumah, kerja, kampung halaman, sekolah anak) | **"Ikuti tempat"**: hingga 5 tempat dengan nama sendiri ("Rumah", "Rumah Ibu"). Web Push **hanya terkirim setelah petugas BPBD menyetujui** Lembar Desa tempat itu. Isi notifikasi: "Lembar Desa [nama] telah ditinjau BPBD [kabupaten], [tanggal]. Buka untuk membaca." Ada riwayat notifikasi di aplikasi dan tombol "Berhenti mengikuti" | Kalau sempat (setelah Admin BPBD jalan) |
+| Tempat yang rutin dipedulikan (rumah, kerja, kampung halaman, sekolah anak) | **"Ikuti tempat"**: hingga 5 tempat dengan nama sendiri ("Rumah", "Rumah Ibu"). Web Push **hanya terkirim setelah petugas BPBD menyetujui** Lembar Desa tempat itu. Isi notifikasi: "Lembar Desa [nama] telah ditinjau BPBD [kabupaten], [tanggal]. Buka untuk membaca." Ada riwayat notifikasi di aplikasi dan tombol "Berhenti mengikuti" | Dibangun 13 Des (`/app/ikuti`, Admin BPBD di `/app/bpbd`) |
 | Grup warga yang sudah ada (RT, PKK, desa) | **"Bagikan ke WhatsApp"**: tombol yang membuka WhatsApp dengan pesan + tautan lembar yang disetujui. Tidak memakai API berbayar, tidak menyimpan nomor | Kalau sempat (murah) |
 | Pendatang, pendaki, wisatawan | **QR di Lembar Desa dan Lembar Perubahan** yang ditempel di basecamp, pos pendakian, atau balai desa | Sudah ada (bagian dari lembar cetak) |
 
@@ -147,6 +147,12 @@ Aturan:
 - **Tidak ada notifikasi otomatis dari data PVMBG.** Pemicunya selalu persetujuan petugas BPBD.
 - Langganan Web Push hanya menyimpan *endpoint* push browser + daftar tempat yang diikuti, tanpa nama, nomor HP, atau lokasi pengguna.
 - Notifikasi di dalam aplikasi (riwayat) menjadi alternatif open source untuk layanan push bawaan browser, sesuai jawaban panitia.
+
+**Status 13 Des: "Ikuti tempat" versi penuh dibangun.** Sebelumnya ditunda karena tiga alasan; ketiganya kini dijawab:
+- *Web Push ada di daftar Dicoret.* Dipindah ke "Kalau sempat → dibangun" setelah semua Wajib berjalan. Tanpa kunci VAPID di server, push mati dan riwayat di aplikasi tetap berjalan.
+- *Butuh Admin BPBD dengan login.* Dibangun di `/app/bpbd`: akun per pegawai (koordinator dan petugas) dalam satu dashboard per instansi, kata sandi ter-hash scrypt di database, kata sandi sementara yang wajib diganti, batas wilayah per kabupaten, token sesi acak (server hanya menyimpan hash-nya, berakhir 8 jam, dicabut saat keluar), batas 5 percobaan gagal per 15 menit per IP, dan log audit untuk setiap masuk, gagal masuk, keluar, dan persetujuan. Semua endpoint `/api/admin/*` menolak permintaan tanpa sesi.
+- *Draf otomatis (ditambahkan 13 Des sore).* Sistem menyusun draf saat rekomendasi atau status PVMBG berubah; petugas menambah Catatan BPBD (titik kumpul yang ditetapkan BPBD, posko) dan menyetujui. Pemicunya tetap persetujuan petugas, bukan data PVMBG. "Tempat aman" tidak pernah disimpulkan Lensa; hanya muncul kalau ditulis petugas di Catatan BPBD. Kepala desa dan rumah sakit menerima kalau mengikuti desanya, atau lewat "Bagikan ke WhatsApp" dari BPBD; nomor HP tidak disimpan.
+- *Langganan push menyimpan data pengguna.* Server hanya menyimpan endpoint push browser dan kode desa yang diikuti. Nama tempat buatan warga dan daftar tempat ada di perangkat warga. Endpoint dibatasi ke layanan push browser yang dikenal (mencegah SSRF), dan langganan yang kedaluwarsa (HTTP 404/410) dihapus otomatis.
 
 **Rencana pengembangan (ditulis di README, tidak dibangun):** jika BPBD memiliki kanal SMS atau WhatsApp resmi, Lensa dapat meneruskan lembar yang telah disetujui ke kanal tersebut. Pengiriman langsung ke nomor HP warga tidak dibangun sekarang karena butuh API berbayar, verifikasi nomor (OTP), dan pengelolaan data pribadi sesuai UU PDP.
 
@@ -296,9 +302,9 @@ Uji tampilan memakai Playwright. **Semua lisensi diverifikasi ulang sebelum subm
 | | P11 **Daftar Fasilitas untuk BPBD** (cetak + CSV) | B (data) + D1 + D2 |
 | | P12 **"Lihat untuk lokasi saya sekarang"** (GPS sekali, tidak disimpan → Lembar Desa titik itu) | A (endpoint POST) + D1 |
 | **Kalau sempat** | Titik kumpul tercatat OSM, berlabel tidak resmi, tanpa rute (A + D1) · **Mode Admin BPBD** tanpa siaran massal (A + D1 + D2) · **Ikuti tempat + Web Push setelah persetujuan BPBD** (A: VAPID & pengiriman; D1: service worker, tombol, riwayat) · **Bagikan ke WhatsApp** (D1) · Pembanding field jarak dengan poligon CAP VEN (B) · uji pemahaman kecil 5–8 orang (D2) · cek aksesibilitas WCAG dasar (D1) | — |
-| **Dicoret** | Notifikasi ntfy, chatbot/Cari LLM, statistik pembanding gempa, evaluasi parser gempa besar, hitungan nasional yang butuh tarikan data besar, Web Push, Telegram, rute evakuasi ke "tempat aman", pengumuman/siaran langsung ke warga atau fasilitas, pengiriman ke nomor HP (WhatsApp/SMS), pelacakan lokasi terus-menerus, skor risiko, data hujan | — |
+| **Dicoret** | Notifikasi ntfy, chatbot/Cari LLM, statistik pembanding gempa, evaluasi parser gempa besar, hitungan nasional yang butuh tarikan data besar, Telegram, rute evakuasi ke "tempat aman", pengumuman/siaran langsung ke warga atau fasilitas, pengiriman ke nomor HP (WhatsApp/SMS), pelacakan lokasi terus-menerus, skor risiko, data hujan | — |
 
-> Web Push dan "jalur ke titik aman" dinyatakan **boleh** oleh panitia, tetapi sengaja tidak diambil agar cakupan tetap sempit.
+> Web Push dan "jalur ke titik aman" dinyatakan **boleh** oleh panitia. "Jalur ke titik aman" tetap tidak diambil. Web Push dibangun 13 Des, hanya untuk "Ikuti tempat" setelah persetujuan BPBD.
 
 > Angka gempa di kartu gunung cukup ditampilkan sebagai **kalimat asli + glosarium**. Parser gempa yang sudah ada tidak perlu dievaluasi besar-besaran.
 

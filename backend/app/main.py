@@ -12,6 +12,7 @@ from .gateway import GatewayError, gateway
 from .scheduler import scheduler
 from .services import impor_snapshot
 from .routers import (
+    admin,
     areas,
     cap,
     cek_titik,
@@ -23,6 +24,7 @@ from .routers import (
     geo,
     ground,
     health,
+    ikuti,
     kajian,
     kata_terlarang,
     kesesuaian,
@@ -108,6 +110,8 @@ for router in (
     peta.router,
     press.router,
     kata_terlarang.router,
+    ikuti.router,
+    admin.router,
 ):
     app.include_router(router)
 
