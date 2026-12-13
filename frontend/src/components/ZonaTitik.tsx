@@ -90,6 +90,45 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
   const meta: any = mut.data?.meta ?? null;
   const zona: any[] = data?.zona_resmi ?? [];
 
+  // Kartu keterangan zona resmi satu lapisan. Di layar lebar tampil di bawah legendanya, di layar kecil di samping formulir.
+  const kartuZona = (z: any) => {
+    const label = layers.find((l) => l.id === z.layer)?.label || z.layer;
+    const attrs: any[] = z.attributes ?? [];
+    return (
+      <figure key={z.layer} className="kutipan-resmi !px-4 !py-4" data-verbatim="true">
+          <figcaption className="kutipan-atribut">Keterangan peta resmi PVMBG · {label}</figcaption>
+          {z.error ? <div className="mt-2 text-[14px] text-batu">Layer ini tidak dapat diperiksa saat ini. Lihat MAGMA.</div>
+            : attrs.length === 0 ? <div className="mt-2 text-[14px] text-batu">Titik ini tidak berada di dalam zona pada peta ini.</div>
+            : attrs.map((a, i) => (
+              <div key={i}>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
+                  {Object.entries(a).filter(([k, v]) => NAMA_ATRIBUT[k.toLowerCase()] && v !== null && v !== "").map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-[13px] leading-[22px] text-batu">{NAMA_ATRIBUT[k.toLowerCase()]}</dt>
+                      <dd className="font-resmi leading-[22px] text-hutan">{String(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {Object.entries(a).some(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "") ? (
+                  <details className="mt-2 text-[13px]">
+                    <summary className="cursor-pointer text-batu">Kode lain di peta (untuk petugas)</summary>
+                    <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                      {Object.entries(a).filter(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "").map(([k, v]) => (
+                        <div key={k} className="contents">
+                          <dt className="font-mono text-[12px] text-batu">{k}</dt>
+                          <dd className="font-resmi text-hutan">{String(v)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                ) : null}
+              </div>
+            ))}
+          {z.fetched_at ? <div className="mt-2 text-[12px] text-batu">Diambil {formatWib(new Date(Number(z.fetched_at) * 1000).toISOString())} WIB</div> : null}
+        </figure>
+    );
+  };
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-3">
@@ -103,7 +142,8 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {layers.map((l) => (
-            <figure key={l.id} className="kartu p-4">
+            <div key={l.id} className="space-y-3">
+            <figure className="kartu p-4">
               <figcaption className="text-[14px] font-semibold text-tinta">Legenda resmi: {l.label}</figcaption>
               <img
                 className="mt-3 max-w-full"
@@ -112,6 +152,8 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
                 onError={(e) => { (e.currentTarget as HTMLImageElement).replaceWith(Object.assign(document.createElement("span"), { textContent: "Legenda tidak dapat dimuat dari MAGMA saat ini.", className: "text-[13px] text-batu" })); }}
               />
             </figure>
+            {zona.filter((z) => z.layer === l.id).map((z) => <div key={z.layer} className="hidden lg:block">{kartuZona(z)}</div>)}
+            </div>
           ))}
         </div>
         <p className="text-[13px] leading-[20px] text-batu">
@@ -148,43 +190,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
 
         {data ? (
           <div className="mt-5 space-y-3">
-            {zona.map((z) => {
-              const label = layers.find((l) => l.id === z.layer)?.label || z.layer;
-              const attrs: any[] = z.attributes ?? [];
-              return (
-                <figure key={z.layer} className="kutipan-resmi !px-4 !py-4" data-verbatim="true">
-                  <figcaption className="kutipan-atribut">Keterangan peta resmi PVMBG · {label}</figcaption>
-                  {z.error ? <div className="mt-2 text-[14px] text-batu">Layer ini tidak dapat diperiksa saat ini. Lihat MAGMA.</div>
-                    : attrs.length === 0 ? <div className="mt-2 text-[14px] text-batu">Titik ini tidak berada di dalam zona pada peta ini.</div>
-                    : attrs.map((a, i) => (
-                      <div key={i}>
-                        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
-                          {Object.entries(a).filter(([k, v]) => NAMA_ATRIBUT[k.toLowerCase()] && v !== null && v !== "").map(([k, v]) => (
-                            <div key={k} className="contents">
-                              <dt className="text-[13px] leading-[22px] text-batu">{NAMA_ATRIBUT[k.toLowerCase()]}</dt>
-                              <dd className="font-resmi leading-[22px] text-hutan">{String(v)}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                        {Object.entries(a).some(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "") ? (
-                          <details className="mt-2 text-[13px]">
-                            <summary className="cursor-pointer text-batu">Kode lain di peta (untuk petugas)</summary>
-                            <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                              {Object.entries(a).filter(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "").map(([k, v]) => (
-                                <div key={k} className="contents">
-                                  <dt className="font-mono text-[12px] text-batu">{k}</dt>
-                                  <dd className="font-resmi text-hutan">{String(v)}</dd>
-                                </div>
-                              ))}
-                            </dl>
-                          </details>
-                        ) : null}
-                      </div>
-                    ))}
-                  {z.fetched_at ? <div className="mt-2 text-[12px] text-batu">Diambil {formatWib(new Date(Number(z.fetched_at) * 1000).toISOString())} WIB</div> : null}
-                </figure>
-              );
-            })}
+            <div className="space-y-3 lg:hidden">{zona.map((z) => kartuZona(z))}</div>
             {extra ? extra(data) : null}
             <p className="text-[14px] leading-[22px] text-hutan">{resultHint}</p>
             {meta ? <p className="text-[12px] text-batu">Sumber: {meta.sumber || meta.source}. {meta.disclaimer}</p> : null}
