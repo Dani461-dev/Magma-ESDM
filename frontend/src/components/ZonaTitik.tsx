@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { Crosshair } from "lucide-react";
-import { wmsUrl } from "../lib/api";
+import { API_BASE, wmsUrl } from "../lib/api";
 import { formatWib } from "../lib/format";
 import { IkutiTempat } from "./IkutiTempat";
 import { PilihWilayah, type TitikWilayah } from "./PilihWilayah";
@@ -95,7 +95,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
       <div className="space-y-3">
         <div className="relative overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)]">
           <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className="h-[420px] w-full">
-            <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>' />
+            <TileLayer url={`${API_BASE}/api/peta/tile/{z}/{x}/{y}.png`} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
             <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); setZoomTitik(0); setCatatanWilayah(null); setIkut({ lat: a, lon: b }); run(a, b); }} />
             <TerbangKe point={point} zoom={zoomTitik} />
             {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#0F172A", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}

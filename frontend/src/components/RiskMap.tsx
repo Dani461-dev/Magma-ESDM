@@ -3,20 +3,15 @@ import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap, u
 import L, { type LatLngExpression } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GroundItem, QuakeItem, Volcano } from "../types";
+import { API_BASE } from "../lib/api";
 import { levelColor, levelColorPeta, levelName } from "../lib/format";
 import { FACILITY_META, type FacilityCategory, type FacilityPoint } from "../lib/facilities";
 
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const BASEMAPS = [
-  {
-    name: "CARTO Light",
-    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
-  },
-  {
-    name: "OSM",
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  },
+  // Lewat proxy backend: server OSM memblokir (403) permintaan langsung yang tidak memenuhi kebijakan tile-nya.
+  { name: "OSM (proxy)", url: `${API_BASE}/api/peta/tile/{z}/{x}/{y}.png`, attribution: OSM_ATTRIBUTION },
+  { name: "OSM", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM_ATTRIBUTION },
 ];
 
 export type MapPoint = { lat: number; lng: number };
