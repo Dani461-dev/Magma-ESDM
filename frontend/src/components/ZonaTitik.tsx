@@ -91,17 +91,17 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
   const zona: any[] = data?.zona_resmi ?? [];
 
   // Kartu keterangan zona resmi satu lapisan. Di layar lebar tampil di bawah legendanya, di layar kecil di samping formulir.
-  const kartuZona = (z: any) => {
+  const kartuZona = (z: any, penuh = false) => {
     const label = layers.find((l) => l.id === z.layer)?.label || z.layer;
     const attrs: any[] = z.attributes ?? [];
     return (
-      <figure key={z.layer} className="kutipan-resmi !px-4 !py-4" data-verbatim="true">
+      <figure key={z.layer} className={`kutipan-resmi !px-4 !py-4 ${penuh ? "h-full" : ""}`} data-verbatim="true">
           <figcaption className="kutipan-atribut">Keterangan peta resmi PVMBG · {label}</figcaption>
           {z.error ? <div className="mt-2 text-[14px] text-batu">Layer ini tidak dapat diperiksa saat ini. Lihat MAGMA.</div>
             : attrs.length === 0 ? <div className="mt-2 text-[14px] text-batu">Titik ini tidak berada di dalam zona pada peta ini.</div>
             : attrs.map((a, i) => (
               <div key={i}>
-                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
+                <dl className="mt-2 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[14px]">
                   {Object.entries(a).filter(([k, v]) => NAMA_ATRIBUT[k.toLowerCase()] && v !== null && v !== "").map(([k, v]) => (
                     <div key={k} className="contents">
                       <dt className="text-[13px] leading-[22px] text-batu">{NAMA_ATRIBUT[k.toLowerCase()]}</dt>
@@ -112,7 +112,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
                 {Object.entries(a).some(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "") ? (
                   <details className="mt-2 text-[13px]">
                     <summary className="cursor-pointer text-batu">Kode lain di peta (untuk petugas)</summary>
-                    <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                    <dl className="mt-1 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5">
                       {Object.entries(a).filter(([k, v]) => !NAMA_ATRIBUT[k.toLowerCase()] && !TECH.test(k) && v !== null && v !== "").map(([k, v]) => (
                         <div key={k} className="contents">
                           <dt className="font-mono text-[12px] text-batu">{k}</dt>
@@ -142,20 +142,26 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {layers.map((l) => (
-            <div key={l.id} className="space-y-3">
-            <figure className="kartu p-4">
-              <figcaption className="text-[14px] font-semibold text-tinta">Legenda resmi: {l.label}</figcaption>
-              <img
-                className="mt-3 max-w-full"
-                alt={`Legenda resmi ${l.label}`}
-                src={wmsUrl({ service: "WMS", version: "1.1.1", request: "GetLegendGraphic", layer: l.id, format: "image/png" })}
-                onError={(e) => { (e.currentTarget as HTMLImageElement).replaceWith(Object.assign(document.createElement("span"), { textContent: "Legenda tidak dapat dimuat dari MAGMA saat ini.", className: "text-[13px] text-batu" })); }}
-              />
-            </figure>
-            {zona.filter((z) => z.layer === l.id).map((z) => <div key={z.layer} className="hidden lg:block">{kartuZona(z)}</div>)}
-            </div>
+          <figure key={l.id} className="kartu h-full p-4">
+            <figcaption className="text-[14px] font-semibold text-tinta">Legenda resmi: {l.label}</figcaption>
+            <img
+              className="mt-3 max-w-full"
+              alt={`Legenda resmi ${l.label}`}
+              src={wmsUrl({ service: "WMS", version: "1.1.1", request: "GetLegendGraphic", layer: l.id, format: "image/png" })}
+              onError={(e) => { (e.currentTarget as HTMLImageElement).replaceWith(Object.assign(document.createElement("span"), { textContent: "Legenda tidak dapat dimuat dari MAGMA saat ini.", className: "text-[13px] text-batu" })); }}
+            />
+          </figure>
           ))}
         </div>
+        {/* Keterangan zona di titik terpilih: satu baris grid sendiri, kiri-kanan sejajar dan setinggi sama. */}
+        {zona.length > 0 ? (
+          <div className="hidden gap-3 sm:grid-cols-2 lg:grid">
+            {layers.map((l) => {
+              const z = zona.find((x) => x.layer === l.id);
+              return z ? <div key={l.id} className="min-w-0">{kartuZona(z, true)}</div> : <div key={l.id} />;
+            })}
+          </div>
+        ) : null}
         <p className="text-[13px] leading-[20px] text-batu">
           Warna zona tidak bisa digambar di peta ini karena layanan peta MAGMA tidak mengizinkannya. Keterangan zona di titik yang Anda pilih tetap diambil langsung dari peta resmi PVMBG.
         </p>
