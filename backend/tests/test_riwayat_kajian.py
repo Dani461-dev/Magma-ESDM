@@ -88,3 +88,39 @@ def test_kajian_tanpa_koordinat_ditemukan_lewat_kabupaten(monkeypatch):
     # Nama tanpa awalan (dari layanan lokasi) tetap cocok; nama berawalan tidak tertukar.
     assert [h["id"] for h in kajian_mod.kajian_sekitar(None, None, 10, kabupaten="GARUT")] == ["a", "b"]
     assert kajian_mod.kajian_sekitar(None, None, 10, kabupaten="Kabupaten Bandung") == []
+
+
+def test_kasus_serupa_pakai_e5_lalu_kata(monkeypatch):
+    from app.services import kajian as k
+
+    rows = [
+        {"id": "a", "judul": "Longsor Desa A", "kabupaten": "Garut", "rekomendasi": "tanam vegetasi lereng"},
+        {"id": "b", "judul": "Longsor Desa B", "kabupaten": "Garut", "rekomendasi": "tanam vegetasi lereng"},
+        {"id": "c", "judul": "Longsor Desa C", "kabupaten": "Cianjur", "rekomendasi": "relokasi warga"},
+        {"id": "d", "judul": "Longsor Desa D", "kabupaten": "Bogor", "rekomendasi": "tanam vegetasi lereng"},
+    ]
+    monkeypatch.setattr(k.db, "list_kajian", lambda: rows)
+    # Tetangga e5 dari kabupaten sama (b) dibuang walaupun skornya tertinggi.
+    monkeypatch.setattr(k, "_tetangga_e5", lambda: {"a": [["b", 0.99], ["c", 0.9], ["d", 0.8]]})
+    h = k.kasus_serupa("a")
+    assert h["kode_metode"] == "e5"
+    assert [x["id"] for x in h["kasus"]] == ["c", "d"]
+
+    # Kajian tanpa embedding: kemiripan kata, tetap tanpa kabupaten yang sama.
+    h = k.kasus_serupa("b")
+    assert h["kode_metode"] == "kata"
+    assert "a" not in [x["id"] for x in h["kasus"]]
+    assert h["kasus"][0]["id"] == "d"
+
+
+def test_ringkasan_ubah_bahasa_warga():
+    from app.services.riwayat import ringkasan_ubah
+
+    lama = {"jarak_km": [{"km": 5.0}, {"km": 3.0}], "sektor": ["barat daya"], "sungai": [], "sasaran": ["masyarakat"]}
+    baru = {"jarak_km": [{"km": 2.0}], "sektor": ["tenggara"], "sungai": ["Besuk Kobokan"], "sasaran": ["masyarakat"]}
+    r = ringkasan_ubah(lama, baru)
+    assert r[0] == "Jarak 3 km dan 5 km menjadi 2 km"
+    assert "Arah baru disebut: tenggara" in r
+    assert "Arah barat daya tidak disebut lagi" in r
+    assert "Sungai baru disebut: Besuk Kobokan" in r
+    assert ringkasan_ubah(baru, baru) == []

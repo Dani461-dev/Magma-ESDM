@@ -164,6 +164,13 @@ def cek_sop(kode: str, tanggal: dt.date) -> dict[str, Any]:
             )
         sejak = rows[idx + 1 :]
         hasil["diff"] = diff_kata(berlaku["teks_verbatim"], terkini["teks_verbatim"])
+        # Ringkasan untuk warga/pengelola: jarak, arah, sungai, sasaran yang berubah (informasi turunan).
+        from .rekomendasi import extract_structured
+        from .riwayat import ringkasan_ubah
+
+        hasil["ringkasan_ubah"] = ringkasan_ubah(
+            extract_structured(berlaku["teks_verbatim"]), extract_structured(terkini["teks_verbatim"])
+        )
         hasil["teks_sama_dengan_terkini"] = berlaku["hash"] == terkini["hash"]
 
     hasil["jumlah_perubahan"] = len(sejak)

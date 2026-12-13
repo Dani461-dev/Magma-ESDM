@@ -11,7 +11,7 @@ from ..normalize import envelope
 from ..services.lembar import data_lembar_desa, data_lembar_perubahan
 from ..services.recommendation import _diff
 from ..services.rekomendasi import extract_structured
-from ..services.riwayat import susun_riwayat
+from ..services.riwayat import ringkasan_ubah, susun_riwayat
 from ..services.var_history import fetch_var_items
 
 router = APIRouter(prefix="/api", tags=["lembar"])
@@ -95,6 +95,10 @@ async def lembar_perubahan(
     data["jumlah_versi"] = ringkas["jumlah_versi"]
     data["riwayat_dari"] = ringkas["dari_tanggal"]
     data["sumber_riwayat"] = riwayat["sumber"]
+    lama_m, baru_m = riwayat["masa_sebelumnya"], riwayat["masa_sekarang"]
+    if lama_m and baru_m:
+        # Untuk warga: ringkasan jarak, arah, sungai, dan sasaran yang berubah.
+        data["ringkasan_ubah"] = ringkasan_ubah(extract_structured(lama_m["teks"]), extract_structured(baru_m["teks"]))
     return envelope(
         data,
         fetched_at=result["fetched_at"],

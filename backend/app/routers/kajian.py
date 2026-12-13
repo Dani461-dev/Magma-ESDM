@@ -11,7 +11,7 @@ from ..services.kajian import (
     category_summary,
     daftar_kabupaten,
     kajian_sekitar,
-    similar_kajian,
+    kasus_serupa,
 )
 
 router = APIRouter(prefix="/api", tags=["kajian"])
@@ -81,13 +81,17 @@ async def kasus_mirip(kajian_id: str) -> dict[str, Any]:
     target = db.get_kajian(kajian_id)
     if target is None:
         raise HTTPException(status_code=404, detail="Kajian tidak ditemukan")
-    cases = similar_kajian(kajian_id, top_n=3)
+    hasil = kasus_serupa(kajian_id, top_n=3)
     data = {
         "kajian_id": kajian_id,
         "judul": target.get("judul"),
-        "kasus_mirip": cases,
-        "metode": "Kemiripan kata (cosine) sebagai pengganti sementara embedding; label turunan.",
-        "catatan": "Kasus mirip adalah informasi turunan Lensa, bukan klasifikasi resmi PVMBG.",
+        "kasus_mirip": hasil["kasus"],
+        "metode": hasil["metode"],
+        "kode_metode": hasil["kode_metode"],
+        "catatan": (
+            "Kasus serupa dipilih otomatis oleh Lensa dan bukan klasifikasi resmi PVMBG. "
+            "Rekomendasi di tempat lain belum tentu berlaku di lokasi ini."
+        ),
     }
     return envelope(data, derived=True, extra_meta={"label_turunan": config.DERIVED_LABEL})
 

@@ -115,6 +115,50 @@ def _dari_laporan(laporan: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return hasil
 
 
+def _angka(km: float) -> str:
+    return (f"{km:g}").replace(".", ",") + " km"
+
+
+def _daftar(items: list[str]) -> str:
+    items = [i for i in items if i]
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " dan " + items[-1]
+
+
+def ringkasan_ubah(lama: dict[str, Any], baru: dict[str, Any]) -> list[str]:
+    """Kalimat pendek untuk warga: jarak, arah, sungai, dan sasaran yang berubah.
+
+    Dibaca otomatis dari kedua teks (informasi turunan). Kosong kalau tidak ada yang terbaca berubah.
+    """
+    out: list[str] = []
+    km_lama = sorted({float(j["km"]) for j in lama.get("jarak_km") or [] if j.get("km") is not None})
+    km_baru = sorted({float(j["km"]) for j in baru.get("jarak_km") or [] if j.get("km") is not None})
+    hilang = [k for k in km_lama if k not in km_baru]
+    muncul = [k for k in km_baru if k not in km_lama]
+    if hilang and muncul:
+        out.append(f"Jarak {_daftar([_angka(k) for k in hilang])} menjadi {_daftar([_angka(k) for k in muncul])}")
+    elif muncul:
+        out.append(f"Jarak baru disebut: {_daftar([_angka(k) for k in muncul])}")
+    elif hilang:
+        out.append(f"Jarak {_daftar([_angka(k) for k in hilang])} tidak disebut lagi")
+    kalimat = {
+        "sektor": ("Arah baru disebut: {}", "Arah {} tidak disebut lagi"),
+        "sungai": ("Sungai baru disebut: {}", "Sungai {} tidak disebut lagi"),
+        "sasaran": ("Kini juga ditujukan untuk {}", "Tidak lagi menyebut {}"),
+    }
+    for kunci, (pola_tambah, pola_hapus) in kalimat.items():
+        a = list(lama.get(kunci) or [])
+        b = list(baru.get(kunci) or [])
+        tambah = [x for x in b if x not in a]
+        hapus = [x for x in a if x not in b]
+        if tambah:
+            out.append(pola_tambah.format(_daftar(tambah)))
+        if hapus:
+            out.append(pola_hapus.format(_daftar(hapus)))
+    return out
+
+
 def susun_riwayat(kode: str, laporan_terbaru: list[dict[str, Any]]) -> dict[str, Any]:
     """`laporan_terbaru`: dict dengan rekomendasi/tanggal/noticenumber, urut lama ke baru."""
     arsip = _arsip(kode)
@@ -157,6 +201,7 @@ def susun_riwayat(kode: str, laporan_terbaru: list[dict[str, Any]]) -> dict[str,
     kunci_sekarang = _norm(versi[-1]["teks"]) if versi else None
 
     sebelumnya: str | None = None
+    terstruktur_sebelumnya: dict[str, Any] = {}
     for i, v in enumerate(unik, start=1):
         v["ke"] = i
         v["dipakai_bergantian"] = v["jumlah_masa"] > 1
@@ -169,8 +214,10 @@ def susun_riwayat(kode: str, laporan_terbaru: list[dict[str, Any]]) -> dict[str,
                 "ditambah": d["addedSentences"],
                 "dihapus": d["removedSentences"],
                 "kemiripan": d["similarity"],
+                "ringkasan": ringkasan_ubah(terstruktur_sebelumnya, v["terstruktur"]),
             }
         sebelumnya = v["teks"]
+        terstruktur_sebelumnya = v["terstruktur"]
         v["berlaku_sekarang"] = _norm(v["teks"]) == kunci_sekarang
 
     def _masa(seg: dict[str, Any] | None) -> dict[str, Any] | None:

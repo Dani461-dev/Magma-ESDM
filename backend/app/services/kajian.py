@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections import Counter
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from .. import db
@@ -203,31 +206,76 @@ def _document(row: dict[str, Any]) -> str:
     )
 
 
-def similar_kajian(kajian_id: str, top_n: int = 3) -> list[dict[str, Any]]:
+_E5_PATH = Path(__file__).resolve().parents[1] / "kasus_mirip_e5.json"
+
+METODE_E5 = (
+    "Kemiripan makna teks kejadian (model multilingual-e5-small, dihitung sekali di luar server "
+    "oleh tim data), hanya dari kabupaten/kota lain."
+)
+METODE_KATA = (
+    "Kemiripan kata pada judul, uraian, dan rekomendasi, hanya dari kabupaten/kota lain. "
+    "Dipakai karena kajian ini tidak punya teks kejadian yang bisa dibandingkan dengan model."
+)
+
+
+@lru_cache(maxsize=1)
+def _tetangga_e5() -> dict[str, list[list[Any]]]:
+    try:
+        return json.loads(_E5_PATH.read_text(encoding="utf-8")).get("tetangga") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _bentuk_kasus(row: dict[str, Any], score: float) -> dict[str, Any]:
+    return {
+        "id": row.get("id"),
+        "judul": row.get("judul"),
+        "tanggal": row.get("local_datetime") or row.get("tanggal"),
+        "provinsi": row.get("provinsi"),
+        "kabupaten": row.get("kabupaten"),
+        "rekomendasi": row.get("rekomendasi"),
+        "url": row.get("url"),
+        "skor": round(score, 4),
+    }
+
+
+def kasus_serupa(kajian_id: str, top_n: int = 3) -> dict[str, Any]:
+    """Kajian dari kabupaten/kota lain yang kejadiannya paling mirip.
+
+    Pakai tetangga e5 yang sudah dihitung kalau ada; kalau tidak, kemiripan kata.
+    """
     rows = db.list_kajian()
-    target = next((row for row in rows if row.get("id") == kajian_id), None)
+    by_id = {row.get("id"): row for row in rows}
+    target = by_id.get(kajian_id)
     if target is None:
-        return []
+        return {"metode": None, "kode_metode": None, "kasus": []}
+    kab = (target.get("kabupaten") or "").lower()
+
+    tetangga = _tetangga_e5().get(kajian_id)
+    if tetangga:
+        kasus = [
+            _bentuk_kasus(by_id[tid], float(skor))
+            for tid, skor in tetangga
+            if tid in by_id and (by_id[tid].get("kabupaten") or "").lower() != kab
+        ][:top_n]
+        if kasus:
+            return {"metode": METODE_E5, "kode_metode": "e5", "kasus": kasus}
+
     target_tokens = _tokens(_document(target))
     scored: list[tuple[float, dict[str, Any]]] = []
     for row in rows:
-        if row.get("id") == kajian_id:
+        if row.get("id") == kajian_id or (row.get("kabupaten") or "").lower() == kab:
             continue
         score = _cosine(target_tokens, _tokens(_document(row)))
-        if score <= 0:
-            continue
-        scored.append((score, row))
+        if score > 0:
+            scored.append((score, row))
     scored.sort(key=lambda pair: pair[0], reverse=True)
-    return [
-        {
-            "id": row.get("id"),
-            "judul": row.get("judul"),
-            "tanggal": row.get("local_datetime") or row.get("tanggal"),
-            "provinsi": row.get("provinsi"),
-            "kabupaten": row.get("kabupaten"),
-            "rekomendasi": row.get("rekomendasi"),
-            "url": row.get("url"),
-            "skor": score,
-        }
-        for score, row in scored[:top_n]
-    ]
+    return {
+        "metode": METODE_KATA,
+        "kode_metode": "kata",
+        "kasus": [_bentuk_kasus(row, score) for score, row in scored[:top_n]],
+    }
+
+
+def similar_kajian(kajian_id: str, top_n: int = 3) -> list[dict[str, Any]]:
+    return kasus_serupa(kajian_id, top_n)["kasus"]
