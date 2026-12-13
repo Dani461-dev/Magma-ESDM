@@ -50,7 +50,7 @@ export function Jejak() {
   const kalimat = daftarVersi.length === 0
     ? "Belum ada riwayat teks rekomendasi untuk gunung ini."
     : terakhirUbah
-      ? `${terakhirUbah.berlaku_sekarang ? `Sejak ${formatDate(terakhirUbah.mulai_tanggal)}, ` : `Perubahan isi terakhir pada ${formatDate(terakhirUbah.mulai_tanggal)}: `}${kecil(gabung(terakhirUbah.perubahan.ringkasan))}.`
+      ? `${terakhirUbah.berlaku_sekarang ? `Sejak ${formatDate(terakhirUbah.mulai_tanggal)}, ` : `Perubahan isi terakhir pada ${formatDate(terakhirUbah.mulai_tanggal)}: `}${kecil(gabung(terakhirUbah.perubahan.ringkasan))}.`.replace(/(\d) (km|m)\b/g, "$1\u00a0$2")
       : `Belum ada perubahan jarak atau arah yang tercatat sejak ${formatDate(ringkas.dari_tanggal)}.`;
   const kesimpulanNode = (
     <>

@@ -133,7 +133,7 @@ export function Dashboard() {
       <div className="grid gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardBody>
-            <SectionTitle title="Laporan Aktivitas Terbaru" right={<Link className="text-sm font-semibold text-primary hover:underline" to="/app/laporan">Lihat semua</Link>} />
+            <SectionTitle title="Laporan Aktivitas Terbaru" right={<Link className="-my-2 inline-flex py-3 text-sm font-semibold text-primary hover:underline" to="/app/laporan">Lihat semua</Link>} />
             {varLatest.isLoading ? <Loading /> : recentReports.length === 0 ? <div className="text-sm text-muted">Belum ada laporan terbaru.</div> : (
               <div className="grid gap-3 md:grid-cols-2">
                 {recentReports.map((it:any, idx:number) => {
@@ -153,7 +153,7 @@ export function Dashboard() {
                         </div>
                         <div className="mt-1 truncate font-semibold text-ink">{name}</div>
                         <div className="mt-1 text-[11px] text-muted">{formatWib(report?.tanggal || report?.issued_at)}</div>
-                        {code && notice ? <Link className="mt-2 inline-flex text-xs font-semibold text-primary hover:underline" to={`/app/laporan/${code}/${notice}`}>Buka laporan</Link> : null}
+                        {code && notice ? <Link className="mt-0.5 inline-flex py-2 text-xs font-semibold text-primary hover:underline" to={`/app/laporan/${code}/${notice}`}>Buka laporan</Link> : null}
                       </div>
                     </div>
                   );

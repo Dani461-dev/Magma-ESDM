@@ -29,6 +29,16 @@ export function levelColor(level?: number | null): string {
     default: return "#64748B";
   }
 }
+/** Warna terang untuk ikon dan legenda PETA (bidang besar, bukan teks). Teks tetap memakai levelColor yang lebih gelap. */
+export function levelColorPeta(level?: number | null): string {
+  switch (level) {
+    case 4: return "#E5322B";
+    case 3: return "#F2711C";
+    case 2: return "#F2B705";
+    case 1: return "#2EAE62";
+    default: return "#8492A6";
+  }
+}
 export function levelBg(level?: number | null): string {
   switch (level) {
     case 4: return "#FDE8E7";

@@ -46,6 +46,13 @@
 - Langganan yang ditolak layanan push (HTTP 404/410) dihapus otomatis. Warga bisa berhenti kapan saja; daftar kosong menghapus langganan.
 - Kunci VAPID dibuat dengan `python scripts/buat_vapid.py`; kunci privat hanya di `.env` server.
 
+## Menu wilayah dan titik perkiraan
+
+- Warga memilih provinsi, kabupaten/kota, kecamatan, desa dari menu (data gazetir Kemendagri lokal), tanpa mengetik koordinat.
+- Hanya sebagian kecil desa punya titik acuan di data Lensa. Untuk desa lain, server mencari **titik perkiraan lewat OpenStreetMap Nominatim**. Yang dikirim ke layanan luar hanya nama wilayah yang dipilih (desa, kecamatan, kabupaten, provinsi), tidak ada lokasi atau identitas warga. Hasil harus memuat nama kabupaten atau provinsi yang dicari dan berada di Indonesia, lalu disimpan di tabel `wilayah_titik` supaya satu desa dicari sekali.
+- Kepatuhan kebijakan Nominatim: maksimal 1 permintaan per detik (dikunci di server), `User-Agent` yang jelas tanpa data pribadi, dan batas 12 pencarian luar per IP per menit.
+- Hasil perkiraan **selalu diberi label** ("titik perkiraan, bukan titik resmi") beserta tingkat ketelitiannya (desa, kecamatan, atau kabupaten). Titik resmi desa dari data Lensa tidak melewati layanan luar.
+
 ## Informasi turunan
 - Field/kategori/kasus mirip dihitung Lensa dan diberi label
   "Informasi turunan Lensa, bukan informasi resmi PVMBG".

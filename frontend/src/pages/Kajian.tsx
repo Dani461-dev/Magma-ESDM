@@ -166,7 +166,7 @@ export function Kajian() {
 
                   {k.rekomendasi ? (
                     <details className="mt-3">
-                      <summary className="cursor-pointer text-[13px] font-semibold text-tautan">Baca rekomendasi PVMBG dari kajian ini</summary>
+                      <summary className="cursor-pointer py-2.5 text-[13px] font-semibold text-tautan">Baca rekomendasi PVMBG dari kajian ini</summary>
                       <div className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-white p-3 text-xs leading-5 text-hutan" data-verbatim="true">{k.rekomendasi}</div>
                     </details>
                   ) : null}
@@ -196,7 +196,7 @@ function KasusMirip({ id }: { id: string }) {
   const kodeMetode: string | undefined = (q.data as any)?.data?.kode_metode;
   return (
     <div className="mt-2">
-      <button type="button" className="text-xs font-semibold text-hijau-tua underline underline-offset-2" aria-expanded={buka} onClick={() => setBuka((v) => !v)}>
+      <button type="button" className="-my-2 py-3 text-xs font-semibold text-hijau-tua underline underline-offset-2" aria-expanded={buka} onClick={() => setBuka((v) => !v)}>
         {buka ? "Tutup kasus serupa" : "Lihat kasus serupa di tempat lain"}
       </button>
       {buka ? (

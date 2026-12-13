@@ -25,6 +25,7 @@ from .routers import (
     ground,
     health,
     ikuti,
+    wilayah,
     kajian,
     kata_terlarang,
     kesesuaian,
@@ -111,6 +112,7 @@ for router in (
     press.router,
     kata_terlarang.router,
     ikuti.router,
+    wilayah.router,
     admin.router,
 ):
     app.include_router(router)

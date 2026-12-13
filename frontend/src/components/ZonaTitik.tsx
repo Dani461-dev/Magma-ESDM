@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { Crosshair } from "lucide-react";
 import { wmsUrl } from "../lib/api";
 import { formatWib } from "../lib/format";
+import { PilihWilayah, type TitikWilayah } from "./PilihWilayah";
 
 export type ZonaLayer = { id: string; label: string };
 
@@ -21,9 +22,9 @@ type Props = {
   titikLuar?: { lat: number; lon: number; nonce: number } | null;
 };
 
-function TerbangKe({ point }: { point: [number, number] | null }) {
+function TerbangKe({ point, zoom }: { point: [number, number] | null; zoom: number }) {
   const map = useMap();
-  useEffect(() => { if (point) map.setView(point, Math.max(map.getZoom(), 13)); }, [point, map]);
+  useEffect(() => { if (point) map.setView(point, zoom === 0 ? Math.max(map.getZoom(), 13) : zoom); }, [point, zoom, map]);
   return null;
 }
 
@@ -53,6 +54,8 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
   const [lon, setLon] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [point, setPoint] = useState<[number, number] | null>(null);
+  const [zoomTitik, setZoomTitik] = useState(0);
+  const [catatanWilayah, setCatatanWilayah] = useState<string | null>(null);
   const mut = useMutation({ mutationFn: ({ la, lo }: { la: number; lo: number }) => fetcher(la, lo) });
 
   const run = (la: number, lo: number) => {
@@ -62,6 +65,13 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
     setPoint([la, lo]);
     mut.mutate({ la, lo });
     onPoint?.(la, lo);
+  };
+
+  const dariWilayah = (t: TitikWilayah) => {
+    setLat(String(t.lat)); setLon(String(t.lon));
+    setZoomTitik(t.tingkat === "desa" ? 14 : t.tingkat === "kecamatan" ? 12 : 10);
+    run(t.lat, t.lon);
+    setCatatanWilayah(`${[t.desa, t.kecamatan && t.kecamatan !== t.desa ? t.kecamatan : "", t.kabupaten].filter(Boolean).join(", ")}. ${t.catatan}`);
   };
 
   useEffect(() => {
@@ -83,8 +93,8 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
         <div className="relative overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)]">
           <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className="h-[420px] w-full">
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
-            <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); run(a, b); }} />
-            <TerbangKe point={point} />
+            <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); setZoomTitik(0); setCatatanWilayah(null); run(a, b); }} />
+            <TerbangKe point={point} zoom={zoomTitik} />
             {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#0F172A", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}
           </MapContainer>
         </div>
@@ -108,20 +118,27 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
 
       {/* Kartu Cek titik (desain.md §5.8) */}
       <div className="kaca h-fit rounded-[24px] p-6">
-        <span className="eyebrow">Koordinat</span><h3 className="judul-panel mt-1 !text-[22px] !leading-[28px]">Periksa Satu Titik.</h3>
-        <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); run(Number(lat), Number(lon)); }}>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-[14px] font-medium text-batu">Lintang
-              <input type="text" inputMode="decimal" className="mt-1 w-full" value={lat} onChange={(e) => setLat(e.target.value)} placeholder={center[0].toFixed(2)} />
-            </label>
-            <label className="block text-[14px] font-medium text-batu">Bujur
-              <input type="text" inputMode="decimal" className="mt-1 w-full" value={lon} onChange={(e) => setLon(e.target.value)} placeholder={center[1].toFixed(2)} />
-            </label>
-          </div>
-          <div className="text-[13px] text-batu">atau klik langsung di peta</div>
-          <button type="submit" className="btn-utama w-full" disabled={mut.isPending}><Crosshair className="h-4 w-4" />{mut.isPending ? "Memeriksa…" : "Cek Titik Ini"}</button>
-          {note ? <div className="text-[14px] text-hutan">{note}</div> : null}
-        </form>
+        <span className="eyebrow">Pilih wilayah</span><h3 className="judul-panel mt-1 !text-[22px] !leading-[28px]">Periksa Desa Anda.</h3>
+        <div className="mt-4">
+          <PilihWilayah onTitik={dariWilayah} tombol="Cek desa ini" />
+        </div>
+        <p className="mt-3 text-[13px] text-batu">Atau klik langsung di peta untuk memilih titik rumah Anda.</p>
+        {catatanWilayah ? <div className="mt-3 rounded-[12px] bg-embun p-3 text-[13px] leading-5 text-tinta-2">{catatanWilayah}</div> : null}
+        <details className="mt-3 text-[13px]">
+          <summary className="cursor-pointer py-2.5 text-batu">Punya koordinat? Masukkan manual</summary>
+          <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); setZoomTitik(0); setCatatanWilayah(null); run(Number(lat), Number(lon)); }}>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-[14px] font-medium text-batu">Lintang
+                <input type="text" inputMode="decimal" className="mt-1 w-full" value={lat} onChange={(e) => setLat(e.target.value)} placeholder={center[0].toFixed(2)} />
+              </label>
+              <label className="block text-[14px] font-medium text-batu">Bujur
+                <input type="text" inputMode="decimal" className="mt-1 w-full" value={lon} onChange={(e) => setLon(e.target.value)} placeholder={center[1].toFixed(2)} />
+              </label>
+            </div>
+            <button type="submit" className="btn-kedua w-full" disabled={mut.isPending}><Crosshair className="h-4 w-4" />{mut.isPending ? "Memeriksa…" : "Cek koordinat ini"}</button>
+          </form>
+        </details>
+        {note ? <div className="mt-3 text-[14px] text-hutan">{note}</div> : null}
 
         {mut.isError ? <div className="mt-4 rounded-[12px] border border-garis bg-krem p-3 text-[14px] text-hutan">Kami belum bisa memeriksa titik ini di MAGMA. Coba lagi dalam beberapa menit.</div> : null}
 

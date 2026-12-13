@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { Printer, MapPinned, Crosshair, FileText, History, AlertTriangle, Phone, ExternalLink, Download, Search } from "lucide-react";
 import { api } from "../lib/api";
+import { PilihWilayah, type TitikWilayah } from "../components/PilihWilayah";
 import { formatDate, formatWib } from "../lib/format";
 import { DataMeta } from "../components/Compliance";
 import { PageHeader, Card, CardBody, Badge, Empty, Loading, ErrorBox } from "../components/ui";
@@ -120,9 +121,31 @@ export function LembarDesa() {
       setLat(String(r.lat)); setLon(String(r.lon));
       setInputNote(null);
     } else {
+      // Belum ada titik acuan di data Lensa: minta titik perkiraan dari nama wilayah, dan beri tahu warga.
       setLat(""); setLon(""); setPoint(null);
-      setInputNote(`Titik acuan Desa ${r.nama} belum ada di data Lensa (Lensa tidak menebak letak desa). Tekan "Pakai lokasi saya" saat berada di desa, atau isi koordinat di pengaturan lanjutan.`);
+      setInputNote(`Mencari titik perkiraan Desa ${r.nama}…`);
+      api.wilayahTitik(r.kode)
+        .then((res: any) => {
+          const d = res.data;
+          if (!d?.ditemukan) {
+            setInputNote(`Titik Desa ${r.nama} belum bisa ditemukan. Tekan "Pakai lokasi saya" saat berada di desa, atau isi koordinat di pengaturan lanjutan.`);
+            return;
+          }
+          setNama(`Desa ${r.nama} (titik perkiraan)`);
+          setLat(String(d.lat)); setLon(String(d.lon));
+          setInputNote(d.catatan);
+        })
+        .catch(() => setInputNote(`Titik Desa ${r.nama} belum bisa dicari saat ini. Tekan "Pakai lokasi saya" saat berada di desa, atau isi koordinat di pengaturan lanjutan.`));
     }
+  };
+
+  const dariMenuWilayah = (t: TitikWilayah) => {
+    setDariGps(false);
+    setNama(`Desa ${t.desa}${t.resmi ? "" : " (titik perkiraan)"}`);
+    setKabupaten(t.kabupaten || "");
+    setKabTouched(true);
+    setLat(String(t.lat)); setLon(String(t.lon));
+    setInputNote(t.catatan);
   };
 
   const build = () => {
@@ -223,13 +246,17 @@ export function LembarDesa() {
                       <li key={r.kode}>
                         <button type="button" onClick={() => pilihDesa(r)} className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-pasir">
                           <span><span className="font-semibold text-tinta">{r.nama}</span> <span className="text-[14px] text-tinta-2">Kec. {r.kecamatan}, {r.kabupaten}</span></span>
-                          <span className="shrink-0 text-[12px] text-batu">{r.lat != null ? "Pilih" : "Titik belum tersedia"}</span>
+                          <span className="shrink-0 text-[12px] text-batu">{r.lat != null ? "Pilih" : "Titik perkiraan"}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 )
               ) : cariQ ? <div className="text-[14px] text-tinta-2">Ketik minimal 3 huruf.</div> : null}
+              <details className="rounded-xl border border-line bg-[#F8FAFC]">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Atau pilih lewat menu provinsi, kabupaten, kecamatan, desa</summary>
+                <div className="border-t border-line p-4 md:max-w-md"><PilihWilayah onTitik={dariMenuWilayah} tombol="Susun lembar desa ini" /></div>
+              </details>
               {inputNote ? <div className="rounded-xl border border-garis bg-krem px-4 py-3 text-sm text-hutan">{inputNote}</div> : null}
               <details className="rounded-xl border border-line bg-[#F8FAFC]">
                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-tinta">Pengaturan lanjutan (koordinat, jarak pencarian)</summary>

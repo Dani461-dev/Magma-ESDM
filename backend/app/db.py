@@ -96,6 +96,14 @@ def _init(conn: sqlite3.Connection) -> None:
             lon REAL
         );
         CREATE INDEX IF NOT EXISTS idx_desa_nama ON desa(nama);
+        CREATE INDEX IF NOT EXISTS idx_desa_wilayah ON desa(provinsi, kabupaten, kecamatan);
+        CREATE TABLE IF NOT EXISTS wilayah_titik (
+            kode TEXT PRIMARY KEY,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL,
+            tingkat TEXT NOT NULL,
+            diambil REAL NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS fasilitas (
             id TEXT PRIMARY KEY,
             osm_id TEXT,
@@ -1151,3 +1159,36 @@ def cabut_sesi_akun(akun_id: int, kecuali_hash: str | None = None) -> None:
             (akun_id, kecuali_hash or ""),
         )
         conn.commit()
+
+
+def daftar_wilayah(tingkat: str, provinsi: str | None = None, kabupaten: str | None = None, kecamatan: str | None = None) -> list[dict[str, Any]]:
+    """Pilihan menu bertingkat: provinsi -> kabupaten/kota -> kecamatan -> desa."""
+    with _lock:
+        con = _connection()
+        if tingkat == "provinsi":
+            rows = con.execute("SELECT DISTINCT provinsi AS nama FROM desa WHERE provinsi IS NOT NULL AND provinsi <> '' ORDER BY provinsi").fetchall()
+        elif tingkat == "kabupaten":
+            rows = con.execute("SELECT DISTINCT kabupaten AS nama FROM desa WHERE provinsi = ? AND kabupaten <> '' ORDER BY kabupaten", (provinsi,)).fetchall()
+        elif tingkat == "kecamatan":
+            rows = con.execute("SELECT DISTINCT kecamatan AS nama FROM desa WHERE provinsi = ? AND kabupaten = ? AND kecamatan <> '' ORDER BY kecamatan", (provinsi, kabupaten)).fetchall()
+        else:
+            rows = con.execute(
+                "SELECT kode, nama, (lat IS NOT NULL) AS ada_titik FROM desa WHERE provinsi = ? AND kabupaten = ? AND kecamatan = ? ORDER BY nama",
+                (provinsi, kabupaten, kecamatan),
+            ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def ambil_titik_wilayah(kode: str) -> dict[str, Any] | None:
+    with _lock:
+        row = _connection().execute("SELECT lat, lon, tingkat FROM wilayah_titik WHERE kode = ?", (kode,)).fetchone()
+    return dict(row) if row else None
+
+
+def simpan_titik_wilayah(kode: str, lat: float, lon: float, tingkat: str) -> None:
+    with _lock:
+        _connection().execute(
+            "INSERT OR REPLACE INTO wilayah_titik (kode, lat, lon, tingkat, diambil) VALUES (?, ?, ?, ?, ?)",
+            (kode, lat, lon, tingkat, time.time()),
+        )
+        _connection().commit()

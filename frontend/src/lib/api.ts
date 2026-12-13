@@ -111,6 +111,8 @@ export const api = {
   varLatest: () => get<Envelope<VarItem[]>>("/api/volcanoes/var/latest"),
   varByVolcano: (code: string, page = 1) => get<Envelope<Paginated<VarItem>>>(`/api/volcanoes/${code}/var${qs({ page })}`),
   varReport: (code: string, noticenumber: string) => get<Envelope<VarDetail>>(`/api/volcanoes/${code}/var/${noticenumber}`),
+  wilayah: (p: { tingkat: string; provinsi?: string; kabupaten?: string; kecamatan?: string }) => get<Envelope<any>>(`/api/wilayah${qs(p)}`),
+  wilayahTitik: (kode: string) => get<Envelope<any>>(`/api/wilayah/titik${qs({ kode })}`),
   jejak: (code: string, start?: string, end?: string, maxPages = 3) => get<Envelope<JejakPayload>>(`/api/volcanoes/${code}/jejak${qs({ start_date: start, end_date: end, max_pages: maxPages })}`),
   ground: (page = 1) => get<Envelope<Paginated<GroundItem>>>(`/api/ground-movements${qs({ page })}`),
   groundFilter: (params: { start_date?: string; end_date?: string; search?: string; province_id?: string; city_id?: string; page?: number; }) => get<Envelope<Paginated<GroundItem>>>(`/api/ground-movements/filter${qs(params as Record<string, string | number>)}`),

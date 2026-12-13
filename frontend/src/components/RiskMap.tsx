@@ -3,7 +3,7 @@ import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap, u
 import L, { type LatLngExpression } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GroundItem, QuakeItem, Volcano } from "../types";
-import { levelColor, levelName } from "../lib/format";
+import { levelColor, levelColorPeta, levelName } from "../lib/format";
 import { FACILITY_META, type FacilityCategory, type FacilityPoint } from "../lib/facilities";
 
 const BASEMAPS = [
@@ -57,28 +57,67 @@ function pinIcon(color: string, glyph: string, size = 34) {
   });
 }
 
+/** Campur warna hex dengan putih (t>0) atau hitam (t<0), untuk sisi terang dan gelap kerucut. */
+function campur(hex: string, t: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ke = t >= 0 ? 255 : 0;
+  const k = Math.abs(t);
+  const c = (v: number) => Math.round(v + (ke - v) * k);
+  return `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`;
+}
+
+/**
+ * Ikon gunung api bergaya 3D, digambar sendiri. Warna = status resmi (levelColor) DAN bentuk berbeda per level,
+ * jadi level tetap terbaca tanpa warna: Normal berawan, Waspada berasap tipis, Siaga bergaris peringatan,
+ * Awas berlava dan abu tebal.
+ */
 function volcanoIcon(level?: number | null) {
-  const color = levelColor(level);
+  const color = levelColorPeta(level);
   const awas = level === 4;
-  const w = awas ? 42 : 36;
-  const h = awas ? 52 : 46;
+  const w = awas ? 46 : 38;
+  const h = Math.round(w * 1.08);
+  const id = `gv${level ?? 0}`;
+  const terang = campur(color, 0.42);
+  const gelap = campur(color, -0.38);
+  const kawah = awas ? "#FFB020" : campur(color, -0.6);
+  const hiasan = (() => {
+    switch (level) {
+      case 1: // awan kecil di samping puncak
+        return '<g fill="#FFFFFF" stroke="#CBD5E1" stroke-width=".8"><circle cx="35" cy="10" r="4.2"/><circle cx="40" cy="12" r="3.4"/><circle cx="31" cy="12.5" r="3"/><rect x="29" y="12" width="14" height="3.6" rx="1.8" stroke="none"/></g>';
+      case 2: // asap tipis dari kawah
+        return '<g fill="#F1F5F9" stroke="#CBD5E1" stroke-width=".8"><circle cx="25" cy="9" r="3.4"/><circle cx="28.5" cy="5.6" r="2.6"/></g>';
+      case 3: // garis peringatan di sekeliling puncak
+        return '<g stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M14 9 11 5.5M24 6V2M34 9l3-3.5"/></g><g stroke="#1E293B" stroke-width=".6" stroke-linecap="round" opacity=".5"><path d="M14 9 11 5.5M24 6V2M34 9l3-3.5"/></g>';
+      case 4: // abu tebal dan lava
+        return '<g fill="#475569" stroke="#1E293B" stroke-width=".8"><circle cx="24" cy="7" r="5"/><circle cx="30.5" cy="4.6" r="4.2"/><circle cx="18" cy="4.6" r="3.6"/></g><path d="M23 13.5 21.5 24l3.5 2.5-1 6 3-1.2 2-9z" fill="#FF7A1A" opacity=".95"/><path d="M23.6 14.5 22.6 22l2.4 1.6" fill="none" stroke="#FFD166" stroke-width="1.3" stroke-linecap="round"/>';
+      default:
+        return "";
+    }
+  })();
   const pulse = awas
-    ? `<span style="position:absolute;left:50%;top:18px;width:${w + 10}px;height:${w + 10}px;transform:translate(-50%,-50%);border-radius:999px;background:${color};opacity:.22;animation:pulse-ring 1.8s ease-out infinite"></span>`
+    ? `<span class="denyut-peta" style="position:absolute;left:50%;top:70%;width:${w + 14}px;height:${w + 14}px;transform:translate(-50%,-50%);border-radius:999px;background:${color};opacity:.2;animation:pulse-ring 1.8s ease-out infinite"></span>`
     : "";
   return L.divIcon({
     className: "",
     iconSize: [w, h],
-    iconAnchor: [w / 2, h - 2],
-    popupAnchor: [0, -h + 10],
-    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 8px 14px rgba(15,23,42,.28))">
+    iconAnchor: [w / 2, h - 3],
+    popupAnchor: [0, -h + 12],
+    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 5px 6px rgba(2,6,23,.45))">
       ${pulse}
-      <svg viewBox="0 0 40 52" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M20 49C20 49 5 34.8 5 22.2C5 12.8 11.9 5.5 20 5.5C28.1 5.5 35 12.8 35 22.2C35 34.8 20 49 20 49Z" fill="${color}" stroke="#FFFFFF" stroke-width="2.2"/>
-        <circle cx="20" cy="21" r="11.5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
-        <path d="M20 11.8 11.4 28.2h17.2L20 11.8Z" fill="#FFFFFF" fill-opacity=".96"/>
-        <path d="M16.4 19.9 20 15.8l3.6 4.1-1.9-.35L20 21.8l-1.7-2.25-1.9.35Z" fill="${color}"/>
-        <path d="M14.2 28.2h11.6" stroke="rgba(255,255,255,.7)" stroke-width="1.2" stroke-linecap="round"/>
-        ${awas ? '<circle cx="28.5" cy="12.5" r="3.2" fill="#FFFFFF"/><circle cx="28.5" cy="12.5" r="2" fill="#D7261E"/>' : ""}
+      <svg viewBox="0 0 48 52" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0.15">
+            <stop offset="0" stop-color="${terang}"/><stop offset=".48" stop-color="${color}"/><stop offset="1" stop-color="${gelap}"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="24" cy="47" rx="19" ry="4" fill="rgba(2,6,23,.38)"/>
+        <path d="M3.5 45 18.5 15.5Q24 8 29.5 15.5L44.5 45Q24 49.5 3.5 45Z" fill="url(#${id})" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M3.5 45 18.5 15.5Q24 8 29.5 15.5L44.5 45Q24 49.5 3.5 45Z" fill="none" stroke="rgba(15,23,42,.55)" stroke-width=".9" stroke-linejoin="round"/>
+        <path d="M24 10.5 44.5 45Q36 47.6 27.5 47.6L24 10.5Z" fill="rgba(2,6,23,.16)"/>
+        <path d="M10 34Q24 39.5 38 34" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M14.5 25Q24 29.5 33.5 25" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.1" stroke-linecap="round"/>
+        <ellipse cx="24" cy="12.6" rx="6.2" ry="2.5" fill="${kawah}" stroke="rgba(255,255,255,.85)" stroke-width="1"/>
+        ${hiasan}
       </svg>
     </div>`,
   });
@@ -128,7 +167,7 @@ function MarkerFacility({ facility }: { facility: FacilityPoint }) {
     ? `https://www.openstreetmap.org/${facility.osmId}`
     : `https://www.openstreetmap.org/?mlat=${facility.lat}&mlon=${facility.lon}#map=17/${facility.lat}/${facility.lon}`;
   return (
-    <Marker position={[facility.lat, facility.lon]} icon={facilityIcon(facility.kategori)}>
+    <Marker position={[facility.lat, facility.lon]} icon={facilityIcon(facility.kategori)} title={`${meta.label}: ${facility.nama}`}>
       <Popup>
         <div className="min-w-[200px]">
           <div className="text-[10px] font-bold tracking-normal text-[#64748B]">{meta.label.toUpperCase()}</div>
@@ -144,7 +183,7 @@ function MarkerFacility({ facility }: { facility: FacilityPoint }) {
 
 function MarkerMonitoringPost({ volcano: v }: { volcano: Volcano }) {
   return (
-    <Marker position={[v.lat!, v.lon!]} icon={postIcon()}>
+    <Marker position={[v.lat!, v.lon!]} icon={postIcon()} title={`Pos pantau ${v.name}`}>
       <Popup>
         <div className="min-w-[210px]">
           <div className="text-[10px] font-bold tracking-normal text-[#64748B]">POS PANTAU</div>
@@ -163,7 +202,7 @@ function MarkerVolcano({ volcano: v, photo }: { volcano: Volcano; photo?: string
   if (typeof v.lat !== "number" || typeof v.lon !== "number") return null;
   const color = levelColor(v.level);
   return (
-    <Marker position={[v.lat, v.lon]} icon={volcanoIcon(v.level)}>
+    <Marker position={[v.lat, v.lon]} icon={volcanoIcon(v.level)} title={`Gunung ${v.name}, ${levelName(v.level)}`}>
       <Popup>
         <div className="min-w-[220px] overflow-hidden">
           {photo ? <img src={photo} alt={`Gunung ${v.name}`} className="mb-2 h-24 w-full rounded-lg object-cover bg-[#F1F5F9]" loading="lazy" onError={(e)=>{ (e.currentTarget as HTMLImageElement).style.display='none'; }} /> : null}
@@ -261,7 +300,7 @@ export function RiskMap({
 
         {showGround ? ground.map((item) =>
           typeof item.latitude === "number" && typeof item.longitude === "number" ? (
-            <Marker key={`g-${item.id}`} position={[item.latitude, item.longitude]} icon={groundIcon()}>
+            <Marker key={`g-${item.id}`} position={[item.latitude, item.longitude]} icon={groundIcon()} title="Kejadian gerakan tanah">
               <Popup>
                 <div className="min-w-[200px]">
                   <div className="text-[10px] font-bold tracking-normal text-[#64748B]">GERAKAN TANAH</div>

@@ -212,7 +212,7 @@ export function SiteFooter() {
             <span className="flex items-center gap-2.5"><img src="./logo.jpeg" alt="" className="h-9 w-9 rounded-full object-cover" /><span className="text-[14px] font-extrabold tracking-[0.04em]">LENSA MAGMA</span></span>
             <span className="text-[14px] text-tinta-2">Rekomendasi resmi, mudah diikuti.</span>
           </div>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] font-semibold" aria-label="Tautan kaki">
+          <nav className="tautan-kaki flex flex-wrap gap-x-6 text-[14px] font-semibold" aria-label="Tautan kaki">
             <Link className="hover:text-hijau-tua" to="/app/gunung">Gunung Api</Link>
             <Link className="hover:text-hijau-tua" to="/app/kajian">Gerakan Tanah</Link>
             <Link className="hover:text-hijau-tua" to="/app/peta">Peta &amp; Cek Titik</Link>
@@ -239,9 +239,16 @@ export function SiteFooter() {
 export function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-pasir text-tinta">
+      <a
+        href="#konten"
+        className="lompat-isi"
+        onClick={(e) => { e.preventDefault(); document.getElementById("konten")?.focus(); }}
+      >
+        Langsung ke isi halaman
+      </a>
       <SiteHeader />
       <FrozenBanner />
-      <main className="flex-1 px-4 py-8 md:px-8">
+      <main id="konten" tabIndex={-1} className="flex-1 px-4 py-8 outline-none md:px-8">
         <div className="mx-auto max-w-[1240px]">
           <Outlet />
           {/* Atribusi wajib saat dicetak (header/footer disembunyikan di cetakan) */}

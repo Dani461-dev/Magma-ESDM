@@ -5,7 +5,7 @@ import { api, WMS_LAYERS, wmsUrl, fotoProxy } from "../lib/api";
 import { DataMeta, StaleBanner } from "../components/Compliance";
 import { RiskMap, type FacilityVisibility, type MapPoint, type TargetTerbang } from "../components/RiskMap";
 import { ErrorBox, Loading, PageHeader, Card, CardBody , SectionTitle } from "../components/ui";
-import { levelColor, levelName } from "../lib/format";
+import { levelColor, levelColorPeta, levelName } from "../lib/format";
 import { FACILITY_META, toFacilityPoints, type FacilityCategory } from "../lib/facilities";
 
 function errText(err: unknown): string {
@@ -229,7 +229,7 @@ export function RiskMapPage() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-white px-4 py-3 text-xs text-muted">
           <span className="font-semibold text-ink">Legenda:</span>
           {[{ l: "Awas", v: 4 }, { l: "Siaga", v: 3 }, { l: "Waspada", v: 2 }, { l: "Normal", v: 1 }].map((x) => (
-            <span key={x.l} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: levelColor(x.v) }} />{x.l}</span>
+            <span key={x.l} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: levelColorPeta(x.v) }} />{x.l}</span>
           ))}
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: "#D97706" }} />Gerakan tanah</span>
           {(Object.keys(FACILITY_META) as FacilityCategory[]).map((category) => (
