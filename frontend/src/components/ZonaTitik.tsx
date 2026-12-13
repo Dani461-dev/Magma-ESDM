@@ -95,7 +95,7 @@ export function ZonaTitik({ center, zoom = 10, layers, fetcher, resultHint, extr
       <div className="space-y-3">
         <div className="relative overflow-hidden rounded-[24px] border-[6px] border-white shadow-[var(--shadow-lembut)]">
           <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className="h-[420px] w-full">
-            <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
+            <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>' />
             <ClickToPick onPick={(a, b) => { setLat(String(a)); setLon(String(b)); setZoomTitik(0); setCatatanWilayah(null); setIkut({ lat: a, lon: b }); run(a, b); }} />
             <TerbangKe point={point} zoom={zoomTitik} />
             {point ? <CircleMarker center={point} radius={9} pathOptions={{ color: "#0F172A", weight: 3, fillColor: "#FF7A1A", fillOpacity: 1 }} /> : null}

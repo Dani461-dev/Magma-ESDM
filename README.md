@@ -14,7 +14,7 @@ Teks resmi PVMBG selalu dikutip apa adanya. Lensa tidak membuat status, tidak me
 
 | | |
 |---|---|
-| Aplikasi (demo) | _diisi saat deploy selesai_ |
+| Aplikasi (demo) | [lensa-magma.up.railway.app](https://lensa-magma.up.railway.app/) |
 | Video demo | _diisi setelah video diunggah_ |
 | Kode sumber | [github.com/Dani461-dev/Magma-ESDM](https://github.com/Dani461-dev/Magma-ESDM) |
 | Kompetisi | MAGMA API Hackathon 2026, PVMBG – Badan Geologi |
