@@ -1,0 +1,36 @@
+# Blueprint Render untuk backend Lensa MAGMA (FastAPI, folder backend/).
+# Frontend tetap di Vercel; isi VITE_API_BASE_URL di Vercel dengan URL layanan ini.
+services:
+  - type: web
+    name: lensa-magma-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free            # free: disk sementara, tidur setelah 15 menit diam. Ganti ke starter + disk untuk produksi.
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8787"
+      - key: MAGMA_APP_ID
+        sync: false       # diisi manual di dashboard Render
+      - key: MAGMA_SECRET_KEY
+        sync: false
+      - key: MAGMA_BASE_URL
+        value: https://vsi.esdm.go.id/data
+      # Ganti dengan domain Vercel Anda (boleh dipisah koma), mis. https://lensa-magma.vercel.app
+      - key: ALLOW_ORIGINS
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      - key: FREEZE_MAX_AGE_MIN
+        value: "15"
+      - key: SCHEDULER_ENABLED
+        value: "1"
+    # Produksi (paket berbayar): hapus komentar blok ini agar SQLite tidak hilang saat deploy ulang,
+    # lalu set MAGMA_DATA_DIR=/app/data.
+    # disk:
+    #   name: magma-data
+    #   mountPath: /app/data
+    #   sizeGB: 5
