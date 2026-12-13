@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import json
 import time
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -32,6 +33,53 @@ def _parse_expired_at(value: str | None) -> dt.datetime | None:
     return None
 
 
+def _meta_float(key: str) -> float:
+    try:
+        return float(db.get_meta(key) or 0)
+    except ValueError:
+        return 0.0
+
+
+def _parse_retry_after(value: str | None) -> float | None:
+    """Retry-After boleh berupa detik atau tanggal HTTP."""
+    if not value:
+        return None
+    value = value.strip()
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        pass
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    return max(0.0, when.timestamp() - time.time())
+
+
+def _token_expired(stored: dict[str, Any]) -> bool:
+    """Token dianggap kedaluwarsa hanya bila tanggalnya masuk akal.
+
+    MAGMA pernah memberi expired_at yang lebih awal daripada waktu token itu
+    diterbitkan. Tanggal seperti itu tidak dipercaya: token tetap dipakai sampai
+    server menjawab 401, supaya tidak memicu login ulang di setiap permintaan.
+    """
+    expired = _parse_expired_at(stored.get("expired_at"))
+    if expired is None:
+        return False
+    obtained = stored.get("obtained_at")
+    if obtained and expired.timestamp() <= float(obtained):
+        return False
+    return dt.datetime.now(dt.timezone.utc) >= expired
+
+
+# Galat yang boleh digantikan data cache (login ditahan, kuota habis, dsb.).
+_CACHE_FALLBACK_ERRORS = frozenset(
+    {"login_failed", "login_limited", "no_credentials", "quota_exceeded"}
+)
+
+
 class MagmaGateway:
     def __init__(self) -> None:
         config.apply_dns_override()
@@ -39,6 +87,7 @@ class MagmaGateway:
         self._minute_calls: list[float] = []
         self._throttle_lock = asyncio.Lock()
         self._login_lock = asyncio.Lock()
+        self._token: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------ client
     def client(self) -> httpx.AsyncClient:
@@ -87,14 +136,30 @@ class MagmaGateway:
             )
 
     # --------------------------------------------------------------------- auth
+    def _stored_token(self) -> dict[str, Any] | None:
+        """Token di memori proses; jatuh ke database hanya saat memori kosong."""
+        if self._token is None:
+            self._token = db.load_token()
+        return self._token
+
+    def _forget_token(self) -> None:
+        self._token = None
+        db.clear_token()
+
+    def _login_wait(self) -> float:
+        """Sisa detik sebelum login baru boleh dicoba (maksimal 1 kali per jam)."""
+        until = _meta_float("login_blocked_until")
+        for key in ("last_login_attempt_at", "last_login_at"):
+            until = max(until, _meta_float(key) + config.LOGIN_MIN_INTERVAL)
+        return max(0.0, until - time.time())
+
     async def _login(self, force: bool = False) -> str:
         async with self._login_lock:
-            if not force:
-                stored = db.load_token()
-                if stored:
-                    expired = _parse_expired_at(stored.get("expired_at"))
-                    if expired is None or dt.datetime.now(dt.timezone.utc) < expired:
-                        return stored["token"]
+            stored = self._stored_token()
+            if stored and not force and not _token_expired(stored):
+                return stored["token"]
+            if force:
+                self._forget_token()  # token ini sudah ditolak server
 
             if not config.MAGMA_APP_ID or not config.MAGMA_SECRET_KEY:
                 raise GatewayError(
@@ -103,18 +168,15 @@ class MagmaGateway:
                     "Kredensial MAGMA tidak tersedia di server.",
                 )
 
-            last_login = float(db.get_meta("last_login_at") or 0)
-            if time.time() - last_login < config.LOGIN_MIN_INTERVAL and force:
-                # Token was rejected, but we must respect the 1 login/hour rule.
-                db.clear_token()
+            wait = self._login_wait()
+            if wait > 0:
                 raise GatewayError(
-                    401,
+                    429,
                     "login_limited",
-                    "Token ditolak dan batas login 1/jam belum lewat.",
+                    f"Login MAGMA dibatasi 1 kali per jam; coba lagi dalam {int(wait) + 1} detik.",
                 )
 
             await self.throttle()
-            db.set_meta("last_login_attempt_at", str(time.time()))
             try:
                 response = await self.client().post(
                     "/api/login/stakeholder",
@@ -125,29 +187,38 @@ class MagmaGateway:
                     headers={"Accept": "application/json"},
                 )
             except httpx.HTTPError as exc:
+                # Permintaan tidak sampai ke server: tunggu sebentar, bukan sejam.
+                db.set_meta("login_blocked_until", str(time.time() + 60))
                 raise GatewayError(502, "login_failed", f"Gagal login: {exc}") from exc
 
-            if response.status_code == 429:
-                retry_after = response.headers.get("Retry-After", "3600")
-                raise GatewayError(
-                    429,
-                    "login_limited",
-                    f"Batas login tercapai; coba lagi dalam {retry_after} detik.",
-                )
+            db.set_meta("last_login_attempt_at", str(time.time()))
+
             if response.status_code != 200:
+                retry = _parse_retry_after(response.headers.get("Retry-After"))
+                default = config.LOGIN_MIN_INTERVAL if response.status_code in (403, 429) else 300
+                seconds = min(max(retry if retry is not None else default, 1.0), 86400.0)
+                db.set_meta("login_blocked_until", str(time.time() + seconds))
+                limited = response.status_code in (403, 429)
                 raise GatewayError(
-                    502,
-                    "login_failed",
-                    f"Login MAGMA gagal (HTTP {response.status_code}).",
+                    429 if response.status_code == 429 else 502,
+                    "login_limited" if response.status_code == 429 else "login_failed",
+                    f"Login MAGMA gagal (HTTP {response.status_code})"
+                    + (f"; login berikutnya dicoba setelah {int(seconds)} detik." if limited else "."),
                 )
 
-            payload = response.json()
-            token = payload.get("token")
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = {}
+            token = payload.get("token") if isinstance(payload, dict) else None
             if not token:
+                db.set_meta("login_blocked_until", str(time.time() + 300))
                 raise GatewayError(502, "login_failed", "Respons login tanpa token.")
 
             db.save_token(token, payload.get("expired_at"))
+            self._token = db.load_token()
             db.set_meta("last_login_at", str(time.time()))
+            db.set_meta("login_blocked_until", "0")
             db.set_meta("token_expired_at", str(payload.get("expired_at") or ""))
             return token
 
@@ -187,7 +258,6 @@ class MagmaGateway:
                     path, params=clean, headers={"Authorization": f"Bearer {token}"}
                 )
             if response.status_code == 401:
-                db.clear_token()
                 token = await self._login(force=True)
                 response = await self.client().get(
                     path, params=clean, headers={"Authorization": f"Bearer {token}"}
@@ -196,7 +266,14 @@ class MagmaGateway:
             data = response.json()
             db.save_response(path, key, json.dumps(data), response.status_code)
             return {"data": data, "fetched_at": time.time(), "is_stale": False}
-        except GatewayError:
+        except GatewayError as exc:
+            if allow_stale and cached and exc.error in _CACHE_FALLBACK_ERRORS:
+                return {
+                    "data": cached["data"],
+                    "fetched_at": cached["fetched_at"],
+                    "is_stale": True,
+                    "error": exc.message,
+                }
             raise
         except Exception as exc:  # noqa: BLE001 - fall back to cache on any error
             if allow_stale and cached:
@@ -244,7 +321,6 @@ class MagmaGateway:
                 headers["Authorization"] = f"Bearer {token}"
             response = await self.client().get(path, params=clean, headers=headers)
             if not public and response.status_code == 401:
-                db.clear_token()
                 token = await self._login(force=True)
                 headers["Authorization"] = f"Bearer {token}"
                 response = await self.client().get(path, params=clean, headers=headers)
@@ -253,7 +329,14 @@ class MagmaGateway:
             if cache:
                 db.save_response(path, key, json.dumps(text), response.status_code)
             return {"text": text, "fetched_at": time.time(), "is_stale": False}
-        except GatewayError:
+        except GatewayError as exc:
+            if cached and exc.error in _CACHE_FALLBACK_ERRORS:
+                return {
+                    "text": cached["data"],
+                    "fetched_at": cached["fetched_at"],
+                    "is_stale": True,
+                    "error": exc.message,
+                }
             raise
         except Exception as exc:  # noqa: BLE001
             if cached:
@@ -420,16 +503,15 @@ class MagmaGateway:
         }
 
     def token_status(self) -> dict[str, Any]:
-        stored = db.load_token()
-        expired = _parse_expired_at(stored.get("expired_at")) if stored else None
+        stored = self._stored_token()
         return {
             "hasCredentials": bool(config.MAGMA_APP_ID and config.MAGMA_SECRET_KEY),
             "hasToken": bool(stored),
             "tokenExpiredAt": stored.get("expired_at") if stored else None,
-            "tokenValid": bool(
-                stored and (expired is None or dt.datetime.now(dt.timezone.utc) < expired)
-            ),
+            "tokenValid": bool(stored and not _token_expired(stored)),
             "lastLoginAt": db.get_meta("last_login_at"),
+            "loginBoleh": self._login_wait() <= 0,
+            "loginMenitLagi": int(self._login_wait() // 60) + (1 if self._login_wait() % 60 else 0),
         }
 
 
