@@ -8,7 +8,9 @@ from fastapi.responses import Response
 
 from .. import config, db
 from ..normalize import iso
-from ..services.rekomendasi import versions_from_rows
+from ..services.recommendation import _diff
+from ..services.rekomendasi import hash_text, normalize_text
+from ..services.riwayat import kode_arsip, susun_riwayat
 
 router = APIRouter(prefix="/feed", tags=["feed"])
 
@@ -24,31 +26,42 @@ def _updated(tanggal: str | None) -> str:
 @router.get("/perubahan-rekomendasi.atom")
 async def perubahan_atom(kode: str | None = None) -> Response:
     rows = db.all_rekomendasi_versi()
-    if kode:
-        target = kode.upper()
-        rows = [row for row in rows if str(row.get("kode") or "").upper() == target]
-
     grouped: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
-        grouped.setdefault(str(row.get("kode") or ""), []).append(row)
+        grouped.setdefault(str(row.get("kode") or "").upper(), []).append(row)
+    codes = sorted(set(grouped) | set(kode_arsip()))
+    if kode:
+        codes = [c for c in codes if c == kode.upper()]
 
+    # Satu entri setiap kali teks rekomendasi berganti: arsip panjang + versi yang ditarik backend.
     entries: list[dict[str, Any]] = []
-    for code, code_rows in grouped.items():
-        versions = versions_from_rows(code_rows)
-        for version in versions:
-            if not version["diff"]["berubah"] and version is not versions[0]:
-                continue
+    for code in codes:
+        laporan = sorted(
+            (
+                {"rekomendasi": r.get("teks"), "tanggal": r.get("tanggal"), "noticenumber": r.get("noticenumber")}
+                for r in grouped.get(code, [])
+            ),
+            key=lambda r: (str(r.get("tanggal") or ""), str(r.get("noticenumber") or "")),
+        )
+        masa = susun_riwayat(code, laporan)["masa"]
+        sebelum: str | None = None
+        for m in masa:
+            d = _diff(sebelum, m["teks"]) if sebelum else None
             entries.append(
                 {
                     "kode": code,
-                    "hash": version["hash"],
-                    "tanggal": version["tanggal"],
-                    "noticenumber": version["noticenumber"],
-                    "teks": version["teks"],
-                    "diff": version["diff"],
-                    "nama": version.get("nama"),
+                    "hash": hash_text(normalize_text(m["teks"]))[:16] + "-" + str(m["mulai_tanggal"]),
+                    "tanggal": m["mulai_tanggal"],
+                    "noticenumber": m["mulai_noticenumber"],
+                    "teks": m["teks"],
+                    "diff": {
+                        "ditambahkan": d["addedSentences"] if d else [],
+                        "dihapus": d["removedSentences"] if d else [],
+                    },
+                    "nama": None,
                 }
             )
+            sebelum = m["teks"]
 
     entries.sort(key=lambda item: _updated(item["tanggal"]), reverse=True)
     entries = entries[:50]
@@ -76,7 +89,7 @@ async def perubahan_atom(kode: str | None = None) -> Response:
             + (f"Ditambahkan: {added} " if added else "")
             + (f"Dihapus: {removed}" if removed else "")
         ).strip()
-        link = f"{config.PUBLIC_BASE_URL}/#/jejak?code={code}"
+        link = f"{config.PUBLIC_BASE_URL}/#/app/jejak?code={code}"
         lines.extend(
             [
                 "  <entry>",

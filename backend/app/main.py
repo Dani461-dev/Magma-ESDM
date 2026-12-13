@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse
 from . import config
 from .gateway import GatewayError, gateway
 from .scheduler import scheduler
+from .services import impor_snapshot
 from .routers import (
     areas,
     cap,
@@ -17,6 +19,7 @@ from .routers import (
     desa,
     fasilitas,
     feed,
+    foto,
     geo,
     ground,
     health,
@@ -34,6 +37,8 @@ from .routers import (
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Isi tabel kajian/desa/fasilitas yang masih kosong dari arsip tim data.
+    await asyncio.to_thread(impor_snapshot.impor)
     scheduler.start()
     yield
     await scheduler.stop()
@@ -92,6 +97,7 @@ for router in (
     desa.router,
     lembar.router,
     fasilitas.router,
+    foto.router,
     kesesuaian.router,
     ground.router,
     quakes.router,

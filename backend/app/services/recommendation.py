@@ -4,6 +4,8 @@ import difflib
 import re
 from typing import Any
 
+from .rekomendasi import extract_structured
+
 _RADIUS_RE = re.compile(r"radius\s+([0-9]+(?:[.,][0-9]+)?)\s*(km|kilometer|meter|m)\b", re.I)
 _DISTANCE_RE = re.compile(r"jarak\s+([0-9]+(?:[.,][0-9]+)?)\s*(km|kilometer|meter|m)\b", re.I)
 _KM_RE = re.compile(r"([0-9]+(?:[.,][0-9]+)?)\s*km\b", re.I)
@@ -89,6 +91,8 @@ def build_jejak(items: list[dict[str, Any]]) -> dict[str, Any]:
                 "volcanoName": gunung.get("nama"),
                 "rekomendasi": text,
                 "fields": extract_fields(text),
+                # jarak_km/sektor/sungai/sasaran (Panduan §3 Aha 1); gagal-tertutup.
+                "terstruktur": extract_structured(text),
             }
         )
 

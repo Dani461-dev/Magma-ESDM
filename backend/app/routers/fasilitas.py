@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
 from .. import config
 from ..normalize import envelope
@@ -125,3 +126,16 @@ async def fasilitas_csv(
             "X-Data-Label": config.FACILITY_SOURCE_LABEL,
         },
     )
+
+
+class DaftarCsvIn(BaseModel):
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    radius_km: float = Field(10, gt=0, le=50)
+    jenis: str | None = Field(None, max_length=200)
+
+
+@router.post("/daftar.csv")
+async def fasilitas_csv_post(body: DaftarCsvIn) -> Response:
+    """Sama dengan GET, tetapi koordinat lewat body agar tidak tercatat di URL/log."""
+    return await fasilitas_csv(body.lat, body.lon, body.radius_km, body.jenis)

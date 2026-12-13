@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field
 from .. import config
 from ..normalize import envelope
 from ..services.lembar import data_lembar_desa, data_lembar_perubahan
-from ..services.rekomendasi import build_versions
+from ..services.recommendation import _diff
+from ..services.rekomendasi import extract_structured
+from ..services.riwayat import susun_riwayat
 from ..services.var_history import fetch_var_items
 
 router = APIRouter(prefix="/api", tags=["lembar"])
@@ -57,14 +59,42 @@ async def lembar_perubahan(
     start = start_date or (today - dt.timedelta(days=180)).isoformat()
     end = end_date or (today - dt.timedelta(days=1)).isoformat()
     result = await fetch_var_items(kode, start, end, max_pages)
-    versions = build_versions(result["items"], fallback_code=kode)
-    nama = versions[0].get("nama") if versions else None
+    laporan = []
+    nama = None
+    for item in result["items"]:
+        rep = (item or {}).get("laporan_terakhir") or {}
+        nama = nama or ((item or {}).get("gunung_api") or {}).get("nama")
+        laporan.append(
+            {"rekomendasi": rep.get("rekomendasi"), "tanggal": rep.get("tanggal"), "noticenumber": rep.get("noticenumber")}
+        )
+    laporan.sort(key=lambda r: (str(r.get("tanggal") or ""), str(r.get("noticenumber") or "")))
+    riwayat = susun_riwayat(kode, laporan)
+    versions = []
+    sebelum = None
+    for masa in (riwayat["masa_sebelumnya"], riwayat["masa_sekarang"]):
+        if not masa:
+            continue
+        d = _diff(sebelum, masa["teks"]) if sebelum else None
+        versions.append(
+            {
+                "noticenumber": masa["mulai_noticenumber"],
+                "tanggal": masa["mulai_tanggal"],
+                "teks": masa["teks"],
+                "fields": extract_structured(masa["teks"]),
+                "diff": d or {"changed": False},
+            }
+        )
+        sebelum = masa["teks"]
     data = data_lembar_perubahan(
         kode,
         versions,
         nama_gunung=nama,
         base_url=config.PUBLIC_BASE_URL,
     )
+    ringkas = riwayat["ringkasan"]
+    data["jumlah_versi"] = ringkas["jumlah_versi"]
+    data["riwayat_dari"] = ringkas["dari_tanggal"]
+    data["sumber_riwayat"] = riwayat["sumber"]
     return envelope(
         data,
         fetched_at=result["fetched_at"],

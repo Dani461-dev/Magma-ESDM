@@ -9,6 +9,7 @@ from .. import config
 from ..gateway import GatewayError, gateway
 from ..services.parse_var import parse_laporan
 from ..services.recommendation import build_jejak
+from ..services.riwayat import susun_riwayat
 from ._common import merge_status, ok
 
 router = APIRouter(prefix="/api/volcanoes", tags=["volcanoes"])
@@ -133,6 +134,8 @@ async def jejak(
 
     jejak_data = build_jejak(items)
     jejak_data["range"] = {"code": code, "startDate": start, "endDate": effective_end}
+    # Versi = masa ketika teks sama; arsip panjang + laporan terbaru (lihat services/riwayat.py).
+    jejak_data["riwayat"] = susun_riwayat(code, list(reversed(jejak_data["versions"])))
     jejak_data["label"] = config.DERIVED_LABEL
     return ok(
         {

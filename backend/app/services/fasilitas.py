@@ -48,34 +48,58 @@ def list_near(
     return result[:limit]
 
 
+NAMA_PETA = {"pmbgi:zkgt_indonesia": "Zona kerentanan gerakan tanah (PVMBG)"}
+
+
+def zona_fasilitas(row: dict[str, Any]) -> dict[str, Any]:
+    """Kelas zona resmi di lokasi fasilitas, dikutip apa adanya dari pemeriksaan tim data."""
+    attrs = row.get("zona_attrs")
+    if isinstance(attrs, str):
+        try:
+            import json
+
+            attrs = json.loads(attrs)
+        except ValueError:
+            attrs = None
+    attrs = attrs if isinstance(attrs, dict) else {}
+    status = attrs.get("status")
+    if not row.get("zona_layer") or not status:
+        teks = "belum diperiksa"
+    elif status == "ada_zona":
+        teks = attrs.get("kelas") or "ada zona, kelas tidak tercantum"
+    elif status == "tidak_dapat_diperiksa":
+        teks = "belum bisa diperiksa"
+    else:
+        teks = "di luar zona pada peta"
+    return {
+        "peta": NAMA_PETA.get(str(row.get("zona_layer") or ""), row.get("zona_layer")),
+        "kelas": teks,
+        "keterangan": attrs.get("keterangan"),
+    }
+
+
 def to_csv(rows: list[dict[str, Any]]) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(
-        [
-            "id",
-            "nama",
-            "jenis",
-            "jarak_km",
-            "lat",
-            "lon",
-            "alamat",
-            "zona_layer",
-            "zona_atribut",
-        ]
+        ["nama", "jenis", "jarak_km", "lat", "lon", "wilayah", "peta_zona_resmi", "kelas_zona_resmi",
+         "keterangan_zona_resmi", "osm_id", "sumber"]
     )
     for row in rows:
+        z = zona_fasilitas(row)
         writer.writerow(
             [
-                row.get("id"),
                 row.get("nama"),
                 row.get("jenis"),
                 row.get("jarak_km"),
                 row.get("lat"),
                 row.get("lon"),
                 row.get("alamat"),
-                row.get("zona_layer"),
-                (row.get("zona_attrs") or ""),
+                z["peta"] or "",
+                z["kelas"],
+                z["keterangan"] or "",
+                row.get("osm_id") or row.get("id"),
+                "Fasilitas: OpenStreetMap (ODbL), mungkin tidak lengkap. Zona: MAGMA Indonesia, PVMBG.",
             ]
         )
     return buffer.getvalue()

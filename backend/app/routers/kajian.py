@@ -9,6 +9,7 @@ from .. import config, db
 from ..normalize import envelope
 from ..services.kajian import (
     category_summary,
+    daftar_kabupaten,
     kajian_sekitar,
     similar_kajian,
 )
@@ -17,15 +18,18 @@ router = APIRouter(prefix="/api", tags=["kajian"])
 
 
 class KajianSekitarIn(BaseModel):
-    lat: float = Field(..., ge=-90, le=90)
-    lon: float = Field(..., ge=-180, le=180)
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
     radius_km: float = Field(config.KAJIAN_RADIUS_DEFAULT_KM, gt=0, le=50)
+    kabupaten: str | None = Field(None, max_length=120)
 
 
 @router.post("/kajian-sekitar")
 async def kajian_sekitar_post(body: KajianSekitarIn) -> dict[str, Any]:
     """Dipakai frontend: koordinat di body, bukan di URL/log akses."""
-    return _kajian_sekitar(body.lat, body.lon, body.radius_km)
+    if (body.lat is None) != (body.lon is None) or (body.lat is None and not body.kabupaten):
+        raise HTTPException(status_code=422, detail="Isi titik (lat dan lon) atau kabupaten.")
+    return _kajian_sekitar(body.lat, body.lon, body.radius_km, body.kabupaten)
 
 
 @router.get("/kajian-sekitar")
@@ -37,12 +41,15 @@ async def kajian_sekitar_endpoint(
     return _kajian_sekitar(lat, lon, radius_km)
 
 
-def _kajian_sekitar(lat: float, lon: float, radius_km: float) -> dict[str, Any]:
-    rows = kajian_sekitar(lat, lon, radius_km)
+def _kajian_sekitar(
+    lat: float | None, lon: float | None, radius_km: float, kabupaten: str | None = None
+) -> dict[str, Any]:
+    rows = kajian_sekitar(lat, lon, radius_km, kabupaten=kabupaten)
     total = db.count_kajian()
     data: dict[str, Any] = {
-        "titik": {"lat": lat, "lon": lon},
+        "titik": {"lat": lat, "lon": lon} if lat is not None else None,
         "radius_km": radius_km,
+        "kabupaten": kabupaten,
         "jumlah_kajian_tersimpan": total,
         "kajian": rows,
         "ringkasan_kategori": category_summary(rows),
@@ -59,6 +66,14 @@ def _kajian_sekitar(lat: float, lon: float, radius_km: float) -> dict[str, Any]:
             "kajian gerakan tanah dari MAGMA."
         )
     return envelope(data, derived=True, extra_meta={"label_turunan": config.DERIVED_LABEL})
+
+
+@router.get("/kajian/kabupaten")
+async def kabupaten_kajian() -> dict[str, Any]:
+    return envelope(
+        {"kabupaten": daftar_kabupaten(), "total_kajian": db.count_kajian()},
+        extra_meta={"catatan": "Kabupaten/kota yang punya kajian PVMBG tersimpan di Lensa."},
+    )
 
 
 @router.get("/kasus-mirip/{kajian_id}")

@@ -36,9 +36,19 @@ async def kesesuaian() -> dict[str, Any]:
         total = len(volcanoes)
         matched = 0
         detail: list[dict[str, Any]] = []
+        baris: list[dict[str, Any]] = []
         for volcano in volcanoes:
             expected = lookup.get(_norm(volcano.get("nama")))
             actual = volcano.get("statusText")
+            baris.append(
+                {
+                    "kode": volcano.get("kode"),
+                    "nama": volcano.get("nama"),
+                    "tampil": actual,
+                    "sumber_api": expected,
+                    "cocok": bool(expected and actual and expected == actual),
+                }
+            )
             if expected and actual and expected == actual:
                 matched += 1
             elif expected or actual:
@@ -57,6 +67,7 @@ async def kesesuaian() -> dict[str, Any]:
                 "total": total,
                 "diperiksa": iso(time.time()),
                 "rincian": detail,
+                "baris": baris,
                 "mode": payload.get("mode"),
                 "catatan": "Perbandingan status tampil dengan respons API MAGMA.",
             },

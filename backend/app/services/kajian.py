@@ -74,39 +74,97 @@ def categorize(text: str | None) -> list[str]:
     ]
 
 
+def norm_wilayah(nama: str | None) -> str:
+    """'KABUPATEN GARUT' dan 'Kabupaten Garut' jadi sama; 'Kab.' disamakan dengan 'Kabupaten'."""
+    teks = re.sub(r"\s+", " ", (nama or "").strip().lower())
+    return re.sub(r"^kab\.?\s", "kabupaten ", teks)
+
+
+_AWALAN = re.compile(r"^(kabupaten|kota)\s+")
+
+
+def wilayah_sama(kunci: str, nama: str | None) -> bool:
+    """Bandingkan nama kabupaten/kota. Nama tanpa awalan ("GARUT", dari layanan lokasi MAGMA)
+    cocok dengan "Kabupaten Garut" maupun "Kota Garut"; nama berawalan harus sama persis."""
+    lain = norm_wilayah(nama)
+    if not lain:
+        return False
+    if _AWALAN.match(kunci):
+        return lain == kunci
+    return _AWALAN.sub("", lain) == kunci
+
+
+def _bentuk(row: dict[str, Any], jarak: float | None, cocok: str) -> dict[str, Any]:
+    return {
+        "id": row.get("id"),
+        "judul": row.get("judul"),
+        "tanggal": row.get("local_datetime") or row.get("tanggal"),
+        "jarak_km": jarak,
+        "cocok": cocok,
+        "lat": row.get("lat"),
+        "lon": row.get("lon"),
+        "provinsi": row.get("provinsi"),
+        "kabupaten": row.get("kabupaten"),
+        "kecamatan": row.get("kecamatan"),
+        "deskripsi": row.get("deskripsi"),
+        "kerentanan": row.get("kerentanan"),
+        "rekomendasi": row.get("rekomendasi"),
+        "url": row.get("url"),
+        "is_relokasi": bool(row.get("is_relokasi")),
+        "kategori": categorize(row.get("rekomendasi") or row.get("judul")),
+    }
+
+
 def kajian_sekitar(
-    lat: float, lon: float, radius_km: float, limit: int = 50
+    lat: float | None,
+    lon: float | None,
+    radius_km: float,
+    limit: int = 50,
+    kabupaten: str | None = None,
 ) -> list[dict[str, Any]]:
+    """Kajian dalam radius titik, lalu (bila `kabupaten` diisi) kajian lain di kabupaten itu.
+
+    Sebagian besar kajian di API tidak punya koordinat yang sah, jadi pencocokan nama kabupaten
+    adalah satu-satunya cara menemukannya. Kajian seperti itu diberi `cocok="kabupaten"` dan
+    jarak kosong; Lensa tidak menebak letaknya.
+    """
     rows = db.list_kajian()
-    results: list[dict[str, Any]] = []
-    for row in rows:
-        item_lat, item_lon = row.get("lat"), row.get("lon")
-        if item_lat is None or item_lon is None:
+    dekat: list[dict[str, Any]] = []
+    sudah: set[Any] = set()
+    if lat is not None and lon is not None:
+        for row in rows:
+            item_lat, item_lon = row.get("lat"), row.get("lon")
+            if item_lat is None or item_lon is None:
+                continue
+            distance = haversine_km(lat, lon, float(item_lat), float(item_lon))
+            if distance > radius_km:
+                continue
+            dekat.append(_bentuk(row, distance, "jarak"))
+            sudah.add(row.get("id"))
+        dekat.sort(key=lambda item: item["jarak_km"])
+    sewilayah: list[dict[str, Any]] = []
+    kunci = norm_wilayah(kabupaten)
+    if kunci:
+        for row in rows:
+            if row.get("id") in sudah or not wilayah_sama(kunci, row.get("kabupaten")):
+                continue
+            sewilayah.append(_bentuk(row, None, "kabupaten"))
+        sewilayah.sort(key=lambda item: str(item.get("tanggal") or ""), reverse=True)
+    return (dekat + sewilayah)[:limit]
+
+
+def daftar_kabupaten() -> list[dict[str, Any]]:
+    """Kabupaten/kota yang punya kajian tersimpan, terbanyak dulu."""
+    hitung: Counter[str] = Counter()
+    contoh: dict[str, dict[str, Any]] = {}
+    for row in db.list_kajian():
+        nama = row.get("kabupaten")
+        kunci = norm_wilayah(nama)
+        if not kunci:
             continue
-        distance = haversine_km(lat, lon, float(item_lat), float(item_lon))
-        if distance > radius_km:
-            continue
-        results.append(
-            {
-                "id": row.get("id"),
-                "judul": row.get("judul"),
-                "tanggal": row.get("local_datetime") or row.get("tanggal"),
-                "jarak_km": distance,
-                "lat": item_lat,
-                "lon": item_lon,
-                "provinsi": row.get("provinsi"),
-                "kabupaten": row.get("kabupaten"),
-                "kecamatan": row.get("kecamatan"),
-                "deskripsi": row.get("deskripsi"),
-                "kerentanan": row.get("kerentanan"),
-                "rekomendasi": row.get("rekomendasi"),
-                "url": row.get("url"),
-                "is_relokasi": bool(row.get("is_relokasi")),
-                "kategori": categorize(row.get("rekomendasi") or row.get("judul")),
-            }
-        )
-    results.sort(key=lambda item: item["jarak_km"])
-    return results[:limit]
+        hitung[kunci] += 1
+        contoh.setdefault(kunci, {"nama": nama.title(), "provinsi": (row.get("provinsi") or "").title() or None})
+    return [{**contoh[k], "jumlah": n} for k, n in sorted(hitung.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
 def category_summary(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

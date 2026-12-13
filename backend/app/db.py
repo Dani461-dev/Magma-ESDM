@@ -433,12 +433,22 @@ def upsert_desa(rows: list[dict[str, Any]]) -> int:
 
 
 def search_desa(query: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Semua kata harus muncul di nama desa, kecamatan, atau kabupaten ("kota kulon garut").
+
+    Nama desa yang diawali kueri tampil dulu, lalu desa yang punya titik acuan.
+    """
+    kata = [k for k in query.lower().replace(",", " ").split() if k not in {"desa", "kelurahan", "kel", "kab", "kabupaten"}]
+    if not kata:
+        return []
+    gabung = "lower(coalesce(nama,'') || ' ' || coalesce(kecamatan,'') || ' ' || coalesce(kabupaten,''))"
+    where = " AND ".join(f"{gabung} LIKE ?" for _ in kata)
     with _lock:
         rows = _connection().execute(
             "SELECT kode, nama, provinsi, kabupaten, kecamatan, lat, lon FROM desa "
-            "WHERE nama LIKE ? OR kabupaten LIKE ? OR kecamatan LIKE ? "
-            "ORDER BY nama LIMIT ?",
-            (f"%{query}%", f"%{query}%", f"%{query}%", limit),
+            f"WHERE {where} "
+            "ORDER BY CASE WHEN lower(nama) = ? THEN 0 WHEN lower(nama) LIKE ? THEN 1 ELSE 2 END, "
+            "(lat IS NULL), nama LIMIT ?",
+            (*[f"%{k}%" for k in kata], kata[0], f"{kata[0]}%", limit),
         ).fetchall()
     return [dict(row) for row in rows]
 

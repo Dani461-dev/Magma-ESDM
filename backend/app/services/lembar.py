@@ -22,7 +22,7 @@ from .. import config
 from ..gateway import GatewayError, gateway
 from ..status import status_payload
 from ..wms import LAYER_ZKGT, feature_info, prakiraan_layer
-from .fasilitas import list_near
+from .fasilitas import list_near, zona_fasilitas
 from .kajian import category_summary, haversine_km, kajian_sekitar
 
 WIB = timezone(timedelta(hours=7))
@@ -233,8 +233,10 @@ async def _gunung_blok(lat: float, lon: float, radius_km: float = 50.0, maks: in
     }
 
 
-def _kajian_blok(lat: float, lon: float, radius_km: float) -> dict[str, Any]:
-    rows = kajian_sekitar(lat, lon, radius_km)
+def _kajian_blok(
+    lat: float, lon: float, radius_km: float, kabupaten: str | None = None
+) -> dict[str, Any]:
+    rows = kajian_sekitar(lat, lon, radius_km, kabupaten=kabupaten)
     hasil = []
     for row in rows:
         rekom = row.get("rekomendasi")
@@ -246,6 +248,7 @@ def _kajian_blok(lat: float, lon: float, radius_km: float) -> dict[str, Any]:
                 "kabupaten_kota": row.get("kabupaten"),
                 "kecamatan": row.get("kecamatan"),
                 "jarak_km": row.get("jarak_km"),
+                "cocok": row.get("cocok"),
                 "lahan_relokasi": bool(row.get("is_relokasi")),
                 "url": row.get("url"),
                 "rekomendasi_asli": rekom,
@@ -263,8 +266,9 @@ def _kajian_blok(lat: float, lon: float, radius_km: float) -> dict[str, Any]:
         "hasil": hasil,
         "label_kosong": None if hasil else LABEL_KAJIAN_KOSONG,
         "catatan": (
-            "Hanya kajian yang memiliki koordinat valid di API yang muncul di sini. Jarak "
-            "dihitung Lensa (garis lurus), bukan informasi resmi PVMBG."
+            "Kajian bertitik dicari dalam radius; jaraknya dihitung Lensa (garis lurus), bukan "
+            "informasi resmi PVMBG. Kajian tanpa titik yang sah ikut ditampilkan bila "
+            "kabupatennya sama, tanpa jarak."
         ),
         "turunan_jarak": True,
         "kategori": category_summary(rows),
@@ -294,6 +298,7 @@ def _fasilitas_blok(lat: float, lon: float, radius_km: float, batas_per_jenis: i
                         "lon": item.get("lon"),
                         "alamat": item.get("alamat"),
                         "zona_layer": item.get("zona_layer"),
+                        "zona": zona_fasilitas(item),
                     }
                     for item in items[:batas_per_jenis]
                 ],
@@ -334,7 +339,7 @@ async def data_lembar_desa(
     sekarang = sekarang or datetime.now(timezone.utc)
     zona = await _aman_async(_zona_blok, lat, lon)
     gunung = await _aman_async(_gunung_blok, lat, lon)
-    kajian = _aman(_kajian_blok, lat, lon, radius_kajian_km)
+    kajian = _aman(_kajian_blok, lat, lon, radius_kajian_km, kabupaten)
     fasilitas = _aman(_fasilitas_blok, lat, lon, radius_fasilitas_km, batas_fasilitas_per_jenis)
 
     return {

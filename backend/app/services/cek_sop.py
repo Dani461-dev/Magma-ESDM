@@ -17,6 +17,19 @@ from typing import Any
 from .. import config
 
 
+_BULAN = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
+          "September", "Oktober", "November", "Desember")
+
+
+def _tgl_id(iso: str | None) -> str:
+    """'2026-12-12' -> '12 Desember 2026'; nilai lain dikembalikan apa adanya."""
+    try:
+        y, m, d = str(iso)[:10].split("-")
+        return f"{int(d)} {_BULAN[int(m) - 1]} {y}"
+    except (ValueError, IndexError):
+        return str(iso)
+
+
 class RiwayatTidakAda(Exception):
     pass
 
@@ -130,12 +143,12 @@ def cek_sop(kode: str, tanggal: dt.date) -> dict[str, Any]:
 
     if t > arsip_sampai:
         hasil["catatan_arsip"] = (
-            f"Tanggal SOP lebih baru dari arsip versi Lensa (tercatat sampai {arsip_sampai}). "
-            "Cek laporan terbaru di MAGMA."
+            f"Arsip Lensa untuk gunung ini tercatat sampai {_tgl_id(arsip_sampai)}, sebelum tanggal SOP "
+            "Anda. Perubahan sesudahnya belum tercatat; cek laporan terbaru di MAGMA."
         )
     if idx is None:
         hasil["catatan_arsip"] = (
-            f"Arsip versi Lensa untuk gunung ini baru dimulai {arsip_mulai}, "
+            f"Arsip Lensa untuk gunung ini baru dimulai {_tgl_id(arsip_mulai)}, "
             "jadi rekomendasi yang berlaku pada tanggal SOP tidak tercatat."
         )
         hasil["_fetched_at"] = terkini["fetched_at"]
